@@ -53,9 +53,49 @@ from 5.5.
   session id and the seven-day limit. The sign-in was passed as `CLAUDE_CODE_OAUTH_TOKEN` in the
   environment of that one process; nothing was written into the container.
 
+## The big stack: litmind, 2026-11-27
+
+Litmind's whole dev stack (26 containers: nginx, PHP and its workers, MariaDB with a 35 GB
+database, Elasticsearch, two Redis, RabbitMQ, MinIO, the video services) ran inside one project
+container from the project's own Compose file, unchanged, with sarge's working tree and a copy of
+its data.
+
+| | Nested | Directly on sarge |
+|---|---|---|
+| Home page (median of 12) | 0.117 s | 0.106 s |
+| A listing page (median of 6) | 0.135 s | 0.101 s |
+| Unit suite, 3,452 tests | 20.6 s (26.2 s the first, cold run) | 20.3 s |
+
+- The site was reached from the work host by its own hostname at the project container's
+  address (`curl --resolve litmind.es.devel:443:10.210.0.3`), certificates and site-by-hostname
+  included.
+- Building the three project images inside took about two minutes; copying the 35 GB database in
+  took 4.5 minutes, the 5.5 GB of stored files 2 minutes.
+- **Locked memory**: Elasticsearch asks for an unlimited memlock limit, which a container in a
+  user namespace cannot raise ("error setting rlimit type 8"). The project container must be
+  started with that limit already unlimited (`--ulimit memlock=-1:-1`); in the test it was raised
+  from the host on the running container's Docker processes. A project container needs the
+  limits its services ask for, set when Lenny creates it.
+- **Disk**: the project container held 51 GB (images, the database, the stored files, the code).
+  A project's data exists once per project container, on top of any other copy on the host.
+- **What a fresh machine could not have done** (about litmind's dev setup, not about containers):
+  `minio/minio` can no longer be pulled from Docker Hub, and `mariadb` is not pinned to a version;
+  the test copied sarge's own images in. The project's makefile also calls `docker-compose`, the
+  old command name, and runs its functional suite with a PHP on the host. A project container's
+  image needs what the project's own tooling expects.
+- One nested build of the PHP image failed in `pecl install` and passed when run again.
+- **Removing a project container can fill the disk.** When a container stops or is removed, Sysbox
+  copies the inner Docker's data from its own folder (`/var/lib/sysbox/docker/<id>`) back into
+  the container's root filesystem before deleting it. Removing the litmind test container
+  started copying its 51 GB onto a disk with 11 GB free: sarge's disk was full for about a
+  minute (14:45 to 14:46 UTC) until the copy failed and Sysbox finished the removal. The dev
+  stack stayed up; one Redis refused writes and Elasticsearch failed a health check during that
+  minute, and both recovered by themselves. Lenny must give each project container a named
+  volume at `/var/lib/docker`, which Sysbox then leaves alone, so that a project's data is
+  never copied on stop and is removed only when Lenny removes that volume.
+
 ## Not proven yet
 
-- A big stack (litmind: ten services, a multi-gigabyte database, sites chosen by hostname).
 - The long-lived headless token (`claude setup-token`); the test used the short-lived access
   token of an existing sign-in.
 - Rootless Docker under Sysbox. Sysbox ran with the root Docker, so whoever controls that Docker
@@ -69,6 +109,7 @@ from 5.5.
 Sysbox CE 0.7.2 (`sysbox`, `sysbox-mgr`, `sysbox-fs` services, a `sysbox` user, raised inotify,
 keyring and pid limits), `/etc/docker/daemon.json` (Docker's default networks plus the
 `sysbox-runc` runtime), the `lenny-projects` network, the `lenny-project:test` image, the
-`lenny-proj-lenny` container, the `lenny` unix user with its Claude sign-in and its clone of
+`lenny-proj-lenny` container (the litmind one and its 51 GB copy were removed the same day), the
+`lenny` unix user with its Claude sign-in and its clone of
 litmind-web, and `/root/lenny-sysbox-test/` (the package, the image's files, the list of
 containers that were running).
