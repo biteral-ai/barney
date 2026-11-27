@@ -1,0 +1,15 @@
+{#
+ # Access: shown once, right after a setup completes: the recovery codes. They are stored only as
+ # fingerprints, so this page is the only time they can be read.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'access.setup_done.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Door title="{{ 'access.setup_done.title'|trans }}" lead="{{ 'access.setup_done.lead'|trans }}">
+		<twig:Notice tone="warning" text="{{ 'access.setup_done.once'|trans }}" />
+		<twig:CodeList :codes="codes" />
+		<twig:Button label="{{ 'access.setup_done.action'|trans }}" href="{{ path('access_sign_in') }}" wide class="mt-3" />
+	</twig:Door>
+{% endblock %}

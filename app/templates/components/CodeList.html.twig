@@ -1,0 +1,9 @@
+{#
+ # CodeList: a short list of codes to copy or write down, in a fixed-width face, two to a row.
+ #}
+{% props codes %}
+<ul {{ attributes.defaults({class: 'list-unstyled row row-cols-2 g-2 font-monospace fs-3 text-center'}) }}>
+	{% for code in codes %}
+		<li class="col"><span class="d-block border rounded py-2">{{ code }}</span></li>
+	{% endfor %}
+</ul>

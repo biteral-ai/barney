@@ -12,11 +12,18 @@ something, are in `assets/styles/components/<name>.css`; its behaviour in
 | `Window:Panel` | One column of the window; `.whenOpen` content hides and `.whenMinimized` content shows while minimized | `name` (rail, list, main, facts), `surface` | Each of a screen's columns |
 | `Window:Toggle` | The button that minimizes or restores a panel | `panel`, `icon`, `label` | At the top of a minimizable panel |
 | `Rail` | The navigation panel: brand, project selector, sections, colour switch, minimize | `active`, `needsYou` | First child of every `Window` |
-| `Brand` | Lenny's mark and name | none | The rail; pages outside the window |
+| `Brand` | Lenny's mark and name | `standalone` (centred, for pages outside the window) | The rail; pages outside the window |
 | `Nav:Link` | One section in the navigation, with a count of what needs the person there | `route`, `icon`, `label`, `active`, `count` | Only inside `Rail` |
 | `ThemeSwitch` | Cycles the colours: system, light, dark (`theme_controller.js`) | none | Only inside `Rail` |
 | `EmptyState` | What a panel shows when it has nothing, and what to do about it (Tabler `empty`) | `icon`, `title`, `text` | Any empty list or panel. Not for errors |
 | `Item:Group` | A titled group of the Inbox with its count; renders nothing when empty | `title`, `items`, `current` | The Inbox list |
 | `Item:Row` | One item in a list: title, chip of what it asks, source, how long it waited | `item`, `current` | Inside `Item:Group` |
 | `Item:Track` | The steps of an item's life, amber when it waits for the owner (`item-track.css`) | `item`, `track` | An open item's header |
+| `Door` | The frame of a page outside the window: brand, a card with title and lead, the page's content; a `below` block for a line under the card | `title`, `lead` | Signing in, the second step, setting up access |
+| `Field` | One labelled input with optional help; other attributes land on the input | `label`, `name`, `type`, `value`, `help`, `required` | Every form field |
+| `Button` | A form's or page's main action; a link when given `href` | `label`, `wide`, `href` | The one main action of a form or page |
+| `Notice` | A short message about what happened or what to mind (Tabler `alert`) | `text`, `tone` (danger, warning, info) | Above the content it concerns. Not for empty panels (`EmptyState`) |
+| `CodeList` | Codes to copy or write down, fixed width, two per row | `codes` | Recovery codes |
+| `QrCode` | A QR code, dark on white in every colour scheme so cameras read it | `src`, `alt`, `size` | Adding Lenny to an authenticator app |
+| `Access:Me` | Who is signed in, and the way out | none | Only inside `Rail` |
 | `Projects:ProjectSwitcher` | The project selector; posts at once (`autosubmit_controller.js`) | none | Only inside `Rail` |

@@ -1,0 +1,10 @@
+# The second step of signing in. The page is drawn by the bundle's controller with Lenny's
+# template (config/packages/scheb_2fa.yaml); the check is done by the firewall.
+access_second_step:
+    path: /sign-in/code
+    defaults:
+        _controller: "scheb_two_factor.form_controller::form"
+
+access_second_step_check:
+    path: /sign-in/code/check
+    methods: [POST]

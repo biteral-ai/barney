@@ -1,0 +1,20 @@
+# The second step of signing in (scheb/2fa-bundle): the authenticator app's code, or a recovery
+# code. Lenny's own classes decide what a person's secret and codes are
+# (App\Access\Infrastructure\Security).
+scheb_two_factor:
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    totp:
+        enabled: true
+        issuer: Lenny
+        # The code before or after the current one also counts, for a clock that is a little off.
+        # The same tolerance as App\Access\Infrastructure\Security\TotpAuthenticator.
+        leeway: 29
+        template: access/second-step.html.twig
+    backup_codes:
+        enabled: true
+        manager: App\Access\Infrastructure\Security\RecoveryCodeManager
+    # A code that was accepted is refused if it is sent again within its lifetime.
+    code_reuse_cache: cache.app
+    code_reuse_cache_duration: 90

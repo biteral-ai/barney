@@ -10,6 +10,8 @@ use App\Projects\Application\Command\AddProjectCommand;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Domain\Identifier\ProjectId;
 use App\Tests\Support\FreshDatabase;
+use App\Tests\Support\FreshLimits;
+use App\Tests\Support\People;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -22,6 +24,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class InboxShowsOneProjectTest extends WebTestCase
 {
 	use FreshDatabase;
+	use FreshLimits;
+	use People;
 
 	private KernelBrowser $browser;
 	private ItemId $litmindItem;
@@ -33,6 +37,8 @@ final class InboxShowsOneProjectTest extends WebTestCase
 		$this->browser->disableReboot();
 		$container = self::getContainer();
 		self::resetDatabase($container->get(EntityManagerInterface::class));
+		self::resetLimits();
+		self::signIn($this->browser);
 		$commands = $container->get(CommandBus::class);
 
 		$litmind = $commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));

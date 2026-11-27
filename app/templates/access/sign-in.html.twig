@@ -1,0 +1,21 @@
+{#
+ # Access: signing in, step one: email and password. The firewall checks the form
+ # (config/packages/security.yaml) and sends the person on to the second step.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'access.sign_in.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Door title="{{ 'access.sign_in.title'|trans }}">
+		{% if error %}
+			<twig:Notice tone="danger" text="{{ (error.messageKey starts with 'Too many' ? 'access.sign_in.problem.too_many' : 'access.sign_in.problem.refused')|trans }}" />
+		{% endif %}
+		<form method="post" action="{{ path('access_sign_in') }}">
+			<input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+			<twig:Field label="{{ 'access.field.email'|trans }}" name="_username" type="email" value="{{ email }}" autocomplete="username" autofocus />
+			<twig:Field label="{{ 'access.field.password'|trans }}" name="_password" type="password" autocomplete="current-password" />
+			<twig:Button label="{{ 'access.sign_in.action'|trans }}" wide />
+		</form>
+	</twig:Door>
+{% endblock %}

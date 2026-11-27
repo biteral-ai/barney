@@ -1,0 +1,18 @@
+{#
+ # Door: the frame of a page outside the app's window: signing in, the second step, setting up
+ # access. The brand, a card with a title, an optional line under it, then the page's own content.
+ #}
+{% props title, lead = null %}
+<div {{ attributes.defaults({class: 'page page-center'}) }}>
+	<div class="container-tight py-4">
+		<div class="mb-4"><twig:Brand standalone /></div>
+		<div class="card card-md">
+			<div class="card-body">
+				<h1 class="h2 text-center mb-2">{{ title }}</h1>
+				{% if lead %}<p class="text-secondary text-center mb-4">{{ lead }}</p>{% endif %}
+				{% block content %}{% endblock %}
+			</div>
+		</div>
+		{% block below %}{% endblock %}
+	</div>
+</div>

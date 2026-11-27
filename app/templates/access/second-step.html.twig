@@ -1,0 +1,23 @@
+{#
+ # Access: signing in, step two: the authenticator app's code, or a recovery code. Drawn by the
+ # two-factor bundle's controller with the variables it provides (config/packages/scheb_2fa.yaml).
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'access.code.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Door title="{{ 'access.code.title'|trans }}" lead="{{ 'access.code.lead'|trans }}">
+		{% if authenticationError %}
+			<twig:Notice tone="danger" text="{{ (authenticationError starts with 'Too many' ? 'access.code.problem.too_many' : 'access.code.problem.refused')|trans }}" />
+		{% endif %}
+		<form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}">
+			{% if isCsrfProtectionEnabled %}<input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">{% endif %}
+			<twig:Field label="{{ 'access.field.code'|trans }}" name="{{ authCodeParameterName }}" help="{{ 'access.code.help'|trans }}" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus />
+			<twig:Button label="{{ 'access.code.action'|trans }}" wide />
+		</form>
+		<twig:block name="below">
+			<p class="text-center text-secondary mt-3"><a href="{{ logoutPath }}">{{ 'access.code.cancel'|trans }}</a></p>
+		</twig:block>
+	</twig:Door>
+{% endblock %}

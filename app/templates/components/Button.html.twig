@@ -1,0 +1,10 @@
+{#
+ # Button: a form's or a page's main action (Tabler `btn btn-primary`), full width when `wide`.
+ # With `href` it is a link that looks the same.
+ #}
+{% props label, wide = false, href = null %}
+{% if href %}
+	<a {{ attributes.defaults({class: 'btn btn-primary' ~ (wide ? ' w-100'), href: href}) }}>{{ label }}</a>
+{% else %}
+	<button {{ attributes.defaults({class: 'btn btn-primary' ~ (wide ? ' w-100'), type: 'submit'}) }}>{{ label }}</button>
+{% endif %}

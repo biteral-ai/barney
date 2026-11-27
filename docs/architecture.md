@@ -49,14 +49,14 @@ loaded. An item of another project answers 404, like one that does not exist. Pi
 
 | Context | What it owns | Status |
 |---|---|---|
-| Shared | The shared kernel: typed ids (`ProjectId`), the clock, domain exceptions, the three buses, the health check, the `waited` filter | Built |
+| Shared | The shared kernel: typed ids (`ProjectId`), the clock, domain exceptions, the three buses, `Secrets` (encryption and fingerprints with the installation's key), the health check, the `waited` filter | Built |
 | Projects | The projects and which one the person is looking at | Built: add, list, choose |
 | Items | Work items: their phase and turn, the Inbox | Built: open, Inbox, item header |
 | Conversations | The messages of an item, drafts and studies attached to it | Planned |
 | Runs | What the roles did on an item: each turn, its actions, its tokens | Planned |
 | Providers | The AI providers and their limits | Planned |
 | Hosts | The work hosts and the SSH connections to them | Planned |
-| Access | People, logins with a second factor, what each may approve | Planned |
+| Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each item | Planned |
 | Settings | The screen that configures the above | Planned |
 
@@ -110,7 +110,10 @@ column type per id (`project_id`, `item_id`). Times are `datetime_immutable` in 
 
 ## Security, now and planned
 
-- Now: no login. The dev container answers on every interface; on sarge only the private network reaches it (its firewall accepts 8490). Forms carry CSRF tokens.
-- Planned: login with a second factor before Lenny is reachable from anywhere else; an approval is
+- Now: every page but `/health`, `/sign-in` and a setup link needs a person signed in with a
+  password and an authenticator code (Access context, `docs/decisions/2026-11-27-access.md`).
+  Secrets at rest are encrypted with the installation's `LENNY_SECRETS_KEY`. Forms carry CSRF
+  tokens. Lenny answers on sarge's private network over plain HTTP (its firewall accepts 8490).
+- Planned: HTTPS, then passkeys, before Lenny is reachable from anywhere else; an approval is
   bound to one exact change (the commit's tree) and void if the change moves; everything an agent or
   Sentry wrote is shown escaped, and drafts render in a sealed frame on a separate address.

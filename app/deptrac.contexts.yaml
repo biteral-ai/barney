@@ -10,13 +10,15 @@ deptrac:
   exclude_files: ['#.*Kernel\.php#']
   layers:
     - { name: Shared, collectors: [{ type: classLike, value: '^App\\Shared\\.*' }] }
-    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig)\\.*' }] }
+    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid)\\.*' }] }
     - { name: Php, collectors: [{ type: classLike, value: '^(DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval|Stringable|JsonSerializable|Countable|IteratorAggregate|Traversable|ArrayIterator|Throwable|Exception|InvalidArgumentException|LogicException|RuntimeException|DomainException|UnexpectedValueException|ValueError|Closure|Generator|Attribute|BackedEnum|UnitEnum)$' }] }
     # each context: its own classes, and the Application surface other contexts may use
     - { name: Projects, collectors: [{ type: classLike, value: '^App\\Projects\\(?!Application\\).*' }] }
     - { name: ProjectsApi, collectors: [{ type: classLike, value: '^App\\Projects\\Application\\.*' }] }
     - { name: Items, collectors: [{ type: classLike, value: '^App\\Items\\(?!Application\\).*' }] }
     - { name: ItemsApi, collectors: [{ type: classLike, value: '^App\\Items\\Application\\.*' }] }
+    - { name: Access, collectors: [{ type: classLike, value: '^App\\Access\\(?!Application\\).*' }] }
+    - { name: AccessApi, collectors: [{ type: classLike, value: '^App\\Access\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi]
@@ -25,3 +27,7 @@ deptrac:
     # and resolve a project by key (its FindProjectByKey query).
     Items: [Shared, Vendor, Php, ItemsApi, ProjectsApi]
     ItemsApi: [Shared, Vendor, Php, Items]
+    # Access stands alone: the firewall keeps every other context's pages behind it, so none of
+    # them names it.
+    Access: [Shared, Vendor, Php, AccessApi]
+    AccessApi: [Shared, Vendor, Php, Access]

@@ -58,10 +58,14 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 
 | Need | Command |
 |---|---|
-| Start | `task up`, then http://sarge:8490 (open to the private network, LAN and WARP, by the owner's choice on 2026-11-27, although there is no login yet; sarge's `/etc/nftables.conf` accepts 8490) |
+| Start | `task up`, then http://sarge:8490 (open to the private network, LAN and WARP; sarge's `/etc/nftables.conf` accepts 8490). Every page asks for a sign-in |
+| Let someone in | `task console -- lenny:access:invite <email> "<name>"` prints a one-time setup link (one hour). The same for a lost phone or password: their old access stops at once |
 | Everything that must pass | `task ci` |
 | Console | `task console -- <command>` |
 | Add a project / open an item | `task console -- lenny:projects:add litmind Litmind`, `task console -- lenny:items:open litmind "Title" --source=sentry` |
+
+`app/.env.local` (never committed) holds this installation's `APP_SECRET` and `LENNY_SECRETS_KEY`;
+losing the second makes every stored secret unreadable.
 
 The `task` binary (taskfile.dev) is not installed on sarge yet; until it is, run the commands a
 task lists with `docker exec lenny-app sh -c 'cd /app && ...'`.

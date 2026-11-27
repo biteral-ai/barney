@@ -1,7 +1,9 @@
 {#
- # Brand: Lenny's mark and name, at the top of the navigation. The name hides when the
- # navigation is minimized.
+ # Brand: Lenny's mark and name. In the navigation the name takes the rest of the row and hides
+ # when the navigation is minimized; on a page outside the window (`standalone`) mark and name sit
+ # together in the middle.
  #}
+{% props standalone = false %}
 <div class="d-flex align-items-center justify-content-center gap-2 px-2 pt-2">
 	<svg width="36" height="22" viewBox="0 0 40 24" fill="none" aria-hidden="true" class="text-primary">
 		<circle cx="11" cy="12" r="9" stroke="currentColor" stroke-width="3"/>
@@ -9,5 +11,5 @@
 		<circle cx="14.8" cy="8.9" r="3.4" fill="currentColor"/>
 		<circle cx="32.8" cy="8.9" r="3.4" fill="currentColor"/>
 	</svg>
-	<span class="h2 m-0 flex-fill whenOpen">{{ 'app.name'|trans }}</span>
+	<span class="h2 m-0{{ standalone ? '' : ' flex-fill whenOpen' }}">{{ 'app.name'|trans }}</span>
 </div>

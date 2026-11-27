@@ -1,0 +1,29 @@
+{#
+ # Access: the page a setup link opens. The invited person chooses a password, adds the secret to
+ # an authenticator app and proves it with a code (App\Access\Presentation\Http\SetupController).
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'access.setup.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Door title="{{ 'access.setup.title'|trans }}" lead="{{ 'access.setup.lead'|trans({name: invitation.name, email: invitation.email}) }}">
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem|trans({minimum: minimumPasswordLength}) }}" />{% endif %}
+		<form method="post">
+			<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Access\\Presentation\\Http\\SetupController::CSRF_ID')) }}">
+
+			<h2 class="h3">{{ 'access.setup.step.password'|trans }}</h2>
+			<twig:Field label="{{ 'access.field.new_password'|trans }}" name="password" type="password" help="{{ 'access.setup.password_help'|trans({minimum: minimumPasswordLength}) }}" autocomplete="new-password" minlength="{{ minimumPasswordLength }}" autofocus />
+			<twig:Field label="{{ 'access.field.password_again'|trans }}" name="password_again" type="password" autocomplete="new-password" minlength="{{ minimumPasswordLength }}" />
+
+			<h2 class="h3 mt-4">{{ 'access.setup.step.authenticator'|trans }}</h2>
+			<p class="text-secondary">{{ 'access.setup.authenticator_help'|trans }}</p>
+			<twig:QrCode src="{{ qr }}" alt="{{ 'access.setup.qr_alt'|trans }}" />
+			<p class="text-secondary text-center">{{ 'access.setup.secret_help'|trans }}<br><code class="fs-4">{{ secret }}</code></p>
+
+			<h2 class="h3 mt-4">{{ 'access.setup.step.code'|trans }}</h2>
+			<twig:Field label="{{ 'access.field.authenticator_code'|trans }}" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]*" />
+			<twig:Button label="{{ 'access.setup.action'|trans }}" wide />
+		</form>
+	</twig:Door>
+{% endblock %}

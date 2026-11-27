@@ -1,0 +1,60 @@
+# Who may come in (Access context, docs/decisions/2026-11-27-access.md).
+#
+# Everything needs a signed-in person except the health check, the sign-in page and a setup link.
+# Signing in is always two steps: the password (form_login), then the authenticator's code or a
+# recovery code (two_factor). Until the second step is done the person holds no role and reaches
+# nothing but that step.
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        people:
+            id: App\Access\Infrastructure\Security\PersonUserProvider
+
+    firewalls:
+        dev:
+            # The profiler, and the styles and scripts the sign-in page itself needs
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            lazy: true
+            provider: people
+            form_login:
+                login_path: access_sign_in
+                check_path: access_sign_in
+                enable_csrf: true
+                default_target_path: items_inbox
+            # A few tries per email and address, then a wait (the second step has its own limit,
+            # App\Access\Infrastructure\Security\SecondStepThrottle)
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            two_factor:
+                auth_form_path: access_second_step
+                check_path: access_second_step_check
+                enable_csrf: true
+                default_target_path: items_inbox
+            logout:
+                path: /sign-out
+                target: access_sign_in
+                enable_csrf: true
+
+    # Only the first matching rule applies.
+    access_control:
+        - { path: ^/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/sign-in$, roles: PUBLIC_ACCESS }
+        - { path: ^/setup/, roles: PUBLIC_ACCESS }
+        - { path: ^/sign-in/code, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { path: ^/sign-out$, roles: [IS_AUTHENTICATED_2FA_IN_PROGRESS, ROLE_USER] }
+        - { path: ^/, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            # Hashing is slow on purpose; tests use the cheapest setting.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

@@ -1,0 +1,10 @@
+{#
+ # Access:Me: who is signed in, and the way out. Shows nothing when nobody is.
+ #}
+{% if app.user %}
+	<div {{ attributes.defaults({class: 'd-flex align-items-center gap-2'}) }}>
+		{{ ux_icon('tabler:user-circle', {class: 'icon text-secondary flex-shrink-0'}) }}
+		<span class="text-truncate flex-fill whenOpen" title="{{ app.user.email }}">{{ app.user.name }}</span>
+		<a class="btn btn-icon btn-ghost-secondary whenOpen" href="{{ logout_path() }}" title="{{ 'access.sign_out'|trans }}" aria-label="{{ 'access.sign_out'|trans }}">{{ ux_icon('tabler:logout', {class: 'icon'}) }}</a>
+	</div>
+{% endif %}

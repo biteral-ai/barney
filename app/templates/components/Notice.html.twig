@@ -1,0 +1,7 @@
+{#
+ # Notice: a short message about what just happened or what to mind, above the content it concerns
+ # (Tabler `alert`). `tone` is danger for something refused, warning for something to mind, info
+ # otherwise.
+ #}
+{% props text, tone = 'info' %}
+<div {{ attributes.defaults({class: 'alert alert-' ~ tone, role: 'alert'}) }}>{{ text }}</div>

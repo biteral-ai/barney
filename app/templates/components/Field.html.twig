@@ -1,0 +1,11 @@
+{#
+ # Field: one labelled input of a form, with an optional line of help under it. Anything else an
+ # input needs (autocomplete, inputmode, minlength, autofocus) is passed as an attribute and lands
+ # on the input.
+ #}
+{% props label, name, type = 'text', value = '', help = null, required = true %}
+<div class="mb-3">
+	<label class="form-label" for="field-{{ name }}">{{ label }}</label>
+	<input {{ attributes.defaults({class: 'form-control', id: 'field-' ~ name, name: name, type: type, value: value, required: required}) }}>
+	{% if help %}<div class="form-hint">{{ help }}</div>{% endif %}
+</div>

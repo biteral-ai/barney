@@ -12,6 +12,7 @@ doctrine:
             # Typed UUID v7 ids of every aggregate
             project_id: App\Shared\Infrastructure\Doctrine\ProjectIdType
             item_id: App\Items\Infrastructure\Persistence\ItemIdType
+            person_id: App\Access\Infrastructure\Persistence\PersonIdType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -27,6 +28,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Items/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Items\Domain'
+            Access:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Access/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Access\Domain'
 
 when@prod:
     doctrine:

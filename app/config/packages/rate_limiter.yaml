@@ -1,0 +1,15 @@
+# Limits that are not Symfony's own sign-in throttling (that one is in security.yaml).
+framework:
+    rate_limiter:
+        # Codes tried at the second step of signing in, per person
+        # (App\Access\Infrastructure\Security\SecondStepThrottle).
+        second_step:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        # Setup links tried, per address: a link is 64 random characters, the limit only keeps the
+        # door from being hammered.
+        setup_link:
+            policy: sliding_window
+            limit: 20
+            interval: '15 minutes'

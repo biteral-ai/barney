@@ -1,0 +1,6 @@
+{#
+ # QrCode: a QR code to scan with a phone, always dark on white whatever the colour scheme, so
+ # that cameras read it. `src` is the image (a data address), `alt` says what it is for.
+ #}
+{% props src, alt, size = 220 %}
+<p {{ attributes.defaults({class: 'text-center'}) }}><img class="bg-white p-2 rounded border" src="{{ src }}" width="{{ size }}" height="{{ size }}" alt="{{ alt }}"></p>

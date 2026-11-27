@@ -23,3 +23,6 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+# deptrac's analysis cache, rebuilt on every run
+/.deptrac.cache
