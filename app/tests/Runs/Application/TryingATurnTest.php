@@ -22,6 +22,7 @@ use App\Providers\Application\Query\ProviderView;
 use App\Providers\Domain\Provider\ProviderKind;
 use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use App\Runs\Application\Command\TryTurnCommand;
+use App\Runs\Application\Port\JournalRead;
 use App\Runs\Application\Port\TurnFiles;
 use App\Runs\Application\Port\TurnRunner;
 use App\Shared\Application\Bus\CommandBus;
@@ -109,19 +110,29 @@ final class StandInRunner implements TurnRunner
 
 	public ?PreparedTurn $turn = null;
 
+	public string $answer = '{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"seven_day":{"utilization":0.68,"resetsAt":1795903200}}}}'."\n".'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"README.md"}}]}}'."\n".'{"type":"result","is_error":false,"result":"Because.","session_id":"s-1","modelUsage":{"claude-opus-5-5":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40}}}'."\n";
+
+	/** @var list<string> */
+	public array $cleaned = [];
+
 	public function folder(string $turnId): string
 	{
 		return '/lenny/turns/'.$turnId;
 	}
 
-	public function run(EnvironmentTarget $target, string $turnId, TurnFiles $files, PreparedTurn $turn, int $timeoutSeconds): string
+	public function start(EnvironmentTarget $target, string $turnId, TurnFiles $files, PreparedTurn $turn): void
 	{
 		$this->files = $files;
 		$this->turn = $turn;
+	}
 
-		return implode("\n", [
-			'{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"seven_day":{"utilization":0.68,"resetsAt":1795903200}}}}',
-			'{"type":"result","is_error":false,"result":"Because.","session_id":"s-1","modelUsage":{}}',
-		]);
+	public function read(EnvironmentTarget $target, string $turnId, int $from): JournalRead
+	{
+		return new JournalRead(substr($this->answer, $from), 0);
+	}
+
+	public function clean(EnvironmentTarget $target, string $turnId): void
+	{
+		$this->cleaned[] = $turnId;
 	}
 }

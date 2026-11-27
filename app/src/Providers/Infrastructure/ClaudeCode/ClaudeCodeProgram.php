@@ -94,6 +94,32 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		return $command;
 	}
 
+	public function describeProgress(string $lines): array
+	{
+		$described = [];
+		foreach (explode("\n", $lines) as $line) {
+			$event = json_decode(trim($line), true);
+			if (!\is_array($event) || 'assistant' !== ($event['type'] ?? null) || !\is_array($event['message'] ?? null)) {
+				continue;
+			}
+			$content = $event['message']['content'] ?? [];
+			foreach (\is_array($content) ? $content : [] as $block) {
+				if (!\is_array($block)) {
+					continue;
+				}
+				if ('tool_use' === ($block['type'] ?? null) && \is_string($block['name'] ?? null)) {
+					$input = \is_array($block['input'] ?? null) ? $block['input'] : [];
+					$subject = $input['file_path'] ?? $input['pattern'] ?? $input['skill'] ?? $input['command'] ?? $input['path'] ?? '';
+					$described[] = $block['name'].(\is_string($subject) && '' !== $subject ? ' '.mb_substr($subject, 0, 160) : '');
+				} elseif ('text' === ($block['type'] ?? null) && \is_string($block['text'] ?? null) && '' !== trim($block['text'])) {
+					$described[] = '“'.mb_substr(trim((string) preg_replace('/\s+/', ' ', $block['text'])), 0, 160).'”';
+				}
+			}
+		}
+
+		return $described;
+	}
+
 	public function readTurn(string $output): TurnOutcome
 	{
 		$reply = '';

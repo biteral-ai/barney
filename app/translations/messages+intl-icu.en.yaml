@@ -1,6 +1,8 @@
 # Every word the interface shows. English only for now; another language is one more file.
 app:
     name: Lenny
+    dev: dev
+    dev_title: A development installation; it may let people in with a password alone.
 
 nav:
     label: Sections
@@ -92,6 +94,14 @@ item:
             outside: Waiting outside for
             nobody: Closed for
     conversation:
+        when: '{when} ago'
+        queued: Waiting for the worker...
+        working: Lenny is working on it
+        since: 'for {when}'
+        write: Write to Lenny
+        write_help: Ask, explain, or decide. Lenny reads the repository to answer; it changes nothing yet.
+        send: Send
+        cost: '{tokens, number} tokens, {seconds, plural, one {# second} other {# seconds}}'
         empty:
             title: No conversation yet
             text: The conversation with Lenny arrives with the next part of the build.
@@ -331,3 +341,7 @@ settings:
             none: does not exist
             running: running
             stopped: stopped
+
+limits:
+    label: '{key} this week'
+    title: '{key}: {used}% of the week used; at an even pace it would be {pace}%. Starts again {when} UTC.'

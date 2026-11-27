@@ -37,6 +37,14 @@ interface AgentProgram
 	public function turnCommand(TurnRequest $request, ?string $model): array;
 
 	/**
+	 * One short line per thing the agent did in this part of a turn's output (whole lines only):
+	 * which file it read, what it searched, what it said. For following a turn as it runs.
+	 *
+	 * @return list<string>
+	 */
+	public function describeProgress(string $lines): array;
+
+	/**
 	 * Reads what the program printed for one turn.
 	 */
 	public function readTurn(string $output): TurnOutcome;

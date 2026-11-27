@@ -65,6 +65,7 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 | An AI provider | `lenny:providers:configure claude 2.1.289`, then `lenny:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment |
 | Instructions | `lenny:instructions:write <global|project> <guide|rule|skill> <name> [--description=...] < file.md` |
 | Ask a project's agent | `lenny:runs:try <project> "<question>"` (reads only) |
+| Sign in without the authenticator (development only) | `LENNY_DEV_PASSWORD_ONLY=1` in `app/.env.local`; ignored unless `APP_ENV=dev`; every page then shows the "dev" badge |
 | Let someone in | `task console -- lenny:access:invite <email> "<name>"` prints a one-time setup link (one hour). The same for a lost phone or password: their old access stops at once |
 | Everything that must pass | `task ci` |
 | Console | `task console -- <command>` |

@@ -24,7 +24,8 @@ roles to do, and the stops for a decision, come with the Conversations and Runs 
 
 ## Where things are
 
-- **`Application`**: `OpenItemCommand` (answers the `ItemId`; the caller has resolved the project
+- **`Application`**: `PassTurnCommand` (the item now waits for someone else; Conversations uses it
+  when a person writes and when Lenny answers), `OpenItemCommand` (answers the `ItemId`; the caller has resolved the project
   through Projects), `ListInboxQuery` (answers `InboxView`: needs you, Lenny is working, waiting,
   parked; shipped items left out; longest wait first), `ShowItemQuery` (throws `NotFound` for
   another project's item).

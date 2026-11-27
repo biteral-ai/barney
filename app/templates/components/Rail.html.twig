@@ -11,7 +11,8 @@
 		<twig:Nav:Link route="items_inbox" icon="tabler:inbox" label="{{ 'nav.inbox'|trans }}" :active="active == 'inbox'" :count="needsYou" />
 		<twig:Nav:Link route="settings" icon="tabler:settings" label="{{ 'nav.settings'|trans }}" :active="active == 'settings'" />
 	</nav>
-	<twig:Access:Me class="mt-auto" />
+	<twig:Providers:WeeklyLimit class="mt-auto px-2" />
+	<twig:Access:Me />
 	<div class="windowPanelTools d-flex align-items-center gap-1">
 		<span class="flex-fill whenOpen"></span>
 		<twig:ThemeSwitch />

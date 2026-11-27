@@ -1,0 +1,18 @@
+{#
+ # Providers:WeeklyLimit (App\Providers\Presentation\Twig\WeeklyLimit): each provider's weekly use,
+ # with the even-pace mark (weekly-limit.css, pace_controller.js). Amber when ahead of the pace.
+ #}
+<div {{ attributes.defaults({class: 'weeklyLimits'}) }}>
+	{% for limit in this.limits %}
+		<div class="mb-2" title="{{ 'limits.title'|trans({key: limit.key, used: limit.used, pace: limit.pace, when: limit.resetsAt|date('D H:i', 'UTC')}) }}">
+			<div class="d-flex justify-content-between small whenOpen">
+				<span class="text-secondary">{{ 'limits.label'|trans({key: limit.key}) }}</span>
+				<strong class="{{ limit.ahead ? 'text-warning' }}">{{ limit.used }}%</strong>
+			</div>
+			<div class="weeklyLimit" data-controller="pace" data-pace-used-value="{{ limit.used }}" data-pace-pace-value="{{ limit.pace }}">
+				<div class="weeklyLimitUsed{{ limit.ahead ? ' isAhead' }}" data-pace-target="used"></div>
+				<div class="weeklyLimitPace" data-pace-target="pace"></div>
+			</div>
+		</div>
+	{% endfor %}
+</div>

@@ -53,8 +53,8 @@ loaded. An item of another project answers 404, like one that does not exist. Pi
 | Shared | The shared kernel: typed ids (`ProjectId`), the clock, domain exceptions, the three buses, `Secrets` (encryption and fingerprints with the installation's key), the health check, the `waited` filter | Built |
 | Projects | The projects and which one the person is looking at | Built: add, list, choose |
 | Items | Work items: their phase and turn, the Inbox | Built: open, Inbox, item header |
-| Conversations | The messages of an item, drafts and studies attached to it | Planned |
-| Runs | What the roles did on an item: each turn, its actions, its tokens | Started: one read-only turn outside any item (console) |
+| Conversations | The messages of an item, drafts and studies attached to it | Built: messages, Lenny's answers, the thread on the item's page |
+| Runs | What the roles did on an item: each turn, its actions, its tokens | Built: turns in the worker, followed live, resumed, the ledger; read-only |
 | Providers | The AI providers: program and pinned version, credential, last reported limits | Built: Claude Code (console) |
 | Instructions | The guides, rules and skills written in Lenny, global or per project | Built: write, list, remove (console) |
 | Hosts | The work hosts and Lenny's Docker-only SSH access to them | Built: add, trust, check (console) |
@@ -118,7 +118,9 @@ column type per id (`project_id`, `item_id`). Times are `datetime_immutable` in 
 
 ## Security, now and planned
 
-- Now: every page but `/health`, `/sign-in` and a setup link needs a person signed in with a
+- Now: a "dev" badge on every page of a development installation, which may let people in with a
+  password alone when its `.env.local` says `LENNY_DEV_PASSWORD_ONLY=1` (never outside `dev`).
+  Every page but `/health`, `/sign-in` and a setup link needs a person signed in with a
   password and an authenticator code (Access context, `docs/decisions/2026-11-27-access.md`).
   Secrets at rest are encrypted with the installation's `LENNY_SECRETS_KEY`. Forms carry CSRF
   tokens. Lenny answers on sarge's private network over plain HTTP (its firewall accepts 8490).

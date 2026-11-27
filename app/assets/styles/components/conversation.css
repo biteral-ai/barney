@@ -1,0 +1,10 @@
+/*
+ * Component Conversations:Thread (templates/components/Conversations/Thread.html.twig): a
+ * person's messages sit to one side and Lenny's to the other, so the turns read at a glance; a
+ * person's text keeps its line breaks.
+ */
+.conversationMessage.isPerson { margin-left: 3rem; background: var(--tblr-bg-surface-secondary); }
+.conversationMessage.isLenny { margin-right: 3rem; }
+.conversationPlain { white-space: pre-wrap; word-break: break-word; }
+.conversationMessage .markdown > :last-child { margin-bottom: 0; }
+.conversationMessage .markdown pre { white-space: pre-wrap; }

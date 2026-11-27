@@ -12,7 +12,7 @@ something, are in `assets/styles/components/<name>.css`; its behaviour in
 | `Window:Panel` | One column of the window; `.whenOpen` content hides and `.whenMinimized` content shows while minimized | `name` (rail, list, main, facts), `surface` | Each of a screen's columns |
 | `Window:Toggle` | The button that minimizes or restores a panel | `panel`, `icon`, `label` | At the top of a minimizable panel |
 | `Rail` | The navigation panel: brand, project selector, sections, colour switch, minimize | `active`, `needsYou` | First child of every `Window` |
-| `Brand` | Lenny's mark and name | `standalone` (centred, for pages outside the window) | The rail; pages outside the window |
+| `Brand` | Lenny's mark and name, and a "dev" badge in development | `standalone` (centred, for pages outside the window) | The rail; pages outside the window |
 | `Nav:Link` | One section in the navigation, with a count of what needs the person there | `route`, `icon`, `label`, `active`, `count` | Only inside `Rail` |
 | `ThemeSwitch` | Cycles the colours: system, light, dark (`theme_controller.js`) | none | Only inside `Rail` |
 | `EmptyState` | What a panel shows when it has nothing, and what to do about it (Tabler `empty`) | `icon`, `title`, `text` | Any empty list or panel. Not for errors |
@@ -33,6 +33,8 @@ something, are in `assets/styles/components/<name>.css`; its behaviour in
 | `Settings:Frame` | The window of every Settings screen: rail, sections and the section's list (block `list`), main panel (content), facts (block `facts`) | `section`, `title` | Every Settings screen |
 | `Settings:ListItem` | One entry of a Settings section's list, with an optional status dot | `href`, `title`, `line`, `status` (ok, busy, problem, waiting), `active` | Inside `Settings:Frame`'s list |
 | `Access:Me` | Who is signed in, and the way out | none | Only inside `Rail` |
+| `Conversations:Thread` | An item's conversation: messages, the agent's turn while it runs (refreshing itself), the box to write in | `projectId`, `itemId` | An open item's main panel |
+| `Providers:WeeklyLimit` | Each provider's weekly use as a bar, with the even-pace mark (`weekly-limit.css`, `pace_controller.js`); amber when ahead of the pace | none | Only inside `Rail` |
 | `Projects:ProjectSwitcher` | The project selector; posts at once (`autosubmit_controller.js`) | none | Only inside `Rail` |
 
 A part of a page that must follow work on a host carries an `id` and `data-controller="refresh"` while the work runs (`refresh_controller.js`): it asks for the page again every two seconds and replaces itself, until the answer's copy no longer asks to be refreshed.

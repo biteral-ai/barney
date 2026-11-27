@@ -43,7 +43,7 @@
 				</header>
 				<div class="windowScroll px-4 py-4">
 					<div class="windowReading">
-						<twig:EmptyState icon="tabler:messages" title="{{ 'item.conversation.empty.title'|trans }}" text="{{ 'item.conversation.empty.text'|trans }}" />
+						<twig:Conversations:Thread :projectId="project.id" :itemId="item.id" />
 					</div>
 				</div>
 			{% else %}

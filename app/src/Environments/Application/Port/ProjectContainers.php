@@ -28,7 +28,8 @@ interface ProjectContainers
 	public function deployKey(EnvironmentSpec $spec): string;
 
 	/**
-	 * Clones the repository, or fetches it when it is already there.
+	 * Clones the repository, or, when it is already there, fetches it and moves the clone forward to
+	 * the fetched branch (only when that is a fast-forward: nothing local is ever lost).
 	 *
 	 * @throws ContainerFailure
 	 */

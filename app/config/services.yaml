@@ -64,3 +64,7 @@ services:
 
     # ── Runs ──
     App\Runs\Application\Port\TurnRunner: '@App\Runs\Infrastructure\Docker\DockerTurnRunner'
+    App\Runs\Domain\Turn\TurnRepository: '@App\Runs\Infrastructure\Persistence\DoctrineTurnRepository'
+
+    # ── Conversations ──
+    App\Conversations\Domain\Message\MessageRepository: '@App\Conversations\Infrastructure\Persistence\DoctrineMessageRepository'

@@ -10,7 +10,7 @@ deptrac:
   exclude_files: ['#.*Kernel\.php#']
   layers:
     - { name: Shared, collectors: [{ type: classLike, value: '^App\\Shared\\.*' }] }
-    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid)\\.*' }] }
+    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid|League)\\.*' }] }
     - { name: Php, collectors: [{ type: classLike, value: '^(DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval|Stringable|JsonSerializable|Countable|IteratorAggregate|Traversable|ArrayIterator|Throwable|Exception|InvalidArgumentException|LogicException|RuntimeException|DomainException|UnexpectedValueException|ValueError|Closure|Generator|Attribute|BackedEnum|UnitEnum)$' }] }
     # each context: its own classes, and the Application surface other contexts may use
     - { name: Projects, collectors: [{ type: classLike, value: '^App\\Projects\\(?!Application\\).*' }] }
@@ -29,6 +29,8 @@ deptrac:
     - { name: InstructionsApi, collectors: [{ type: classLike, value: '^App\\Instructions\\Application\\.*' }] }
     - { name: Runs, collectors: [{ type: classLike, value: '^App\\Runs\\(?!Application\\).*' }] }
     - { name: RunsApi, collectors: [{ type: classLike, value: '^App\\Runs\\Application\\.*' }] }
+    - { name: Conversations, collectors: [{ type: classLike, value: '^App\\Conversations\\(?!Application\\).*' }] }
+    - { name: ConversationsApi, collectors: [{ type: classLike, value: '^App\\Conversations\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi]
@@ -57,3 +59,7 @@ deptrac:
     # (Instructions), the program and credential (Providers), and the host it runs on (Hosts).
     Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
     RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
+    # A conversation lives on an item of the current project (Items, Projects), starts the agent's
+    # turns and shows them (Runs), and names who wrote (Access).
+    Conversations: [Shared, Vendor, Php, ConversationsApi, ItemsApi, ProjectsApi, RunsApi, AccessApi]
+    ConversationsApi: [Shared, Vendor, Php, Conversations, ItemsApi, ProjectsApi, RunsApi]

@@ -2,6 +2,9 @@
 # code. Lenny's own classes decide what a person's secret and codes are
 # (App\Access\Infrastructure\Security).
 scheb_two_factor:
+    # A development installation may skip the second step when its .env.local says so
+    # (App\Access\Infrastructure\Security\DevelopmentSecondStep); never outside `dev`.
+    two_factor_condition: App\Access\Infrastructure\Security\DevelopmentSecondStep
     security_tokens:
         - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
         - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken

@@ -1,7 +1,7 @@
 {#
  # Brand: Lenny's mark and name. In the navigation the name takes the rest of the row and hides
  # when the navigation is minimized; on a page outside the window (`standalone`) mark and name sit
- # together in the middle.
+ # together in the middle. A development installation says so with a "dev" badge on every page.
  #}
 {% props standalone = false %}
 <div class="d-flex align-items-center justify-content-center gap-2 px-2 pt-2">
@@ -12,4 +12,5 @@
 		<circle cx="32.8" cy="8.9" r="3.4" fill="currentColor"/>
 	</svg>
 	<span class="h2 m-0{{ standalone ? '' : ' flex-fill whenOpen' }}">{{ 'app.name'|trans }}</span>
+	{% if app.environment == 'dev' %}<span class="badge bg-orange text-orange-fg{{ standalone ? '' : ' whenOpen' }}" title="{{ 'app.dev_title'|trans }}">{{ 'app.dev'|trans }}</span>{% endif %}
 </div>

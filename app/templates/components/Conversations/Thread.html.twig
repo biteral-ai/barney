@@ -1,0 +1,59 @@
+{#
+ # Conversations:Thread (App\Conversations\Presentation\Twig\Thread): an item's conversation.
+ # Messages as cards, the person's on one side and Lenny's on the other; Lenny's text is Markdown,
+ # rendered with any HTML in it escaped. While the agent works, its last actions show, and this
+ # part refreshes itself until the answer arrives; the box to write in waits meanwhile.
+ #}
+{% set open = this.turns.open %}
+{% set turns = {} %}{% for turn in this.turns.turns %}{% set turns = turns|merge({(turn.id): turn}) %}{% endfor %}
+<div id="thread-{{ itemId }}" {{ attributes.defaults({class: 'conversationThread'}) }}{% if open %} data-controller="refresh"{% endif %}>
+	{% if this.thread.messages is empty and open is null %}
+		<twig:EmptyState icon="tabler:messages" title="{{ 'item.conversation.empty.title'|trans }}" text="{{ 'item.conversation.empty.text'|trans }}" />
+	{% endif %}
+
+	{% for message in this.thread.messages %}
+		<article class="card mb-3 conversationMessage {{ message.author == 'lenny' ? 'isLenny' : 'isPerson' }}{{ message.failure ? ' border-danger' }}">
+			<div class="card-body">
+				<div class="d-flex align-items-center gap-2 mb-2 text-secondary small">
+					{{ ux_icon(message.author == 'lenny' ? 'tabler:eyeglass' : 'tabler:user-circle', {class: 'icon'}) }}
+					<strong class="text-body">{{ message.authorName }}</strong>
+					<span>{{ 'item.conversation.when'|trans({when: message.createdAt|waited}) }}</span>
+				</div>
+				{% if message.author == 'lenny' %}
+					<div class="markdown">{{ message.body|markdown }}</div>
+					{% set turn = turns[message.turnId] ?? null %}
+					{% if turn %}
+						<div class="text-secondary small mt-2">{{ 'item.conversation.cost'|trans({tokens: turn.totalTokens, seconds: turn.seconds ?? 0}) }}</div>
+					{% endif %}
+				{% else %}
+					<div class="conversationPlain">{{ message.body }}</div>
+				{% endif %}
+			</div>
+		</article>
+	{% endfor %}
+
+	{% if open %}
+		<article class="card mb-3 conversationMessage isLenny">
+			<div class="card-body">
+				<div class="d-flex align-items-center gap-2 mb-2">
+					<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+					<strong>{{ (open.status == 'queued' ? 'item.conversation.queued' : 'item.conversation.working')|trans }}</strong>
+					{% if open.startedAt %}<span class="text-secondary small">{{ 'item.conversation.since'|trans({when: open.startedAt|waited}) }}</span>{% endif %}
+				</div>
+				{% if open.progress %}
+					<ul class="list-unstyled small text-secondary mb-0 font-monospace">
+						{% for line in open.progress|slice(-8) %}<li class="text-truncate">{{ line }}</li>{% endfor %}
+					</ul>
+				{% endif %}
+			</div>
+		</article>
+	{% endif %}
+
+	{% for problem in app.flashes('conversation') %}<twig:Notice tone="warning" text="{{ problem }}" />{% endfor %}
+
+	<form id="composer" method="post" action="{{ path('conversations_post', {id: itemId}) }}" class="mt-3">
+		<input type="hidden" name="_token" value="{{ csrf_token(this.CSRF_ID) }}">
+		<twig:Field:Area label="{{ 'item.conversation.write'|trans }}" name="body" rows="4" help="{{ 'item.conversation.write_help'|trans }}" :disabled="open is not null" />
+		<twig:Button label="{{ 'item.conversation.send'|trans }}" :disabled="open is not null" />
+	</form>
+</div>

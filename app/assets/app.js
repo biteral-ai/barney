@@ -8,3 +8,5 @@ import './styles/theme.css';
 import './styles/components/window.css';
 import './styles/components/item-track.css';
 import './styles/components/log.css';
+import './styles/components/conversation.css';
+import './styles/components/weekly-limit.css';

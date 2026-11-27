@@ -5,3 +5,5 @@ twig_component:
     anonymous_template_directory: 'components/'
     defaults:
         App\Projects\Presentation\Twig\: 'components/Projects/'
+        App\Conversations\Presentation\Twig\: 'components/Conversations/'
+        App\Providers\Presentation\Twig\: 'components/Providers/'

@@ -89,7 +89,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	{
 		$exists = $this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'test', '-d', $spec->workingDirectory.'/.git'], null, 30)->succeeded();
 		$arguments = $exists
-			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'git', 'fetch', '--prune', 'origin']
+			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git fetch --prune origin && git merge --ff-only @{u}']
 			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', $spec->repository, $spec->workingDirectory];
 		$result = $this->docker($spec, $arguments, null, 1800);
 		if (!$result->succeeded()) {

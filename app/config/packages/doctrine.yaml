@@ -17,6 +17,8 @@ doctrine:
             environment_id: App\Environments\Infrastructure\Persistence\EnvironmentIdType
             provider_id: App\Providers\Infrastructure\Persistence\ProviderIdType
             instruction_id: App\Instructions\Infrastructure\Persistence\InstructionIdType
+            turn_id: App\Runs\Infrastructure\Persistence\TurnIdType
+            message_id: App\Conversations\Infrastructure\Persistence\MessageIdType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -57,6 +59,16 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Instructions/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Instructions\Domain'
+            Runs:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Runs/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Runs\Domain'
+            Conversations:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Conversations/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Conversations\Domain'
 
 when@prod:
     doctrine:

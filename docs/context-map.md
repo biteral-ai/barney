@@ -11,14 +11,15 @@ Start here before working in an area: read its note first, update it in the same
 | Environments | `app/src/Environments/CLAUDE.md` | Built: a project's container, clone, setup, start |
 | Providers | `app/src/Providers/CLAUDE.md` | Built: Claude Code pinned and checked, credential, limits |
 | Instructions | `app/src/Instructions/CLAUDE.md` | Built: guides, rules, skills, global and per project |
-| Runs | `app/src/Runs/CLAUDE.md` | Started: one read-only turn outside any item |
+| Conversations | `app/src/Conversations/CLAUDE.md` | Built: an item's messages and Lenny's answers |
+| Runs | `app/src/Runs/CLAUDE.md` | Built: turns in the worker, followed live, the ledger |
 | Items | `app/src/Items/CLAUDE.md` | Built: open, Inbox, item header and track |
-| Interface components | `app/templates/components/README.md` | Window, Rail, Brand, Nav:Link, ThemeSwitch, EmptyState, Door, Field, Field:Area, Field:Choice, Button, Notice, CodeList, QrCode, Steps, CopyBlock, Log, Settings:Frame, Settings:ListItem, Item:Group, Item:Row, Item:Track, Access:Me, Projects:ProjectSwitcher |
+| Interface components | `app/templates/components/README.md` | Window, Rail, Brand, Nav:Link, ThemeSwitch, EmptyState, Door, Field, Field:Area, Field:Choice, Button, Notice, CodeList, QrCode, Steps, CopyBlock, Log, Settings:Frame, Settings:ListItem, Item:Group, Item:Row, Item:Track, Access:Me, Projects:ProjectSwitcher, Conversations:Thread, Providers:WeeklyLimit |
 
 ## Context notes
 
 The `CLAUDE.md` of each context, by its folder in the sources (checked by the tincat-dev plugin's
-domain-notes check): `Shared`, `Projects`, `Items`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`.
+domain-notes check): `Shared`, `Projects`, `Items`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`, `Conversations`.
 
-Planned contexts (`docs/architecture.md`, "Bounded contexts"): Conversations, GitHub. The Settings
+Planned contexts (`docs/architecture.md`, "Bounded contexts"): GitHub. The Settings
 screens live in each context's Presentation layer (`docs/decisions/2026-11-27-setup-wizards.md`). Each gets its row here when its first code lands.

@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Conversations\Infrastructure\Persistence;
+
+use App\Conversations\Domain\Message\Message;
+use App\Conversations\Domain\Message\MessageRepository;
+use App\Shared\Domain\Identifier\ProjectId;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Conversations, Infrastructure: messages in the database (table `conversations_message`).
+ */
+final readonly class DoctrineMessageRepository implements MessageRepository
+{
+	public function __construct(private EntityManagerInterface $entities)
+	{
+	}
+
+	public function add(Message $message): void
+	{
+		$this->entities->persist($message);
+		$this->entities->flush();
+	}
+
+	public function ofItem(ProjectId $projectId, string $itemId): array
+	{
+		return array_values($this->entities->getRepository(Message::class)->findBy(['projectId' => $projectId, 'itemId' => $itemId], ['createdAt' => 'ASC']));
+	}
+}
