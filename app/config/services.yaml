@@ -51,3 +51,13 @@ services:
     # ── Environments ──
     App\Environments\Domain\Environment\EnvironmentRepository: '@App\Environments\Infrastructure\Persistence\DoctrineEnvironmentRepository'
     App\Environments\Application\Port\ProjectContainers: '@App\Environments\Infrastructure\Docker\DockerProjectContainers'
+
+    # ── Providers ──
+    App\Providers\Domain\Provider\ProviderRepository: '@App\Providers\Infrastructure\Persistence\DoctrineProviderRepository'
+    App\Providers\Application\Port\AgentPrograms: '@App\Providers\Infrastructure\ClaudeCode\KnownAgentPrograms'
+
+    # ── Instructions ──
+    App\Instructions\Domain\Instruction\InstructionRepository: '@App\Instructions\Infrastructure\Persistence\DoctrineInstructionRepository'
+
+    # ── Runs ──
+    App\Runs\Application\Port\TurnRunner: '@App\Runs\Infrastructure\Docker\DockerTurnRunner'

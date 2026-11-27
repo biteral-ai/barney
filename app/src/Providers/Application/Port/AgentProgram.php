@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers\Application\Port;
+
+use App\Providers\Domain\Provider\CredentialKind;
+
+/**
+ * Providers, Application port: one AI program Lenny drives (Claude Code first). Adding a provider
+ * is adding one implementation; nothing else in Lenny knows which program runs a turn.
+ */
+interface AgentProgram
+{
+	/**
+	 * The checksum the program's publisher gives for this release, for the image to check.
+	 *
+	 * @throws \RuntimeException when the release cannot be found
+	 */
+	public function releaseChecksum(string $version): string;
+
+	/**
+	 * The lines of a Dockerfile that install this release, checked against its checksum.
+	 */
+	public function imageInstructions(string $version, string $checksum): string;
+
+	/**
+	 * The environment variable the program reads this kind of credential from.
+	 */
+	public function credentialVariable(CredentialKind $kind): string;
+
+	/**
+	 * The command that runs one turn, as a list: the program and its arguments.
+	 *
+	 * @return list<string>
+	 */
+	public function turnCommand(TurnRequest $request, ?string $model): array;
+
+	/**
+	 * Reads what the program printed for one turn.
+	 */
+	public function readTurn(string $output): TurnOutcome;
+}

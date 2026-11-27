@@ -74,7 +74,8 @@ Lenny does not copy data between machines.
 ## The provider
 
 - Settings hold, per provider, how it is paid for and its credential: for Claude, a long-lived
-  subscription token (`claude setup-token`, to verify) or an API key.
+  subscription token (`claude setup-token`) or an API key. Verified 2026-11-27: a setup-token
+  token runs a turn in a project container and the weekly limit comes back with it.
 - The credential is given to one process per turn, in its environment. It is never written into
   a container, an image or a volume.
 - The agent can read its own credential while it runs. This is accepted for now and stated in

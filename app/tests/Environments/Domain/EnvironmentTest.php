@@ -50,7 +50,7 @@ final class EnvironmentTest extends TestCase
 		$environment->cloned();
 		$environment->setUp();
 
-		$environment->reconfigure('host', Repository::fromString('git@github.com:litmind/litmind-web.git'), ['jq'], [], null, null, new \DateTimeImmutable());
+		$environment->reconfigure('host', null, Repository::fromString('git@github.com:litmind/litmind-web.git'), ['jq'], [], null, null, new \DateTimeImmutable());
 
 		self::assertSame(Stage::Configured, $environment->stage());
 	}
@@ -61,7 +61,7 @@ final class EnvironmentTest extends TestCase
 		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-litmind');
 		$environment->cloned();
 
-		$environment->reconfigure('host', Repository::fromString('git@github.com:litmind/another.git'), [], [], null, null, new \DateTimeImmutable());
+		$environment->reconfigure('host', null, Repository::fromString('git@github.com:litmind/another.git'), [], [], null, null, new \DateTimeImmutable());
 
 		self::assertSame(Stage::Created, $environment->stage());
 	}
@@ -81,6 +81,6 @@ final class EnvironmentTest extends TestCase
 	 */
 	private function environment(array $packages = [], array $limits = []): Environment
 	{
-		return Environment::configure(EnvironmentId::generate(), ProjectId::generate(), 'litmind', 'host', Repository::fromString('git@github.com:litmind/litmind-web.git'), $packages, $limits, 'make init', 'make start', new \DateTimeImmutable());
+		return Environment::configure(EnvironmentId::generate(), ProjectId::generate(), 'litmind', 'host', null, Repository::fromString('git@github.com:litmind/litmind-web.git'), $packages, $limits, 'make init', 'make start', new \DateTimeImmutable());
 	}
 }

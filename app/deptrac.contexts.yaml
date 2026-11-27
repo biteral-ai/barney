@@ -23,6 +23,12 @@ deptrac:
     - { name: HostsApi, collectors: [{ type: classLike, value: '^App\\Hosts\\Application\\.*' }] }
     - { name: Environments, collectors: [{ type: classLike, value: '^App\\Environments\\(?!Application\\).*' }] }
     - { name: EnvironmentsApi, collectors: [{ type: classLike, value: '^App\\Environments\\Application\\.*' }] }
+    - { name: Providers, collectors: [{ type: classLike, value: '^App\\Providers\\(?!Application\\).*' }] }
+    - { name: ProvidersApi, collectors: [{ type: classLike, value: '^App\\Providers\\Application\\.*' }] }
+    - { name: Instructions, collectors: [{ type: classLike, value: '^App\\Instructions\\(?!Application\\).*' }] }
+    - { name: InstructionsApi, collectors: [{ type: classLike, value: '^App\\Instructions\\Application\\.*' }] }
+    - { name: Runs, collectors: [{ type: classLike, value: '^App\\Runs\\(?!Application\\).*' }] }
+    - { name: RunsApi, collectors: [{ type: classLike, value: '^App\\Runs\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi]
@@ -37,7 +43,17 @@ deptrac:
     AccessApi: [Shared, Vendor, Php, Access]
     Hosts: [Shared, Vendor, Php, HostsApi]
     HostsApi: [Shared, Vendor, Php, Hosts]
-    # Environments resolve their project by key (Projects' FindProjectByKey) and act on their host
-    # only through Hosts' WorkHosts port and FindHost query.
-    Environments: [Shared, Vendor, Php, EnvironmentsApi, ProjectsApi, HostsApi]
-    EnvironmentsApi: [Shared, Vendor, Php, Environments, ProjectsApi, HostsApi]
+    # Environments resolve their project by key (Projects' FindProjectByKey), act on their host
+    # only through Hosts' WorkHosts port and FindHost query, and get their AI program's install
+    # lines from Providers' ProviderImage query.
+    Environments: [Shared, Vendor, Php, EnvironmentsApi, ProjectsApi, HostsApi, ProvidersApi]
+    EnvironmentsApi: [Shared, Vendor, Php, Environments, ProjectsApi, HostsApi, ProvidersApi]
+    Providers: [Shared, Vendor, Php, ProvidersApi]
+    ProvidersApi: [Shared, Vendor, Php, Providers]
+    # Instructions resolve a project's key through Projects' FindProjectByKey.
+    Instructions: [Shared, Vendor, Php, InstructionsApi, ProjectsApi]
+    InstructionsApi: [Shared, Vendor, Php, Instructions, ProjectsApi]
+    # A turn brings the others together: where the project runs (Environments), what Lenny gives it
+    # (Instructions), the program and credential (Providers), and the host it runs on (Hosts).
+    Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
+    RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]

@@ -43,6 +43,7 @@ final readonly class ShowEnvironmentHandler
 		return new EnvironmentView(
 			$environment->projectKey(),
 			$host->key,
+			$environment->providerKey(),
 			$environment->repository()->sshAddress(),
 			$environment->repository()->deployKeyPage(),
 			$environment->packages(),

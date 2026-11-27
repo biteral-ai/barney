@@ -61,6 +61,9 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 | Start | `task up`, then http://sarge:8490 (open to the private network, LAN and WARP; sarge's `/etc/nftables.conf` accepts 8490). Every page asks for a sign-in |
 | A work host | `task console -- lenny:hosts:add sarge Sarge 192.168.45.11` (prints what to run as root there), then `lenny:hosts:trust sarge`, `lenny:hosts:check sarge` |
 | A project's environment | `lenny:environments:configure <project> sarge git@github.com:owner/repo.git --setup="make init"`, then `lenny:environments:create`, add the printed deploy key on GitHub, `lenny:environments:clone`, `lenny:environments:run <project> setup` |
+| An AI provider | `lenny:providers:configure claude 2.1.289`, then `lenny:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment |
+| Instructions | `lenny:instructions:write <global|project> <guide|rule|skill> <name> [--description=...] < file.md` |
+| Ask a project's agent | `lenny:runs:try <project> "<question>"` (reads only) |
 | Let someone in | `task console -- lenny:access:invite <email> "<name>"` prints a one-time setup link (one hour). The same for a lost phone or password: their old access stops at once |
 | Everything that must pass | `task ci` |
 | Console | `task console -- <command>` |

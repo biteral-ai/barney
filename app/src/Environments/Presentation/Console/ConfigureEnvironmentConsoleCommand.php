@@ -44,9 +44,11 @@ final readonly class ConfigureEnvironmentConsoleCommand
 		?string $setup = null,
 		#[Option('The project\'s start command (make start)')]
 		?string $start = null,
+		#[Option('The AI provider whose program the environment carries (claude)')]
+		?string $provider = null,
 	): int {
 		try {
-			$this->commands->dispatch(new ConfigureEnvironmentCommand($project, $host, $repository, $package, $limit, $setup, $start));
+			$this->commands->dispatch(new ConfigureEnvironmentCommand($project, $host, $repository, $package, $limit, $setup, $start, $provider));
 		} catch (DomainException|\InvalidArgumentException $refused) {
 			$io->error($refused->getMessage());
 

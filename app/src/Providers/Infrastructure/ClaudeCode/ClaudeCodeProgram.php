@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers\Infrastructure\ClaudeCode;
+
+use App\Providers\Application\Port\AgentProgram;
+use App\Providers\Application\Port\ModelTokens;
+use App\Providers\Application\Port\ReportedLimits;
+use App\Providers\Application\Port\TurnOutcome;
+use App\Providers\Application\Port\TurnRequest;
+use App\Providers\Domain\Provider\CredentialKind;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Providers, Infrastructure: Claude Code, driven as its command-line program
+ * (docs/decisions/2026-11-27-claude-conversations.md).
+ *
+ * The image downloads the pinned release from Anthropic's release server and checks it against
+ * the checksum Lenny took from that release's manifest when the version was chosen. A turn runs
+ * `claude -p` with stream-json output, the repository's own settings only
+ * (`--setting-sources project`), no MCP servers but those Lenny passes, Lenny's instructions and
+ * plugins by flag, and exactly the tools the turn allows (`--permission-mode dontAsk` refuses the
+ * rest). The usage limits come with the turn as a `rate_limit_event`.
+ */
+final readonly class ClaudeCodeProgram implements AgentProgram
+{
+	public const string RELEASES = 'https://downloads.claude.ai/claude-code-releases';
+
+	public function __construct(private HttpClientInterface $http)
+	{
+	}
+
+	public function releaseChecksum(string $version): string
+	{
+		if (1 !== preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+			throw new \InvalidArgumentException('A version is three numbers, like 2.1.289.');
+		}
+		$manifest = $this->http->request('GET', self::RELEASES.'/'.$version.'/manifest.json', ['timeout' => 20]);
+		if (200 !== $manifest->getStatusCode()) {
+			throw new \RuntimeException('Claude Code '.$version.' was not found on Anthropic\'s release server.');
+		}
+		$platforms = $manifest->toArray()['platforms'] ?? null;
+		$platform = \is_array($platforms) ? ($platforms['linux-x64'] ?? null) : null;
+		$checksum = \is_array($platform) ? ($platform['checksum'] ?? null) : null;
+		if (!\is_string($checksum) || 1 !== preg_match('/^[a-f0-9]{64}$/', $checksum)) {
+			throw new \RuntimeException('The manifest of Claude Code '.$version.' has no checksum for linux-x64.');
+		}
+
+		return $checksum;
+	}
+
+	public function imageInstructions(string $version, string $checksum): string
+	{
+		$url = self::RELEASES.'/'.$version.'/linux-x64/claude';
+
+		return implode("\n", [
+			'# Claude Code '.$version.', checked against its release checksum (Providers context)',
+			'RUN curl -fsSL -o /usr/local/bin/claude '.$url.' \\',
+			' && echo "'.$checksum.'  /usr/local/bin/claude" | sha256sum -c - \\',
+			' && chmod 755 /usr/local/bin/claude',
+			'ENV DISABLE_AUTOUPDATER=1',
+			'',
+		]);
+	}
+
+	public function credentialVariable(CredentialKind $kind): string
+	{
+		return match ($kind) {
+			CredentialKind::SubscriptionToken => 'CLAUDE_CODE_OAUTH_TOKEN',
+			CredentialKind::ApiKey => 'ANTHROPIC_API_KEY',
+		};
+	}
+
+	public function turnCommand(TurnRequest $request, ?string $model): array
+	{
+		$command = ['claude', '-p', $request->message, '--output-format', 'stream-json', '--verbose',
+			'--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'dontAsk'];
+		$tools = implode(',', $request->tools);
+		array_push($command, '--tools', $tools, '--allowed-tools', $tools);
+		if (null !== $model) {
+			array_push($command, '--model', $model);
+		}
+		if (null !== $request->sessionId) {
+			array_push($command, '--resume', $request->sessionId);
+		}
+		if (null !== $request->instructionsFile) {
+			array_push($command, '--append-system-prompt-file', $request->instructionsFile);
+		}
+		foreach ($request->pluginDirs as $folder) {
+			array_push($command, '--plugin-dir', $folder);
+		}
+
+		return $command;
+	}
+
+	public function readTurn(string $output): TurnOutcome
+	{
+		$reply = '';
+		$sessionId = null;
+		$failed = true;
+		$tokens = [];
+		$limits = null;
+		foreach (explode("\n", $output) as $line) {
+			$event = json_decode(trim($line), true);
+			if (!\is_array($event)) {
+				continue;
+			}
+			$sessionId = \is_string($event['session_id'] ?? null) ? $event['session_id'] : $sessionId;
+			if ('rate_limit_event' === ($event['type'] ?? null)) {
+				$limits = $this->limits($event['rate_limit_info'] ?? []);
+			}
+			if ('result' === ($event['type'] ?? null)) {
+				$reply = \is_string($event['result'] ?? null) ? $event['result'] : '';
+				$failed = true === ($event['is_error'] ?? true);
+				$tokens = $this->tokens($event['modelUsage'] ?? []);
+			}
+		}
+
+		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits);
+	}
+
+	/**
+	 * @return list<ModelTokens>
+	 */
+	private function tokens(mixed $usage): array
+	{
+		$tokens = [];
+		foreach (\is_array($usage) ? $usage : [] as $model => $counts) {
+			if (!\is_string($model) || !\is_array($counts)) {
+				continue;
+			}
+			$tokens[] = new ModelTokens($model, $this->int($counts['inputTokens'] ?? 0), $this->int($counts['outputTokens'] ?? 0), $this->int($counts['cacheReadInputTokens'] ?? 0), $this->int($counts['cacheCreationInputTokens'] ?? 0));
+		}
+
+		return $tokens;
+	}
+
+	private function limits(mixed $info): ReportedLimits
+	{
+		$windows = \is_array($info) && \is_array($info['unifiedWindows'] ?? null) ? $info['unifiedWindows'] : [];
+		$weekly = \is_array($windows['seven_day'] ?? null) ? $windows['seven_day'] : [];
+		$session = \is_array($windows['five_hour'] ?? null) ? $windows['five_hour'] : [];
+
+		return new ReportedLimits($this->float($weekly['utilization'] ?? null), $this->moment($weekly['resetsAt'] ?? null), $this->float($session['utilization'] ?? null), $this->moment($session['resetsAt'] ?? null));
+	}
+
+	private function int(mixed $value): int
+	{
+		return \is_int($value) ? $value : 0;
+	}
+
+	private function float(mixed $value): ?float
+	{
+		return \is_int($value) || \is_float($value) ? (float) $value : null;
+	}
+
+	private function moment(mixed $epoch): ?\DateTimeImmutable
+	{
+		return \is_int($epoch) ? new \DateTimeImmutable('@'.$epoch)->setTimezone(new \DateTimeZone('UTC')) : null;
+	}
+}

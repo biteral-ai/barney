@@ -9,13 +9,15 @@ Start here before working in an area: read its note first, update it in the same
 | Access | `app/src/Access/CLAUDE.md` | Built: invite, set up, sign in with a second factor, sign out |
 | Hosts | `app/src/Hosts/CLAUDE.md` | Built: add, trust, check a work host; Docker over SSH |
 | Environments | `app/src/Environments/CLAUDE.md` | Built: a project's container, clone, setup, start |
+| Providers | `app/src/Providers/CLAUDE.md` | Built: Claude Code pinned and checked, credential, limits |
+| Instructions | `app/src/Instructions/CLAUDE.md` | Built: guides, rules, skills, global and per project |
+| Runs | `app/src/Runs/CLAUDE.md` | Started: one read-only turn outside any item |
 | Items | `app/src/Items/CLAUDE.md` | Built: open, Inbox, item header and track |
 | Interface components | `app/templates/components/README.md` | Window, Rail, Brand, Nav:Link, ThemeSwitch, EmptyState, Door, Field, Button, Notice, CodeList, QrCode, Item:Group, Item:Row, Item:Track, Access:Me, Projects:ProjectSwitcher |
 
 ## Context notes
 
 The `CLAUDE.md` of each context, by its folder in the sources (checked by the tincat-dev plugin's
-domain-notes check): `Shared`, `Projects`, `Items`, `Access`, `Hosts`, `Environments`.
+domain-notes check): `Shared`, `Projects`, `Items`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`.
 
-Planned contexts (`docs/architecture.md`, "Bounded contexts"): Conversations, Runs, Providers,
-Instructions, GitHub, Settings. Each gets its row here when its first code lands.
+Planned contexts (`docs/architecture.md`, "Bounded contexts"): Conversations, GitHub, Settings. Each gets its row here when its first code lands.

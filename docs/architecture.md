@@ -30,8 +30,8 @@ same change.
 - **The work host** runs nothing of Lenny's: the app drives its Docker over SSH with a key that
   can only talk to Docker (Hosts context), and each project lives in its own Sysbox container
   there (Environments context; `docs/decisions/2026-11-27-building-on-project-containers.md`).
-- **Providers** (not built yet) sit behind one contract in the runner: start a conversation,
-  continue it, stop it, report what it did and the tokens used, report its limits if it has any.
+- **Providers** sit behind one contract (`AgentProgram`): install the program in a project's
+  image, build a turn's command, read what it printed (reply, tokens, limits).
   Claude is the first; another provider is one more adapter, with no change to the app's screens
   or database (`docs/decisions/2026-11-27-providers.md`). How the runner drives Claude (one process
   per turn, resumed by session id; tokens, the weekly limit and tool approvals over stream-json) was
@@ -54,8 +54,9 @@ loaded. An item of another project answers 404, like one that does not exist. Pi
 | Projects | The projects and which one the person is looking at | Built: add, list, choose |
 | Items | Work items: their phase and turn, the Inbox | Built: open, Inbox, item header |
 | Conversations | The messages of an item, drafts and studies attached to it | Planned |
-| Runs | What the roles did on an item: each turn, its actions, its tokens | Planned |
-| Providers | The AI providers and their limits | Planned |
+| Runs | What the roles did on an item: each turn, its actions, its tokens | Started: one read-only turn outside any item (console) |
+| Providers | The AI providers: program and pinned version, credential, last reported limits | Built: Claude Code (console) |
+| Instructions | The guides, rules and skills written in Lenny, global or per project | Built: write, list, remove (console) |
 | Hosts | The work hosts and Lenny's Docker-only SSH access to them | Built: add, trust, check (console) |
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (console) |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |

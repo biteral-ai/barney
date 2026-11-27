@@ -11,8 +11,8 @@ use App\Shared\Domain\Identifier\ProjectId;
  * host where the project is cloned and its own Docker runs its dev services
  * (docs/decisions/2026-11-27-building-on-project-containers.md).
  *
- * It holds what the environment should be (host, repository, extra packages, limits, the
- * project's setup and start commands) and how far it has come (Stage). The names of what it owns
+ * It holds what the environment should be (host, AI provider, repository, extra packages, limits,
+ * the project's setup and start commands) and how far it has come (Stage). The names of what it owns
  * on the host derive from the project's key, which never changes: the container `lenny-<key>`,
  * its image, and three volumes (the inner Docker, the clone, the agent's home) that outlive the
  * container, so it can be recreated without losing anything.
@@ -21,7 +21,7 @@ use App\Shared\Domain\Identifier\ProjectId;
  * - one environment per project, for the project's whole life;
  * - packages are Debian package names and limits are `name=soft:hard`, so neither can carry
  *   anything else into the image or the container's settings;
- * - stages are reached in order; changing the host, packages or limits takes it back to
+ * - stages are reached in order; changing the host, provider, packages or limits takes it back to
  *   Configured (the container must be recreated), keeping the clone;
  * - the last failure is kept until the next success.
  */
@@ -46,6 +46,7 @@ class Environment
 		private ProjectId $projectId,
 		private string $projectKey,
 		private string $hostId,
+		private ?string $providerKey,
 		Repository $repository,
 		private array $packages,
 		private array $limits,
@@ -68,6 +69,7 @@ class Environment
 		ProjectId $projectId,
 		string $projectKey,
 		string $hostId,
+		?string $providerKey,
 		Repository $repository,
 		array $packages,
 		array $limits,
@@ -75,7 +77,7 @@ class Environment
 		?string $startCommand,
 		\DateTimeImmutable $now,
 	): self {
-		return new self($id, $projectId, $projectKey, $hostId, $repository, self::cleanPackages($packages), self::cleanLimits($limits), self::cleanCommand($setupCommand), self::cleanCommand($startCommand), $now);
+		return new self($id, $projectId, $projectKey, $hostId, $providerKey, $repository, self::cleanPackages($packages), self::cleanLimits($limits), self::cleanCommand($setupCommand), self::cleanCommand($startCommand), $now);
 	}
 
 	/**
@@ -84,17 +86,18 @@ class Environment
 	 *
 	 * @throws \InvalidArgumentException
 	 */
-	public function reconfigure(string $hostId, Repository $repository, array $packages, array $limits, ?string $setupCommand, ?string $startCommand, \DateTimeImmutable $now): void
+	public function reconfigure(string $hostId, ?string $providerKey, Repository $repository, array $packages, array $limits, ?string $setupCommand, ?string $startCommand, \DateTimeImmutable $now): void
 	{
 		$packages = self::cleanPackages($packages);
 		$limits = self::cleanLimits($limits);
-		if ($hostId !== $this->hostId || $packages !== $this->packages || $limits !== $this->limits) {
+		if ($hostId !== $this->hostId || $providerKey !== $this->providerKey || $packages !== $this->packages || $limits !== $this->limits) {
 			$this->stage = Stage::Configured->value;
 		}
 		if ($repository->sshAddress() !== $this->repository && Stage::Configured !== $this->stage()) {
 			$this->stage = Stage::Created->value;
 		}
 		$this->hostId = $hostId;
+		$this->providerKey = $providerKey;
 		$this->repository = $repository->sshAddress();
 		$this->packages = $packages;
 		$this->limits = $limits;
@@ -200,6 +203,11 @@ class Environment
 	public function hostId(): string
 	{
 		return $this->hostId;
+	}
+
+	public function providerKey(): ?string
+	{
+		return $this->providerKey;
 	}
 
 	public function repository(): Repository

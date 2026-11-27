@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Instructions: the Instruction aggregate. A null project means a global file. -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Instructions\Domain\Instruction\Instruction" table="instructions_instruction">
+        <unique-constraints>
+            <unique-constraint name="instructions_instruction_name" columns="project_id,kind,name"/>
+        </unique-constraints>
+        <id name="id" type="instruction_id"/>
+        <field name="projectId" type="project_id" nullable="true"/>
+        <field name="kind" type="string" length="10"/>
+        <field name="name" type="string" length="64"/>
+        <field name="description" type="text" nullable="true"/>
+        <field name="body" type="text"/>
+        <field name="updatedAt" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

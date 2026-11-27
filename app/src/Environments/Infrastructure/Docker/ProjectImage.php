@@ -10,15 +10,16 @@ namespace App\Environments\Infrastructure\Docker;
  *
  * The base holds what any project's own tooling is expected to find: Docker with Compose (also
  * under its old name `docker-compose`), git, make, an SSH client, and an unprivileged `agent`
- * user allowed to use the inner Docker. The provider's command-line tool is added by the
- * Providers context.
+ * user allowed to use the inner Docker. The AI program comes as lines given by the Providers
+ * context.
  */
 final class ProjectImage
 {
 	/**
-	 * @param list<string> $packages already checked to be Debian package names
+	 * @param list<string> $packages      already checked to be Debian package names
+	 * @param string       $providerImage Dockerfile lines from the Providers context
 	 */
-	public static function dockerfile(array $packages): string
+	public static function dockerfile(array $packages, string $providerImage = ''): string
 	{
 		$extra = [] === $packages ? '' : 'RUN apt-get update && apt-get install -y --no-install-recommends '.implode(' ', $packages)." && rm -rf /var/lib/apt/lists/*\n";
 
@@ -34,7 +35,7 @@ final class ProjectImage
 			RUN printf '#!/bin/sh\\nexec docker compose "\$@"\\n' > /usr/local/bin/docker-compose && chmod 755 /usr/local/bin/docker-compose
 			RUN useradd --create-home --shell /bin/bash agent && usermod -aG docker agent
 			RUN printf '#!/bin/sh\\nchown agent:agent /work /home/agent\\nexec dockerd\\n' > /usr/local/bin/lenny-environment && chmod 755 /usr/local/bin/lenny-environment
-			{$extra}WORKDIR /work
+			{$extra}{$providerImage}WORKDIR /work
 			ENTRYPOINT ["/usr/local/bin/lenny-environment"]
 
 			DOCKERFILE;

@@ -23,6 +23,7 @@ final readonly class ConfigureEnvironmentCommand implements Command
 		public array $limits = [],
 		public ?string $setupCommand = null,
 		public ?string $startCommand = null,
+		public ?string $provider = null,
 	) {
 	}
 }

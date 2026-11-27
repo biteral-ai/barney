@@ -16,6 +16,7 @@ final readonly class EnvironmentView
 	public function __construct(
 		public string $project,
 		public string $host,
+		public ?string $provider,
 		public string $repository,
 		public string $deployKeyPage,
 		public array $packages,

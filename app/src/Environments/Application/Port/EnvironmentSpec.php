@@ -26,10 +26,14 @@ final readonly class EnvironmentSpec
 		public string $repository,
 		public array $packages,
 		public array $limits,
+		public string $providerImage = '',
 	) {
 	}
 
-	public static function of(Environment $environment): self
+	/**
+	 * @param string $providerImage the Dockerfile lines that install the environment's AI program
+	 */
+	public static function of(Environment $environment, string $providerImage = ''): self
 	{
 		return new self(
 			$environment->hostId(),
@@ -41,6 +45,7 @@ final readonly class EnvironmentSpec
 			$environment->repository()->sshAddress(),
 			$environment->packages(),
 			$environment->limits(),
+			$providerImage,
 		);
 	}
 }

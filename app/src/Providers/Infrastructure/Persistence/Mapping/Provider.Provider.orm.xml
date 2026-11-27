@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Providers: the Provider aggregate. The credential is encrypted (Secrets). -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Providers\Domain\Provider\Provider" table="providers_provider">
+        <id name="id" type="provider_id"/>
+        <field name="key" column="provider_key" type="string" length="40" unique="true"/>
+        <field name="kind" type="string" length="20"/>
+        <field name="version" type="string" length="20"/>
+        <field name="releaseChecksum" type="string" length="64"/>
+        <field name="model" type="string" length="64" nullable="true"/>
+        <field name="credentialKind" type="string" length="20" nullable="true"/>
+        <field name="encryptedCredential" type="text" nullable="true"/>
+        <field name="weeklyUtilization" type="float" nullable="true"/>
+        <field name="weeklyResetsAt" type="datetime_immutable" nullable="true"/>
+        <field name="sessionUtilization" type="float" nullable="true"/>
+        <field name="sessionResetsAt" type="datetime_immutable" nullable="true"/>
+        <field name="limitsReportedAt" type="datetime_immutable" nullable="true"/>
+        <field name="createdAt" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

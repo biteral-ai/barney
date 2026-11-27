@@ -8,6 +8,7 @@
         <field name="projectId" type="project_id" unique="true"/>
         <field name="projectKey" type="string" length="40"/>
         <field name="hostId" type="string" length="36"/>
+        <field name="providerKey" type="string" length="40" nullable="true"/>
         <field name="repository" type="string" length="255"/>
         <field name="packages" type="json"/>
         <field name="limits" column="ulimits" type="json"/>

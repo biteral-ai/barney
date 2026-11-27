@@ -12,6 +12,8 @@ use App\Hosts\Application\Query\FindHostQuery;
 use App\Hosts\Application\Query\HostView;
 use App\Projects\Application\Query\FindProjectByKeyQuery;
 use App\Projects\Application\Query\ProjectView;
+use App\Providers\Application\Query\FindProviderQuery;
+use App\Providers\Application\Query\ProviderView;
 use App\Shared\Application\Bus\AsCommandHandler;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\NotFound;
@@ -19,8 +21,8 @@ use App\Shared\Domain\Identifier\ProjectId;
 use App\Shared\Domain\Time\Clock;
 
 /**
- * Environments, Application: handles ConfigureEnvironmentCommand. The project and the host are
- * found through their own contexts' queries.
+ * Environments, Application: handles ConfigureEnvironmentCommand. The project, the host and the
+ * provider are found through their own contexts' queries.
  */
 #[AsCommandHandler]
 final readonly class ConfigureEnvironmentHandler
@@ -40,17 +42,18 @@ final readonly class ConfigureEnvironmentHandler
 	{
 		$project = $this->queries->ask(new FindProjectByKeyQuery($command->project), ProjectView::class);
 		$host = $this->queries->ask(new FindHostQuery($command->host), HostView::class);
+		$provider = null === $command->provider ? null : $this->queries->ask(new FindProviderQuery($command->provider), ProviderView::class)->key;
 		$repository = Repository::fromString($command->repository);
 		$projectId = ProjectId::fromString($project->id);
 		$now = $this->clock->now();
 
 		$environment = $this->environments->ofProject($projectId);
 		if (null === $environment) {
-			$this->environments->add(Environment::configure(EnvironmentId::generate(), $projectId, $project->key, $host->id, $repository, $command->packages, $command->limits, $command->setupCommand, $command->startCommand, $now));
+			$this->environments->add(Environment::configure(EnvironmentId::generate(), $projectId, $project->key, $host->id, $provider, $repository, $command->packages, $command->limits, $command->setupCommand, $command->startCommand, $now));
 
 			return;
 		}
-		$environment->reconfigure($host->id, $repository, $command->packages, $command->limits, $command->setupCommand, $command->startCommand, $now);
+		$environment->reconfigure($host->id, $provider, $repository, $command->packages, $command->limits, $command->setupCommand, $command->startCommand, $now);
 		$this->environments->save($environment);
 	}
 }

@@ -35,7 +35,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 
 	public function create(EnvironmentSpec $spec): void
 	{
-		$this->must($spec, ['build', '--quiet', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages), 1800, 'The image could not be built');
+		$this->must($spec, ['build', '--quiet', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages, $spec->providerImage), 1800, 'The image could not be built');
 		foreach ($spec->volumes as $volume) {
 			$this->must($spec, ['volume', 'create', '--label', 'lenny.project='.$spec->projectKey, $volume], null, 60, 'A volume could not be made');
 		}

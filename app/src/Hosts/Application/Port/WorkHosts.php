@@ -17,9 +17,12 @@ interface WorkHosts
 {
 	/**
 	 * @param list<string>                  $arguments
-	 * @param (callable(string): void)|null $onOutput  receives output as it arrives, for long commands
+	 * @param (callable(string): void)|null $onOutput    receives output as it arrives, for long commands
+	 * @param array<string, string>         $environment variables set for the Docker client only; an
+	 *                                                   argument `-e NAME` (no value) hands one to the
+	 *                                                   container, so a secret never appears in a command line
 	 *
 	 * @throws HostNotReady when the host is unknown or its key was never trusted
 	 */
-	public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null): DockerResult;
+	public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, array $environment = []): DockerResult;
 }

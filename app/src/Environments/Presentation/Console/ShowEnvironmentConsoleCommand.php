@@ -38,6 +38,7 @@ final readonly class ShowEnvironmentConsoleCommand
 		$io->definitionList(
 			['Stage' => $view->stage],
 			['Container' => $view->container.' on '.$view->host.' ('.(null === $view->running ? 'does not exist' : ($view->running ? 'running' : 'stopped')).')'],
+			['Provider' => $view->provider ?? 'none'],
 			['Repository' => $view->repository],
 			['Deploy key' => $view->deployKey ?? 'not made yet'],
 			['Packages' => [] === $view->packages ? 'none' : implode(', ', $view->packages)],

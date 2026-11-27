@@ -40,7 +40,7 @@ final readonly class SshWorkHosts implements WorkHosts
 	) {
 	}
 
-	public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null): DockerResult
+	public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, #[\SensitiveParameter] array $environment = []): DockerResult
 	{
 		try {
 			$host = $this->hosts->find(HostId::fromString($hostId));
@@ -55,7 +55,7 @@ final readonly class SshWorkHosts implements WorkHosts
 		}
 		$alias = $this->prepare($host);
 
-		$process = new Process(['docker', '-H', 'ssh://'.$alias, ...$arguments], null, ['DOCKER_CLI_HINTS' => 'false'], $input, $timeoutSeconds);
+		$process = new Process(['docker', '-H', 'ssh://'.$alias, ...$arguments], null, ['DOCKER_CLI_HINTS' => 'false', ...$environment], $input, $timeoutSeconds);
 		$process->run(null === $onOutput ? null : static function (string $type, string $chunk) use ($onOutput): void {
 			$onOutput($chunk);
 		});
