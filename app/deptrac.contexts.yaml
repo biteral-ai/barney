@@ -19,6 +19,10 @@ deptrac:
     - { name: ItemsApi, collectors: [{ type: classLike, value: '^App\\Items\\Application\\.*' }] }
     - { name: Access, collectors: [{ type: classLike, value: '^App\\Access\\(?!Application\\).*' }] }
     - { name: AccessApi, collectors: [{ type: classLike, value: '^App\\Access\\Application\\.*' }] }
+    - { name: Hosts, collectors: [{ type: classLike, value: '^App\\Hosts\\(?!Application\\).*' }] }
+    - { name: HostsApi, collectors: [{ type: classLike, value: '^App\\Hosts\\Application\\.*' }] }
+    - { name: Environments, collectors: [{ type: classLike, value: '^App\\Environments\\(?!Application\\).*' }] }
+    - { name: EnvironmentsApi, collectors: [{ type: classLike, value: '^App\\Environments\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi]
@@ -31,3 +35,9 @@ deptrac:
     # them names it.
     Access: [Shared, Vendor, Php, AccessApi]
     AccessApi: [Shared, Vendor, Php, Access]
+    Hosts: [Shared, Vendor, Php, HostsApi]
+    HostsApi: [Shared, Vendor, Php, Hosts]
+    # Environments resolve their project by key (Projects' FindProjectByKey) and act on their host
+    # only through Hosts' WorkHosts port and FindHost query.
+    Environments: [Shared, Vendor, Php, EnvironmentsApi, ProjectsApi, HostsApi]
+    EnvironmentsApi: [Shared, Vendor, Php, Environments, ProjectsApi, HostsApi]

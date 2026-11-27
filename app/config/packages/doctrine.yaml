@@ -13,6 +13,8 @@ doctrine:
             project_id: App\Shared\Infrastructure\Doctrine\ProjectIdType
             item_id: App\Items\Infrastructure\Persistence\ItemIdType
             person_id: App\Access\Infrastructure\Persistence\PersonIdType
+            host_id: App\Hosts\Infrastructure\Persistence\HostIdType
+            environment_id: App\Environments\Infrastructure\Persistence\EnvironmentIdType
     orm:
         validate_xml_mapping: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
@@ -33,6 +35,16 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Access/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Access\Domain'
+            Hosts:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Hosts/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Hosts\Domain'
+            Environments:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Environments/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Environments\Domain'
 
 when@prod:
     doctrine:

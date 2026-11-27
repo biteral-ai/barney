@@ -22,7 +22,8 @@ sent over SSH.
 - Needs: Docker, Sysbox, and a unix user (`lenny`) allowed to use Docker, whose `authorized_keys`
   holds Lenny's public key as `restrict,command="docker system dial-stdio"`: the key can talk to
   Docker and do nothing else, with no shell (to verify: that Docker's SSH transport works through
-  this forced command).
+  this forced command). Verified 2026-11-27: Docker answers through it in about 55 ms per
+  command over a shared connection, and the key runs nothing else.
 - Using that Docker equals root on the host. So a work host should hold nothing but projects: no
   production keys, no other secrets. The owner's own work host, sarge, is a decided exception
   (see the decisions at the end). The new-host wizard's one root command installs Docker and
@@ -47,7 +48,8 @@ Three named volumes, so that replacing the container (a new image, new limits) l
 
 | Volume | Mounted at | Holds |
 |---|---|---|
-| `lenny-<key>-docker` | `/var/lib/docker` | The project's inner Docker: images, its services' data. Sysbox leaves a mounted volume alone, so nothing is copied on stop (to verify) |
+| `lenny-<key>-docker` | `/var/lib/docker` | The project's inner Docker: images, its services' data. Sysbox leaves a mounted volume alone, so nothing is copied on stop (verified 2026-11-27: a
+  volume there survives stop, restart and removal, and is never copied) |
 | `lenny-<key>-work` | `/work` | The clone of the repository |
 | `lenny-<key>-home` | `/home/agent` | The agent user's home: the provider's session files (a conversation resumes from them), the repository's deploy key |
 

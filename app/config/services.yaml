@@ -41,3 +41,13 @@ services:
     App\Access\Domain\Person\PersonRepository: '@App\Access\Infrastructure\Persistence\DoctrinePersonRepository'
     App\Access\Application\Port\PasswordHasher: '@App\Access\Infrastructure\Security\SymfonyPasswordHasher'
     App\Access\Application\Port\Authenticator: '@App\Access\Infrastructure\Security\TotpAuthenticator'
+
+    # ── Hosts ──
+    App\Hosts\Domain\Host\HostRepository: '@App\Hosts\Infrastructure\Persistence\DoctrineHostRepository'
+    App\Hosts\Application\Port\KeyPairs: '@App\Hosts\Infrastructure\Ssh\OpenSshKeyPairs'
+    App\Hosts\Application\Port\HostKeyScanner: '@App\Hosts\Infrastructure\Ssh\OpenSshHostKeyScanner'
+    App\Hosts\Application\Port\WorkHosts: '@App\Hosts\Infrastructure\Ssh\SshWorkHosts'
+
+    # ── Environments ──
+    App\Environments\Domain\Environment\EnvironmentRepository: '@App\Environments\Infrastructure\Persistence\DoctrineEnvironmentRepository'
+    App\Environments\Application\Port\ProjectContainers: '@App\Environments\Infrastructure\Docker\DockerProjectContainers'

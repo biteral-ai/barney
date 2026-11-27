@@ -9,8 +9,18 @@ ARG UID=1000
 ARG GID=1000
 
 # git/unzip: composer. libicu: intl. SQLite is part of the PHP image (pdo_sqlite).
-RUN apt-get update && apt-get install -y --no-install-recommends git unzip libicu-dev \
+# openssh-client and Docker's command-line client: Lenny drives Docker on its work hosts over SSH
+# (Hosts context). Only the client: the app never runs Docker itself.
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip libicu-dev openssh-client ca-certificates curl \
+    && install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
+    && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list \
+    && apt-get update && apt-get install -y --no-install-recommends docker-ce-cli \
     && rm -rf /var/lib/apt/lists/*
+
+# The SSH settings of each work host are written by Lenny under its data folder
+# (App\Hosts\Infrastructure\Ssh); the system's SSH client reads them from there.
+RUN printf 'Include /app/var/ssh/hosts/*.conf\n' > /etc/ssh/ssh_config.d/lenny.conf
 
 RUN install-php-extensions intl opcache apcu
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Environments: the Environment aggregate. One per project (unique project_id). -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Environments\Domain\Environment\Environment" table="environments_environment">
+        <id name="id" type="environment_id"/>
+        <field name="projectId" type="project_id" unique="true"/>
+        <field name="projectKey" type="string" length="40"/>
+        <field name="hostId" type="string" length="36"/>
+        <field name="repository" type="string" length="255"/>
+        <field name="packages" type="json"/>
+        <field name="limits" column="ulimits" type="json"/>
+        <field name="setupCommand" type="text" nullable="true"/>
+        <field name="startCommand" type="text" nullable="true"/>
+        <field name="stage" type="string" length="20"/>
+        <field name="deployKey" type="string" length="255" nullable="true"/>
+        <field name="lastFailure" type="text" nullable="true"/>
+        <field name="lastFailureAt" type="datetime_immutable" nullable="true"/>
+        <field name="configuredAt" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

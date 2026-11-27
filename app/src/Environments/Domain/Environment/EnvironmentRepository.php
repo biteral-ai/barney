@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Environments\Domain\Environment;
+
+use App\Shared\Domain\Identifier\ProjectId;
+
+/**
+ * Environments, Domain port: where environments are kept. A project has at most one.
+ */
+interface EnvironmentRepository
+{
+	public function add(Environment $environment): void;
+
+	public function save(Environment $environment): void;
+
+	public function ofProject(ProjectId $projectId): ?Environment;
+}

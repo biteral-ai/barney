@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hosts: the Host aggregate. The private key is encrypted (Secrets); the key is unique. -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Hosts\Domain\Host\Host" table="hosts_host">
+        <id name="id" type="host_id"/>
+        <field name="key" column="host_key" type="string" length="40" unique="true"/>
+        <field name="name" type="string" length="100"/>
+        <field name="address" type="string" length="255"/>
+        <field name="port" type="integer"/>
+        <field name="user" column="unix_user" type="string" length="32"/>
+        <field name="encryptedPrivateKey" type="text"/>
+        <field name="publicKey" type="string" length="255"/>
+        <field name="pinnedHostKey" type="text" nullable="true"/>
+        <field name="pinnedFingerprint" type="string" length="60" nullable="true"/>
+        <field name="lastCheckAt" type="datetime_immutable" nullable="true"/>
+        <field name="lastCheckOk" type="boolean" nullable="true"/>
+        <field name="lastCheckReport" type="text" nullable="true"/>
+        <field name="createdAt" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

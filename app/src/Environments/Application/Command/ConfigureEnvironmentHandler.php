@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Environments\Application\Command;
+
+use App\Environments\Domain\Environment\Environment;
+use App\Environments\Domain\Environment\EnvironmentId;
+use App\Environments\Domain\Environment\EnvironmentRepository;
+use App\Environments\Domain\Environment\Repository;
+use App\Hosts\Application\Query\FindHostQuery;
+use App\Hosts\Application\Query\HostView;
+use App\Projects\Application\Query\FindProjectByKeyQuery;
+use App\Projects\Application\Query\ProjectView;
+use App\Shared\Application\Bus\AsCommandHandler;
+use App\Shared\Application\Bus\QueryBus;
+use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\Identifier\ProjectId;
+use App\Shared\Domain\Time\Clock;
+
+/**
+ * Environments, Application: handles ConfigureEnvironmentCommand. The project and the host are
+ * found through their own contexts' queries.
+ */
+#[AsCommandHandler]
+final readonly class ConfigureEnvironmentHandler
+{
+	public function __construct(
+		private EnvironmentRepository $environments,
+		private QueryBus $queries,
+		private Clock $clock,
+	) {
+	}
+
+	/**
+	 * @throws NotFound
+	 * @throws \InvalidArgumentException
+	 */
+	public function __invoke(ConfigureEnvironmentCommand $command): void
+	{
+		$project = $this->queries->ask(new FindProjectByKeyQuery($command->project), ProjectView::class);
+		$host = $this->queries->ask(new FindHostQuery($command->host), HostView::class);
+		$repository = Repository::fromString($command->repository);
+		$projectId = ProjectId::fromString($project->id);
+		$now = $this->clock->now();
+
+		$environment = $this->environments->ofProject($projectId);
+		if (null === $environment) {
+			$this->environments->add(Environment::configure(EnvironmentId::generate(), $projectId, $project->key, $host->id, $repository, $command->packages, $command->limits, $command->setupCommand, $command->startCommand, $now));
+
+			return;
+		}
+		$environment->reconfigure($host->id, $repository, $command->packages, $command->limits, $command->setupCommand, $command->startCommand, $now);
+		$this->environments->save($environment);
+	}
+}

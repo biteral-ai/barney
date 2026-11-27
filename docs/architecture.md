@@ -27,8 +27,9 @@ same change.
   itself. A compromised app can lie to the owner and send words to an agent; it cannot reach
   production, because the work host's guards (deny rules, hooks, a runner user without production
   credentials) stay in force whatever it sends.
-- **The runner** (not built yet) is a small separate program on the work host, reached over SSH
-  with a key restricted to it.
+- **The work host** runs nothing of Lenny's: the app drives its Docker over SSH with a key that
+  can only talk to Docker (Hosts context), and each project lives in its own Sysbox container
+  there (Environments context; `docs/decisions/2026-11-27-building-on-project-containers.md`).
 - **Providers** (not built yet) sit behind one contract in the runner: start a conversation,
   continue it, stop it, report what it did and the tokens used, report its limits if it has any.
   Claude is the first; another provider is one more adapter, with no change to the app's screens
@@ -55,7 +56,8 @@ loaded. An item of another project answers 404, like one that does not exist. Pi
 | Conversations | The messages of an item, drafts and studies attached to it | Planned |
 | Runs | What the roles did on an item: each turn, its actions, its tokens | Planned |
 | Providers | The AI providers and their limits | Planned |
-| Hosts | The work hosts and the SSH connections to them | Planned |
+| Hosts | The work hosts and Lenny's Docker-only SSH access to them | Built: add, trust, check (console) |
+| Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (console) |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each item | Planned |
 | Settings | The screen that configures the above | Planned |
