@@ -1,0 +1,26 @@
+{#
+ # The page skeleton every screen extends. The stored colour choice is applied before the styles
+ # load, so a dark-mode user never sees a light flash (ThemeSwitch component).
+ #}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}" data-bs-theme="light">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="robots" content="noindex">
+		<title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+		<link rel="icon" href="{{ asset('images/mark.svg') }}" type="image/svg+xml">
+		<script>
+			(function () {
+				var choice = 'system';
+				try { choice = localStorage.getItem('lenny.theme') || 'system'; } catch (error) {}
+				var dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+			})();
+		</script>
+		{% block importmap %}{{ importmap('app') }}{% endblock %}
+	</head>
+	<body class="{% block body_class %}{% endblock %}">
+		{% block body %}{% endblock %}
+	</body>
+</html>

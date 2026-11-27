@@ -1,0 +1,47 @@
+# Persistence: one SQLite file per environment (var/data/lenny_<env>.db), see
+# docs/decisions/2026-11-27-stack.md.
+#
+# Architecture rule: the Domain stays framework-free, so ORM mappings are XML files under each
+# context's Infrastructure/Persistence/Mapping, never attributes on domain classes. One mapping
+# entry per context with persistence.
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        profiling_collect_backtrace: '%kernel.debug%'
+        types:
+            # Typed UUID v7 ids of every aggregate
+            project_id: App\Shared\Infrastructure\Doctrine\ProjectIdType
+            item_id: App\Items\Infrastructure\Persistence\ItemIdType
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        auto_mapping: false
+        mappings:
+            Projects:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Projects/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Projects\Domain'
+            Items:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Items/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Items\Domain'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

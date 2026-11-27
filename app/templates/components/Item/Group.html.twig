@@ -1,0 +1,11 @@
+{#
+ # Item:Group: a titled group of the Inbox list (Needs you, Lenny is working...), with its count.
+ # Shows nothing when the group is empty.
+ #}
+{% props title, items, current = null %}
+{% if items is not empty %}
+	<div class="list-group-header sticky-top d-flex justify-content-between"><span>{{ title }}</span><span>{{ items|length }}</span></div>
+	{% for item in items %}
+		<twig:Item:Row :item="item" :current="current == item.id" />
+	{% endfor %}
+{% endif %}

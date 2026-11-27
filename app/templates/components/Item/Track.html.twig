@@ -1,0 +1,13 @@
+{#
+ # Item:Track: the steps of an item's life, its phase marked; amber when it waits for the person
+ # (styles/components/item-track.css). A parked item shows where it stopped.
+ #}
+{% props item, track %}
+{% set here = item.phase == 'parked' ? null : item.phase %}
+<ul class="steps my-4">
+	{% for phase in track %}
+		<li class="step-item{{ phase == here ? ' active' }}{{ phase == here and item.turn == 'owner' ? ' isWaitingForOwner' }}">
+			{{ ('item.phase.'~phase)|trans }}{% if phase == here and item.turn == 'owner' %}, {{ 'item.needs_you'|trans }}{% endif %}
+		</li>
+	{% endfor %}
+</ul>

@@ -1,0 +1,93 @@
+# Lenny, Claude working notes
+
+## TL;DR
+
+Lenny is the owner's interface to AI agents working on their projects: an Inbox of work items, a
+conversation per item, proposals, decisions and approvals, and a ledger of every action and the
+tokens it cost. Symfony 8.1 on PHP 8.4 and FrankenPHP, SQLite, Tabler, one container. It never
+runs git, ssh or an AI itself: a separate runner on the work host does, reached over SSH.
+
+Read `docs/architecture.md` before any non-trivial change, and `docs/context-map.md` to find the
+note of the area you are about to touch.
+
+## Engineering rules (binding, owner 2026-11-27)
+
+The rules of the owner's Llorenç Herrera photographic fund project, adopted as they are, with the
+three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
+
+1. **Strict hexagonal DDD.** Each bounded context in `app/src/<Context>/` has `Domain`,
+   `Application`, `Infrastructure` and `Presentation`.
+2. **The Domain is plain PHP**: no framework, no other context. Doctrine mappings are XML files in
+   Infrastructure, never attributes on domain classes.
+3. **CQRS.** Commands and queries are separate models on separate Messenger buses; handlers are
+   thin and single-purpose; domain events carry effects across contexts.
+4. **Contexts meet only through each other's Application layer** (commands, queries, read models,
+   ports, events), each allowed dependency listed in `app/deptrac.contexts.yaml`.
+5. **The dependency rule is enforced by deptrac** (`app/deptrac.yaml` for layers,
+   `app/deptrac.contexts.yaml` for contexts), not by convention.
+6. **Typed UUID v7 ids, UTC everywhere, no personal data in logs.**
+7. **PHPStan at max level, php-cs-fixer, `declare(strict_types=1)` in every file.**
+8. **`task ci` passes before any commit.** Fix the cause; never add an ignore.
+9. **The dev environment is driven through the Taskfile only.** A new capability is a task.
+10. **Every class, port, adapter, handler and non-trivial method has a docblock**: its layer and
+    context, its purpose, the invariants it protects, and why.
+11. **A `CLAUDE.md` per context**, listed in `docs/context-map.md`: read it before working there,
+    update it in the same change.
+12. **`docs/architecture.md` is normative**; every decision that shapes Lenny gets a dated file in
+    `docs/decisions/` (amend by adding, never by rewriting).
+13. **English** for code, comments, documents and commit messages.
+14. **Tests protect what matters**: critical paths, data isolation between projects, security
+    measures, business rules. Never cosmetics. Each test says in one line what it protects.
+15. **The interface is built only from components** (Twig components in `app/templates/components/`,
+    documented in its README). The look is Tabler's theme variables, never per-component overrides.
+16. **No one-off CSS, no inline styles.** A visual need Tabler lacks becomes a component with its
+    own stylesheet in `app/assets/styles/components/`. Extend a component when the purpose is close,
+    create one when it differs, ask when unclear.
+17. **Every string is translatable** (`app/translations/`); nothing specific to one project or one
+    customer is hard-coded.
+18. **When in doubt, stop and ask the owner.** Never assume.
+
+## House style
+
+- **Tabs** for indentation in PHP, Twig, JS and CSS (php-cs-fixer enforces it for PHP). YAML uses
+  spaces, as the format requires.
+- **No spaces around `.`**, no padding to line things up (php-cs-fixer).
+- No em-dashes anywhere.
+
+## Dev environment
+
+| Need | Command |
+|---|---|
+| Start | `task up`, then http://sarge:8490 (open to the private network, LAN and WARP, by the owner's choice on 2026-11-27, although there is no login yet; sarge's `/etc/nftables.conf` accepts 8490) |
+| Everything that must pass | `task ci` |
+| Console | `task console -- <command>` |
+| Add a project / open an item | `task console -- lenny:projects:add litmind Litmind`, `task console -- lenny:items:open litmind "Title" --source=sentry` |
+
+The `task` binary (taskfile.dev) is not installed on sarge yet; until it is, run the commands a
+task lists with `docker exec lenny-app sh -c 'cd /app && ...'`.
+
+## Deploying
+
+Not deployed anywhere yet.
+
+## Production access (exceptions to the global rule 1)
+
+None. Until the owner opens something for this project and it is written here in their words,
+its production is off limits, reads included.
+
+## Gotchas
+
+- **A Twig component's content cannot define a page block.** A screen composes `<twig:Window>`,
+  `<twig:Rail>` and `<twig:Window:Panel>` itself instead of extending a layout with blocks.
+- **The SQLite file is `app/var/data/lenny_<env>.db`.** Tests build a fresh schema from the
+  mappings for every test (`tests/Support/FreshDatabase`); `doctrine:schema:validate` in `task ci`
+  keeps the migrations in step with the mappings.
+
+## Pointers
+
+- Architecture: `docs/architecture.md`
+- Context notes: `docs/context-map.md`
+- Decisions: `docs/decisions/`
+- How a feature is added: `docs/adding-a-feature.md`
+- Components: `app/templates/components/README.md`
+- Memory: `.agent/memory/`; papercuts: `.agent/papercuts.md`

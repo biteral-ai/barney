@@ -1,0 +1,96 @@
+# Every word the interface shows. English only for now; another language is one more file.
+app:
+    name: Lenny
+
+nav:
+    label: Sections
+    inbox: Inbox
+
+window:
+    toggle:
+        rail: 'Minimize or bring back the navigation ( \ )'
+        list: 'Minimize or bring back the list ( [ )'
+        facts: 'Minimize or bring back the facts ( ] )'
+
+theme:
+    switch: 'Colours: follow the system, light or dark'
+
+time:
+    now: just now
+    minutes: '{count} min'
+    hours: '{count} h'
+    days: '{count} d'
+
+projects:
+    switcher:
+        label: Project
+        choose: Show this project
+    none:
+        title: No project yet
+        text: Add the first project from the command line. The Settings screen will do this later.
+
+inbox:
+    needs_you_count: '{count, plural, one {# item needs you} other {# items need you}}'
+    group:
+        needs_you: Needs you
+        lenny_working: Lenny is working
+        waiting: Waiting on something else
+        parked: Parked
+    empty:
+        title: Nothing here yet
+        text: 'Items for {project} appear here as they are opened.'
+    none_open:
+        title: Pick an item
+        text: Its conversation, proposal and evidence open here.
+
+item:
+    needs_you: needs you
+    opened: 'From {source}, opened {when} ago.'
+    source:
+        backlog: your backlog
+        sentry: Sentry
+        papercut: a papercut
+        conversation: a conversation
+    phase:
+        discussion: Discussion
+        proposal: Proposal
+        building: Building
+        review: Review
+        ready-to-commit: Ready to commit
+        shipped: Shipped
+        parked: Parked
+    chip:
+        owner:
+            discussion: Reply
+            proposal: Review proposal
+            building: Decide
+            review: Decide
+            ready-to-commit: Approve commit
+            parked: Answer
+        lenny:
+            discussion: Thinking
+            proposal: Writing proposal
+            building: Building
+            review: In review
+            ready-to-commit: Committing
+        outside:
+            discussion: Waiting
+            proposal: Waiting
+            building: Waiting
+            review: Waiting
+            ready-to-commit: Waiting
+        nobody:
+            shipped: Shipped
+            parked: Parked
+    facts:
+        where: Where it stands
+        source: Came from
+        turn:
+            owner: Waiting for you
+            lenny: Lenny working for
+            outside: Waiting outside for
+            nobody: Closed for
+    conversation:
+        empty:
+            title: No conversation yet
+            text: The conversation with Lenny arrives with the next part of the build.

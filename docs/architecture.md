@@ -1,0 +1,114 @@
+# Architecture
+
+Normative: code that disagrees with this document is wrong, or this document is updated in the
+same change.
+
+## System overview
+
+    the owner's browser
+           │ HTTPS, private network or login
+           ▼
+    ┌──────────────────────┐         SSH (a key that only reaches the runner)
+    │ Lenny app            │ ───────────────────────────────────────────────┐
+    │ Symfony, SQLite      │                                                │
+    │ screens, decisions,  │                                                ▼
+    │ ledger, tokens       │                                  ┌──────────────────────────┐
+    └──────────────────────┘                                  │ work host (sarge)        │
+           │ GitHub App (lenny[bot])                          │ runner: starts and stops │
+           ▼                                                  │ AI turns, reports events │
+    the projects' issues                                      │ and tokens, hands back   │
+                                                              │ diffs and files          │
+                                                              │ provider adapters:       │
+                                                              │ Claude first             │
+                                                              │ repositories, tests      │
+                                                              └──────────────────────────┘
+
+- **The app** records, shows and stores decisions. It never runs git, ssh to production, or an AI
+  itself. A compromised app can lie to the owner and send words to an agent; it cannot reach
+  production, because the work host's guards (deny rules, hooks, a runner user without production
+  credentials) stay in force whatever it sends.
+- **The runner** (not built yet) is a small separate program on the work host, reached over SSH
+  with a key restricted to it.
+- **Providers** (not built yet) sit behind one contract in the runner: start a conversation,
+  continue it, stop it, report what it did and the tokens used, report its limits if it has any.
+  Claude is the first; another provider is one more adapter, with no change to the app's screens
+  or database (`docs/decisions/2026-11-27-providers.md`).
+
+## One project at a time
+
+Every piece of data belongs to one project, and the interface shows one project at a time
+(owner, 2026-11-27). `ProjectId` is in the shared kernel because every context scopes by it.
+Every page asks the Projects context's `CurrentProject` port for the project and scopes its
+queries to it; every repository read takes the project, so another project's data is never even
+loaded. An item of another project answers 404, like one that does not exist. Pinned by
+`tests/Items/Presentation/InboxShowsOneProjectTest`.
+
+## Bounded contexts
+
+| Context | What it owns | Status |
+|---|---|---|
+| Shared | The shared kernel: typed ids (`ProjectId`), the clock, domain exceptions, the three buses, the health check, the `waited` filter | Built |
+| Projects | The projects and which one the person is looking at | Built: add, list, choose |
+| Items | Work items: their phase and turn, the Inbox | Built: open, Inbox, item header |
+| Conversations | The messages of an item, drafts and studies attached to it | Planned |
+| Runs | What the roles did on an item: each turn, its actions, its tokens | Planned |
+| Providers | The AI providers and their limits | Planned |
+| Hosts | The work hosts and the SSH connections to them | Planned |
+| Access | People, logins with a second factor, what each may approve | Planned |
+| GitHub | The issue mirrored for each item | Planned |
+| Settings | The screen that configures the above | Planned |
+
+Each context has a `CLAUDE.md` (index: `docs/context-map.md`).
+
+## Layers inside a context
+
+    Presentation ─▶ Application ─▶ Domain        Infrastructure ─▶ Application ─▶ Domain
+
+- **Domain**: aggregates, value objects, enums, domain exceptions, repository interfaces. Plain
+  PHP, the shared kernel's Domain, nothing else.
+- **Application**: commands, queries and their handlers (`#[AsCommandHandler]`,
+  `#[AsQueryHandler]`), read models (`*View`), ports other contexts may use. No framework except
+  the handler attributes.
+- **Infrastructure**: Doctrine repositories and XML mappings, id column types, session and other
+  adapters.
+- **Presentation**: HTTP controllers, console commands, Twig components with a PHP class. Talks
+  to the Application only (buses, read models, ports); may name its own context's Domain enums.
+
+Enforced by `app/deptrac.yaml` (layers) and `app/deptrac.contexts.yaml` (contexts), both in
+`task ci`.
+
+## Buses (CQRS)
+
+`config/packages/messenger.yaml`: `command.bus` (validation, one Doctrine transaction per command),
+`query.bus` (validation), `event.bus` (an event may have no subscriber). Synchronous for now; a
+message gets an asynchronous transport when a feature needs one. Callers use the shared kernel's
+`CommandBus`, `QueryBus` and `EventBus` ports, which unwrap Messenger's failure wrapper so a broken
+rule arrives as the domain exception itself.
+
+## Persistence
+
+SQLite, one file per environment (`app/var/data/lenny_<env>.db`). Tables are prefixed with their
+context (`projects_project`, `items_item`). Ids are UUID v7 stored as 36-character text through a
+column type per id (`project_id`, `item_id`). Times are `datetime_immutable` in UTC. Migrations in
+`app/migrations/`, generated with `doctrine:migrations:diff` and tidied by hand.
+
+## Interface
+
+- **Server-rendered** Twig, no single-page app, no build step: the asset mapper serves Tabler
+  (pinned in `app/importmap.php`), the theme, the components' stylesheets and the Stimulus
+  controllers.
+- **A desktop-like window** (`Window` component): navigation, list, main and facts panels side by
+  side, each scrolling on its own; the navigation, list and facts minimize, remembered per browser
+  for now and per account once people have accounts.
+- **Light, dark or follow the system**, remembered the same way.
+- **Tabler is the component kit; Lenny's look is its theme variables** (`assets/styles/theme.css`).
+  Icons are Tabler's, inlined server-side by Symfony UX Icons. The typeface (Schibsted Grotesk,
+  SIL Open Font License) is self-hosted: the app loads nothing from other hosts.
+- **Components** are listed in `app/templates/components/README.md`.
+
+## Security, now and planned
+
+- Now: no login. The dev container answers on every interface; on sarge only the private network reaches it (its firewall accepts 8490). Forms carry CSRF tokens.
+- Planned: login with a second factor before Lenny is reachable from anywhere else; an approval is
+  bound to one exact change (the commit's tree) and void if the change moves; everything an agent or
+  Sentry wrote is shown escaped, and drafts render in a sealed frame on a separate address.

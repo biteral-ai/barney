@@ -1,0 +1,14 @@
+# Memory index
+
+> Knowledge about one area of the code lives in the `CLAUDE.md` next to that code (listed at the bottom). This index keeps what cuts across areas, and how the owner wants me to work.
+>
+> **Current state, not history.** Edit in place, no changelogs. ONE line per entry, under 200 characters; the detail belongs in the note's own file.
+
+## Project: open or in flight
+
+## Feedback (how to work with the owner in this repository)
+
+## Reference (cross-cutting, infrastructure)
+
+## Domain notes
+Listed in `docs/context-map.md` ("Context notes"), the index of this project's context notes.

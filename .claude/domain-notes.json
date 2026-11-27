@@ -1,0 +1,6 @@
+{
+	"roots": ["app/src"],
+	"index": "docs/context-map.md",
+	"section": "Context notes",
+	"maxLines": 200
+}

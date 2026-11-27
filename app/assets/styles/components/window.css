@@ -1,0 +1,43 @@
+/*
+ * Component Window (templates/components/Window.html.twig and Window/Panel.html.twig): the app
+ * fills the browser window like a desktop application. Four panels side by side, each scrolling
+ * on its own, nothing scrolling the page. The navigation, the list and the facts can be
+ * minimized; the window controller (assets/controllers/window_controller.js) remembers which.
+ */
+html, body { height: 100%; }
+body.isWindow { overflow: hidden; }
+
+.window {
+	--window-rail: 236px;
+	--window-list: 344px;
+	--window-facts: 292px;
+	display: grid;
+	grid-template-columns: var(--window-rail) var(--window-list) minmax(0, 1fr) var(--window-facts);
+	height: 100vh;
+}
+.window.isRailMin { --window-rail: 64px; }
+.window.isListMin { --window-list: 52px; }
+.window.isFactsMin { --window-facts: 52px; }
+
+.windowPanel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.windowPanel.isSurface { background: var(--tblr-bg-surface); }
+.windowPanel + .windowPanel { border-left: 1px solid var(--tblr-border-color); }
+.windowScroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+.windowPanel .whenMinimized { display: none; }
+.window.isRailMin [data-panel="rail"] .whenOpen,
+.window.isListMin [data-panel="list"] .whenOpen,
+.window.isFactsMin [data-panel="facts"] .whenOpen { display: none !important; }
+.window.isRailMin [data-panel="rail"] .whenMinimized,
+.window.isListMin [data-panel="list"] .whenMinimized,
+.window.isFactsMin [data-panel="facts"] .whenMinimized { display: block; }
+.window.isRailMin [data-panel="rail"] .nav-link { justify-content: center; }
+.window.isRailMin [data-panel="rail"] .windowPanelTools,
+.window.isListMin [data-panel="list"] .windowPanelTools { flex-direction: column; }
+
+.windowReading { max-width: 46rem; margin: 0 auto; }
+
+@media (max-width: 1240px) {
+	.window { --window-rail: 64px; --window-list: 300px; grid-template-columns: var(--window-rail) var(--window-list) minmax(0, 1fr); }
+	.window [data-panel="facts"] { display: none; }
+}

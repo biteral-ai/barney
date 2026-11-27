@@ -1,0 +1,11 @@
+{#
+ # EmptyState: what a panel shows when it has nothing, saying what to do about it. Tabler's
+ # `empty` block.
+ #}
+{% props icon, title, text = null %}
+<div {{ attributes.defaults({class: 'empty'}) }}>
+	<div class="empty-icon">{{ ux_icon(icon, {class: 'icon'}) }}</div>
+	<p class="empty-title">{{ title }}</p>
+	{% if text %}<p class="empty-subtitle text-secondary">{{ text }}</p>{% endif %}
+	{% block content %}{% endblock %}
+</div>

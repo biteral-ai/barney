@@ -1,0 +1,3 @@
+# Claude Code's runtime state; the configuration itself is committed
+settings.local.json
+scheduled_tasks.lock

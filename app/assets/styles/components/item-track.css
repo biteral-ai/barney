@@ -1,0 +1,8 @@
+/*
+ * Component Item:Track (templates/components/Item/Track.html.twig): Tabler's steps, plus the one
+ * thing they lack, marking the step that is waiting for the owner in the "needs you" amber.
+ */
+.steps .step-item.isWaitingForOwner::before {
+	background: var(--lenny-waiting);
+	box-shadow: 0 0 0 4px var(--lenny-waiting-soft);
+}

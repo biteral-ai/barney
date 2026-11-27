@@ -1,0 +1,27 @@
+# Architecture rules, family 2: bounded-context isolation (second deptrac config; `task deptrac`
+# runs both).
+#
+# A context may depend on the shared kernel, and on other contexts ONLY through their Application
+# layer (commands, queries, read models, ports, events): never on another context's Domain,
+# Infrastructure or Presentation. Each allowed dependency is listed explicitly; extend it
+# deliberately, with the reason in a comment.
+deptrac:
+  paths: [./src]
+  exclude_files: ['#.*Kernel\.php#']
+  layers:
+    - { name: Shared, collectors: [{ type: classLike, value: '^App\\Shared\\.*' }] }
+    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig)\\.*' }] }
+    - { name: Php, collectors: [{ type: classLike, value: '^(DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval|Stringable|JsonSerializable|Countable|IteratorAggregate|Traversable|ArrayIterator|Throwable|Exception|InvalidArgumentException|LogicException|RuntimeException|DomainException|UnexpectedValueException|ValueError|Closure|Generator|Attribute|BackedEnum|UnitEnum)$' }] }
+    # each context: its own classes, and the Application surface other contexts may use
+    - { name: Projects, collectors: [{ type: classLike, value: '^App\\Projects\\(?!Application\\).*' }] }
+    - { name: ProjectsApi, collectors: [{ type: classLike, value: '^App\\Projects\\Application\\.*' }] }
+    - { name: Items, collectors: [{ type: classLike, value: '^App\\Items\\(?!Application\\).*' }] }
+    - { name: ItemsApi, collectors: [{ type: classLike, value: '^App\\Items\\Application\\.*' }] }
+  ruleset:
+    Shared: [Vendor, Php]
+    Projects: [Shared, Vendor, Php, ProjectsApi]
+    ProjectsApi: [Shared, Vendor, Php, Projects]
+    # Items' pages and commands are scoped to the current project (Projects' CurrentProject port)
+    # and resolve a project by key (its FindProjectByKey query).
+    Items: [Shared, Vendor, Php, ItemsApi, ProjectsApi]
+    ItemsApi: [Shared, Vendor, Php, Items]

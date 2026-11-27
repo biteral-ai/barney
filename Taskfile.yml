@@ -1,0 +1,110 @@
+# The single entry point for development. `task` (no arguments) lists everything.
+# Nothing here should ever need a manual docker or compose command; if it does, add a task.
+version: '3'
+
+env:
+  UID:
+    sh: id -u
+  GID:
+    sh: id -g
+
+dotenv: ['.env']
+
+vars:
+  COMPOSE: docker compose
+  EXEC: docker compose exec app
+  PORT_WEB: '{{.PORT_WEB | default "8490"}}'
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - task --list
+
+  # lifecycle
+  up:
+    desc: Build (if needed) and start the app, install dependencies, migrate
+    cmds:
+      - '{{.COMPOSE}} up -d --build --remove-orphans'
+      - '{{.EXEC}} composer install --no-interaction'
+      - '{{.EXEC}} php bin/console importmap:install'
+      - task: db:migrate
+      - echo "  Lenny  http://127.0.0.1:{{.PORT_WEB}}"
+  down:
+    desc: Stop the app (keeps the database)
+    cmds:
+      - '{{.COMPOSE}} down --remove-orphans'
+  logs:
+    desc: Follow the app's logs
+    cmds:
+      - '{{.COMPOSE}} logs -f --tail=100 app'
+  sh:
+    desc: Shell into the app container
+    cmds:
+      - '{{.EXEC}} bash'
+
+  # composer and console (arguments after --)
+  composer:
+    desc: Run composer (`task composer -- require foo/bar`)
+    cmds:
+      - '{{.EXEC}} composer {{.CLI_ARGS}}'
+  console:
+    desc: Run bin/console (`task console -- lenny:projects:add litmind Litmind`)
+    cmds:
+      - '{{.EXEC}} php bin/console {{.CLI_ARGS}}'
+
+  # database
+  db:migrate:
+    desc: Run pending migrations
+    cmds:
+      - '{{.EXEC}} mkdir -p var/data'
+      - '{{.EXEC}} php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration'
+  db:diff:
+    desc: Generate a migration from mapping changes (tidy it by hand afterwards)
+    cmds:
+      - '{{.EXEC}} php bin/console doctrine:migrations:diff --no-interaction'
+
+  # quality gates
+  lint:
+    desc: Code style, dry run
+    cmds:
+      - '{{.EXEC}} vendor/bin/php-cs-fixer fix --dry-run --diff'
+  lint:fix:
+    desc: Code style, applied
+    cmds:
+      - '{{.EXEC}} vendor/bin/php-cs-fixer fix'
+  analyse:
+    desc: PHPStan at max level
+    cmds:
+      - '{{.EXEC}} php bin/console cache:warmup --env=test'
+      - '{{.EXEC}} vendor/bin/phpstan analyse --memory-limit=1G'
+  deptrac:
+    desc: Architecture rules, layers and contexts
+    cmds:
+      - '{{.EXEC}} vendor/bin/deptrac analyse --config-file=deptrac.yaml --no-progress'
+      - '{{.EXEC}} vendor/bin/deptrac analyse --config-file=deptrac.contexts.yaml --no-progress'
+  check:
+    desc: Schema in step with the mappings, Twig, container and YAML lint
+    cmds:
+      - '{{.EXEC}} php bin/console doctrine:schema:validate'
+      - '{{.EXEC}} php bin/console lint:twig templates'
+      - '{{.EXEC}} php bin/console lint:container'
+      - '{{.EXEC}} php bin/console lint:yaml config translations'
+  test:
+    desc: Run the tests
+    cmds:
+      - '{{.EXEC}} mkdir -p var/data'
+      - '{{.EXEC}} env APP_ENV=test php bin/phpunit {{.CLI_ARGS}}'
+  audit:
+    desc: Known vulnerabilities in the dependencies
+    cmds:
+      - '{{.EXEC}} composer audit --no-interaction'
+  ci:
+    desc: Everything that must pass before a commit
+    cmds:
+      - task: lint
+      - task: analyse
+      - task: deptrac
+      - task: check
+      - task: test
+      - task: audit

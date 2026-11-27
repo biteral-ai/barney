@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Items: the Item aggregate. Indexed by project, then by how long it waits: the Inbox's query. -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Items\Domain\Item\Item" table="items_item">
+        <indexes>
+            <index name="items_item_inbox" columns="project_id,phase,waiting_since"/>
+        </indexes>
+        <id name="id" type="item_id"/>
+        <field name="projectId" type="project_id"/>
+        <field name="title" type="string" length="200"/>
+        <field name="source" type="string" length="20" enum-type="App\Items\Domain\Item\Source"/>
+        <field name="phase" type="string" length="20" enum-type="App\Items\Domain\Item\Phase"/>
+        <field name="turn" type="string" length="10" enum-type="App\Items\Domain\Item\Turn"/>
+        <field name="openedAt" type="datetime_immutable"/>
+        <field name="waitingSince" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

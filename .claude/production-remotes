@@ -1,0 +1,3 @@
+# Git remotes a raw `git push` must never reach: one per line, a remote name or part of its URL.
+# The tincat-dev push guard refuses a push to any of them, so that a deploy can only go through
+# the project's own deploy command. Leave empty when this project does not deploy by git push.

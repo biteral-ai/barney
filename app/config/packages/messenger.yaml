@@ -1,0 +1,17 @@
+# CQRS buses (docs/architecture.md): separate command, query and event buses, synchronous and
+# in-process for now. An asynchronous transport is added per message when a feature needs one.
+framework:
+    messenger:
+        default_bus: command.bus
+        buses:
+            command.bus:
+                middleware:
+                    - validation
+                    - doctrine_transaction   # one transaction per command
+            query.bus:
+                middleware:
+                    - validation
+            event.bus:
+                default_middleware:
+                    enabled: true
+                    allow_no_handlers: true  # an event may have no subscriber yet

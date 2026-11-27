@@ -1,0 +1,7 @@
+# Twig components: the interface is built only from components (docs/architecture.md, "Interface").
+# Template-only components live in templates/components/; a component that needs data has a PHP
+# class in its context's Presentation/Twig folder and its template under components/<Context>/.
+twig_component:
+    anonymous_template_directory: 'components/'
+    defaults:
+        App\Projects\Presentation\Twig\: 'components/Projects/'

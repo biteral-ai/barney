@@ -1,0 +1,13 @@
+{#
+ # Projects:ProjectSwitcher (App\Projects\Presentation\Twig\ProjectSwitcher): the project
+ # selector. Choosing a project posts at once (controllers/autosubmit_controller.js); the page then shows only that project.
+ #}
+<form {{ attributes.defaults({method: 'post', action: path('projects_choose')}) }}>
+	<input type="hidden" name="_token" value="{{ csrf_token(this.CSRF_ID) }}">
+	<select class="form-select" name="project" aria-label="{{ 'projects.switcher.label'|trans }}" data-controller="autosubmit" data-action="autosubmit#submit">
+		{% for project in this.projects %}
+			<option value="{{ project.id }}"{{ this.current and this.current.id == project.id ? ' selected' }}>{{ project.name }}</option>
+		{% endfor %}
+	</select>
+	<noscript><button class="btn btn-sm mt-1" type="submit">{{ 'projects.switcher.choose'|trans }}</button></noscript>
+</form>

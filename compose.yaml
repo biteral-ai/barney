@@ -1,0 +1,26 @@
+# Development environment, driven exclusively through the Taskfile (`task up`).
+#
+# One service: the Symfony application on FrankenPHP. Its SQLite database lives in
+# app/var/data, so there is no database container. The port is bound to this machine only:
+# the app has no login yet, and even with one it is meant to sit behind a private network.
+name: lenny
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: lenny/php-dev
+    container_name: lenny-app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      APP_ENV: dev
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./app:/app
+    ports:
+      - "${PORT_WEB:-8490}:80"

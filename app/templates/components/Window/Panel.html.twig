@@ -1,0 +1,9 @@
+{#
+ # Window:Panel: one column of the Window. `name` is rail, list, main or facts; `surface` gives it
+ # the surface background. Inside, `whenOpen` content hides and `whenMinimized` content shows
+ # while the panel is minimized.
+ #}
+{% props name, surface = false %}
+<section {{ attributes.defaults({class: 'windowPanel'~(surface ? ' isSurface' : ''), 'data-panel': name}) }}>
+	{% block content %}{% endblock %}
+</section>

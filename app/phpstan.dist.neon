@@ -1,0 +1,22 @@
+# Static analysis: level max with strict rules and the Symfony, Doctrine and PHPUnit extensions.
+# Run: `task analyse`.
+includes:
+	- vendor/phpstan/phpstan-symfony/extension.neon
+	- vendor/phpstan/phpstan-symfony/rules.neon
+	- vendor/phpstan/phpstan-doctrine/extension.neon
+	- vendor/phpstan/phpstan-doctrine/rules.neon
+	- vendor/phpstan/phpstan-phpunit/extension.neon
+	- vendor/phpstan/phpstan-phpunit/rules.neon
+	- vendor/phpstan/phpstan-strict-rules/rules.neon
+
+parameters:
+	level: max
+	paths:
+		- src
+		- tests
+	tmpDir: var/phpstan
+	symfony:
+		containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
+	doctrine:
+		objectManagerLoader: tests/object-manager.php
+	treatPhpDocTypesAsCertain: false

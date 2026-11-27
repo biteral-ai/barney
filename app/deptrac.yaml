@@ -1,0 +1,60 @@
+# Architecture rules, family 1: the hexagonal layers inside every bounded context. Enforced, not
+# advisory (`task deptrac`, part of `task ci`).
+#
+#   Presentation ─▶ Application ─▶ Domain        Infrastructure ─▶ Application ─▶ Domain
+#
+# Domain depends on nothing but itself, the shared kernel's Domain and plain PHP. Never the
+# reverse. Cross-context isolation is family 2, in deptrac.contexts.yaml.
+deptrac:
+  paths:
+    - ./src
+  exclude_files:
+    - '#.*Kernel\.php#'
+
+  layers:
+    # shared kernel
+    - name: SharedDomain
+      collectors: [{ type: classLike, value: '^App\\Shared\\Domain\\.*' }]
+    - name: SharedApplication
+      collectors: [{ type: classLike, value: '^App\\Shared\\Application\\.*' }]
+    - name: SharedInfrastructure
+      collectors: [{ type: classLike, value: '^App\\Shared\\Infrastructure\\.*' }]
+    - name: SharedPresentation
+      collectors: [{ type: classLike, value: '^App\\Shared\\Presentation\\.*' }]
+
+    # per-context layers (any context)
+    - name: Domain
+      collectors: [{ type: classLike, value: '^App\\(?!Shared\\)[A-Za-z]+\\Domain\\.*' }]
+    - name: Application
+      collectors: [{ type: classLike, value: '^App\\(?!Shared\\)[A-Za-z]+\\Application\\.*' }]
+    - name: Infrastructure
+      collectors: [{ type: classLike, value: '^App\\(?!Shared\\)[A-Za-z]+\\Infrastructure\\.*' }]
+    - name: Presentation
+      collectors: [{ type: classLike, value: '^App\\(?!Shared\\)[A-Za-z]+\\Presentation\\.*' }]
+
+    # vendor and PHP, so that the Domain's purity can be checked
+    - name: Framework
+      collectors:
+        - { type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig)\\.*' }
+    - name: PhpStdlib
+      collectors:
+        - { type: classLike, value: '^(DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval|Stringable|JsonSerializable|Countable|IteratorAggregate|Traversable|ArrayIterator|Throwable|Exception|InvalidArgumentException|LogicException|RuntimeException|DomainException|UnexpectedValueException|ValueError|Closure|Generator|Attribute|BackedEnum|UnitEnum)$' }
+
+  ruleset:
+    # Domain: pure PHP and the shared kernel's Domain. No framework, no application, no infrastructure.
+    SharedDomain: [PhpStdlib]
+    Domain: [SharedDomain, PhpStdlib]
+
+    # Application: orchestrates the Domain through ports. Messenger's handler attribute is the one
+    # deliberate framework touch here (buses are wired through attributes on handlers).
+    SharedApplication: [SharedDomain, PhpStdlib, Framework]
+    Application: [Domain, SharedDomain, SharedApplication, PhpStdlib]
+
+    # Infrastructure: adapters, may use everything below them and the framework.
+    SharedInfrastructure: [SharedDomain, SharedApplication, PhpStdlib, Framework]
+    Infrastructure: [Domain, Application, SharedDomain, SharedApplication, SharedInfrastructure, PhpStdlib, Framework]
+
+    # Presentation: HTTP, console and Twig. Talks to the Application (buses, read models, ports),
+    # may name its own context's Domain vocabulary (enums), never Infrastructure.
+    SharedPresentation: [SharedDomain, SharedApplication, PhpStdlib, Framework]
+    Presentation: [Application, Domain, SharedDomain, SharedApplication, SharedPresentation, PhpStdlib, Framework]
