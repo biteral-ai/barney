@@ -35,6 +35,14 @@ interface ProjectContainers
 	public function cloneOrFetch(EnvironmentSpec $spec): string;
 
 	/**
+	 * What the repository suggests as its setup and start commands (its Makefile's targets, or its
+	 * Compose file), null where it suggests nothing.
+	 *
+	 * @return array{setup: ?string, start: ?string}
+	 */
+	public function suggestCommands(EnvironmentSpec $spec): array;
+
+	/**
 	 * Runs a shell command in the clone, as the unprivileged `agent` user.
 	 *
 	 * @param (callable(string): void)|null $onOutput

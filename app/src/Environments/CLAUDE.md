@@ -11,12 +11,29 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   SSH address), extra Debian packages, limits (`name=soft:hard`), the project's setup and start
   commands, the deploy key, the last failure, and the `Stage`: configured, created (container up,
   deploy key made), cloned, ready (setup succeeded). Stages are reached in order; changing host,
-  packages or limits goes back to configured (the container must be recreated), another
+  provider, packages or limits goes back to configured (the container must be recreated), another
   repository back to created (a new clone).
 - **Names on the host** come from the project's key: container `lenny-<key>`, image
   `lenny-project-<key>`, volumes `lenny-<key>-docker` (the inner Docker, `/var/lib/docker`),
   `lenny-<key>-work` (`/work`, the clone is `/work/<key>`) and `lenny-<key>-home` (the agent's
   home: the deploy key, later the provider's session files). The volumes outlive the container.
+
+## Steps and the worker
+
+- **`Application/Command/EnvironmentSteps`** holds every step (create, clone, setup, start); the
+  console's commands and the worker both call it. Clone also fills the setup and start commands
+  the owner has not given, from the repository (`ProjectCommands`: a Makefile's `init`/`setup`/
+  `install`/`bootstrap` and `start`/`up`/`run`/`dev`, else its Compose file), never replacing the
+  owner's.
+- **In the background**: `StartEnvironmentStepCommand` marks the environment busy (`Environment::
+  begin`, refused while another step runs, unless that one has printed nothing for fifteen
+  minutes) and queues `EnvironmentStepWork`; `EnvironmentStepWorkHandler` (work bus) runs it in
+  the worker, saving the output on the environment at most every two seconds, and always frees it.
+- **Settings, Projects** (`Presentation/Http/ProjectsController`, `templates/settings/projects.html.twig`):
+  add a project (project and environment described together, the build starts at once), then a
+  page that shows whichever step it reached: building, the deploy key with the link to add it,
+  the guessed commands to confirm, ready (start, fetch, setup again, rebuild). While a step runs,
+  its part of the page refreshes itself.
 
 ## Where things are
 
@@ -40,8 +57,7 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
 
 ## Not here yet
 
-Secret files (a project's untracked `.env`), the provider's CLI in the image, previews, and the
-Settings screens. Long steps run in the console's own process; the worker comes with Runs.
+Secret files (a project's untracked `.env`), previews, removing an environment.
 
 ## Tests
 

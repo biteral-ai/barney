@@ -1,0 +1,11 @@
+{#
+ # Field:Choice: a labelled list to choose one from. `choices` maps each value to its label.
+ #}
+{% props label, name, choices, value = null, help = null %}
+<div class="mb-3">
+	<label class="form-label" for="field-{{ name }}">{{ label }}</label>
+	<select {{ attributes.defaults({class: 'form-select', id: 'field-' ~ name, name: name}) }}>
+		{% for key, text in choices %}<option value="{{ key }}"{{ key == value ? ' selected' }}>{{ text }}</option>{% endfor %}
+	</select>
+	{% if help %}<div class="form-hint">{{ help }}</div>{% endif %}
+</div>

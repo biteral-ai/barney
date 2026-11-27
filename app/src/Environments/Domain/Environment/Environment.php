@@ -23,7 +23,10 @@ use App\Shared\Domain\Identifier\ProjectId;
  *   anything else into the image or the container's settings;
  * - stages are reached in order; changing the host, provider, packages or limits takes it back to
  *   Configured (the container must be recreated), keeping the clone;
- * - the last failure is kept until the next success.
+ * - the last failure is kept until the next success;
+ * - one piece of work at a time: a step cannot start while another runs, unless the other has
+ *   printed nothing for fifteen minutes (its worker was stopped or died); its output is kept, the
+ *   last 20 000 characters.
  */
 class Environment
 {
@@ -36,6 +39,14 @@ class Environment
 	private ?string $lastFailure = null;
 
 	private ?\DateTimeImmutable $lastFailureAt = null;
+
+	private ?string $activity = null;
+
+	private ?\DateTimeImmutable $activityStartedAt = null;
+
+	private ?\DateTimeImmutable $activityHeardAt = null;
+
+	private string $activityLog = '';
 
 	/**
 	 * @param list<string> $packages
@@ -136,6 +147,60 @@ class Environment
 		$this->requireAtLeast(Stage::Cloned);
 		$this->stage = Stage::Ready->value;
 		$this->succeeded();
+	}
+
+	/**
+	 * @throws EnvironmentBusy
+	 */
+	public function begin(string $activity, \DateTimeImmutable $now): void
+	{
+		if ($this->isBusy($now)) {
+			throw EnvironmentBusy::with((string) $this->activity);
+		}
+		$this->activity = $activity;
+		$this->activityStartedAt = $now;
+		$this->activityHeardAt = $now;
+		$this->activityLog = '';
+	}
+
+	public function heard(string $output, \DateTimeImmutable $now): void
+	{
+		$this->activityLog = mb_substr($this->activityLog.$output, -20000);
+		$this->activityHeardAt = $now;
+	}
+
+	public function end(): void
+	{
+		$this->activity = null;
+	}
+
+	public function isBusy(\DateTimeImmutable $now): bool
+	{
+		return null !== $this->activity && null !== $this->activityHeardAt && $now < $this->activityHeardAt->modify('+15 minutes');
+	}
+
+	/**
+	 * Fills the setup and start commands the owner has not set, with what the repository suggests.
+	 */
+	public function suggestCommands(?string $setupCommand, ?string $startCommand): void
+	{
+		$this->setupCommand ??= self::cleanCommand($setupCommand);
+		$this->startCommand ??= self::cleanCommand($startCommand);
+	}
+
+	public function activity(): ?string
+	{
+		return $this->activity;
+	}
+
+	public function activityStartedAt(): ?\DateTimeImmutable
+	{
+		return $this->activityStartedAt;
+	}
+
+	public function activityLog(): string
+	{
+		return $this->activityLog;
 	}
 
 	public function failed(string $why, \DateTimeImmutable $now): void

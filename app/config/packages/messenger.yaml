@@ -1,5 +1,10 @@
 # CQRS buses (docs/architecture.md): separate command, query and event buses, synchronous and
-# in-process for now. An asynchronous transport is added per message when a feature needs one.
+# in-process. Long work on a host (building an environment, cloning, a project's setup, later the
+# agents' turns) goes on the `work` bus instead, through the `work` transport, and is done by the
+# worker (`messenger:consume work`, the `worker` service in compose.yaml), so no page waits on it.
+#
+# The work bus has no one-transaction-per-message middleware on purpose: its handlers run for
+# minutes and write their progress as they go, so they flush themselves.
 framework:
     messenger:
         default_bus: command.bus
@@ -15,3 +20,23 @@ framework:
                 default_middleware:
                     enabled: true
                     allow_no_handlers: true  # an event may have no subscriber yet
+            work.bus:
+                middleware:
+                    - validation
+                    - doctrine_ping_connection
+                    - doctrine_close_connection
+        transports:
+            work:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: work
+                retry_strategy:
+                    max_retries: 0       # a failed step is recorded on what it worked on; the owner retries
+        routing:
+            App\Shared\Application\Bus\Work: work
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                work: 'sync://'

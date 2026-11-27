@@ -7,6 +7,7 @@ namespace App\Hosts\Presentation\Console;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Hosts\Application\Query\FindHostQuery;
 use App\Hosts\Application\Query\HostView;
+use App\Hosts\Application\Query\PreparationScript;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
@@ -52,15 +53,9 @@ final readonly class AddHostConsoleCommand
 		}
 		$host = $this->queries->ask(new FindHostQuery($key), HostView::class);
 		$io->success('Host "'.$key.'" added.');
-		$io->writeln('Run this as root on '.$address.' (once). Docker must be installed, and Sysbox for environments:');
+		$io->writeln('Run this as root on '.$address.' (once; it ends by printing the machine\'s own key fingerprint):');
 		$io->newLine();
-		$io->writeln(implode("\n", [
-			'id '.$user.' >/dev/null 2>&1 || useradd --create-home --shell /bin/bash '.$user,
-			'usermod -aG docker '.$user,
-			'install -d -o '.$user.' -g '.$user.' -m 700 /home/'.$user.'/.ssh',
-			"echo '".$host->authorizedKeysLine."' >> /home/".$user.'/.ssh/authorized_keys',
-			'chown '.$user.':'.$user.' /home/'.$user.'/.ssh/authorized_keys && chmod 600 /home/'.$user.'/.ssh/authorized_keys',
-		]));
+		$io->writeln(PreparationScript::for($host));
 		$io->newLine();
 		$io->writeln('Then trust the machine\'s own key: lenny:hosts:trust '.$key);
 

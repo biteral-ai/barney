@@ -32,4 +32,9 @@ final readonly class DoctrineProviderRepository implements ProviderRepository
 	{
 		return $this->entities->getRepository(Provider::class)->findOneBy(['key' => $key]);
 	}
+
+	public function all(): array
+	{
+		return array_values($this->entities->getRepository(Provider::class)->findBy([], ['createdAt' => 'ASC']));
+	}
 }

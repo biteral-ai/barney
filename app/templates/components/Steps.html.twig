@@ -1,0 +1,10 @@
+{#
+ # Steps: the steps of a wizard, each done, current or still to come (Tabler `steps`). `steps` is
+ # a list of {label, state} where state is done, current or todo.
+ #}
+{% props steps %}
+<ol {{ attributes.defaults({class: 'steps steps-counter steps-green mb-4'}) }}>
+	{% for step in steps %}
+		<li class="step-item{{ step.state == 'current' ? ' active' }}">{{ step.label }}</li>
+	{% endfor %}
+</ol>

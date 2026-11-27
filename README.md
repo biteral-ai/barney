@@ -10,12 +10,10 @@ Symfony 8.1, PHP 8.4 on FrankenPHP, SQLite, Tabler. One container.
 Requires Docker and [Task](https://taskfile.dev).
 
     cp .env.example .env        # set UID and GID to `id -u` and `id -g`
-    task up
-    # app/.env.local: APP_SECRET and LENNY_SECRETS_KEY, each from
-    #   php -r "echo base64_encode(random_bytes(32));"
-    task console -- lenny:access:invite you@example.com "Your Name"   # open the link it prints
-    task console -- lenny:projects:add litmind Litmind
+    task install -- you@example.com "Your Name"
 
-Then sign in at http://localhost:8490 with your password and your authenticator app.
+That starts Lenny and its worker, makes this installation's keys, prepares the database and prints
+your setup link. Open it, choose a password, add your authenticator app, sign in at
+http://localhost:8490, and add a work host, an AI provider and your first project from Settings.
 
 `task ci` runs every check. `CLAUDE.md` holds the rules, `docs/architecture.md` the design.

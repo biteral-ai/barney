@@ -48,4 +48,9 @@ final readonly class DoctrinePersonRepository implements PersonRepository
 	{
 		return $this->entities->getRepository(Person::class)->findOneBy(['invitationFingerprint' => $invitationFingerprint]);
 	}
+
+	public function all(): array
+	{
+		return array_values($this->entities->getRepository(Person::class)->findBy([], ['createdAt' => 'ASC']));
+	}
 }

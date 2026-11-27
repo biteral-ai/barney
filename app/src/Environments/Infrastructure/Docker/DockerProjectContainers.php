@@ -103,6 +103,26 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		return trim($result->output."\n".$result->errorOutput);
 	}
 
+	public function suggestCommands(EnvironmentSpec $spec): array
+	{
+		$script = <<<'SH'
+			targets=""
+			test -f Makefile && targets=$(grep -oE '^(init|setup|install|bootstrap|start|up|run|dev):' Makefile | tr -d ':' | tr '\n' ' ')
+			compose=""
+			for file in compose.yaml compose.yml docker-compose.yaml docker-compose.yml docker/docker-compose.yml; do test -f "$file" && compose="$file" && break; done
+			echo "targets=$targets"
+			echo "compose=$compose"
+			SH;
+		$result = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', $script], null, 30);
+		if (!$result->succeeded()) {
+			return ['setup' => null, 'start' => null];
+		}
+		preg_match('/^targets=(.*)$/m', $result->output, $targets);
+		preg_match('/^compose=(.*)$/m', $result->output, $compose);
+
+		return ProjectCommands::suggest(array_values(array_filter(explode(' ', trim($targets[1] ?? '')), static fn (string $target): bool => '' !== $target)), trim($compose[1] ?? ''));
+	}
+
 	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun
 	{
 		$output = '';

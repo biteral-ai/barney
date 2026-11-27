@@ -33,4 +33,9 @@ final readonly class DoctrineEnvironmentRepository implements EnvironmentReposit
 	{
 		return $this->entities->getRepository(Environment::class)->findOneBy(['projectId' => $projectId]);
 	}
+
+	public function all(): array
+	{
+		return array_values($this->entities->getRepository(Environment::class)->findAll());
+	}
 }

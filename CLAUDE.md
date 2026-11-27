@@ -58,7 +58,8 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 
 | Need | Command |
 |---|---|
-| Start | `task up`, then http://sarge:8490 (open to the private network, LAN and WARP; sarge's `/etc/nftables.conf` accepts 8490). Every page asks for a sign-in |
+| First run on a new machine | `task install -- you@example.com "Your Name"`: keys, database, your setup link |
+| Start | `task up` (the app and the worker), then http://sarge:8490 (open to the private network, LAN and WARP; sarge's `/etc/nftables.conf` accepts 8490). Every page asks for a sign-in |
 | A work host | `task console -- lenny:hosts:add sarge Sarge 192.168.45.11` (prints what to run as root there), then `lenny:hosts:trust sarge`, `lenny:hosts:check sarge` |
 | A project's environment | `lenny:environments:configure <project> sarge git@github.com:owner/repo.git --setup="make init"`, then `lenny:environments:create`, add the printed deploy key on GitHub, `lenny:environments:clone`, `lenny:environments:run <project> setup` |
 | An AI provider | `lenny:providers:configure claude 2.1.289`, then `lenny:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment |
@@ -85,6 +86,12 @@ None. Until the owner opens something for this project and it is written here in
 its production is off limits, reads included.
 
 ## Gotchas
+
+- **The worker runs code it loaded at start.** After changing PHP code or clearing the dev cache,
+  restart it (`docker restart lenny-worker`; `task up` does it). It stops cleanly after the step
+  it is doing (pcntl), at most ten minutes.
+- **Settings is the way in** for hosts, providers, projects, instructions and people; the console
+  commands stay for scripts and recovery.
 
 - **A Twig component's content cannot define a page block.** A screen composes `<twig:Window>`,
   `<twig:Rail>` and `<twig:Window:Panel>` itself instead of extending a layout with blocks.

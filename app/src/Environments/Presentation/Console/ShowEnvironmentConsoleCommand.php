@@ -46,7 +46,12 @@ final readonly class ShowEnvironmentConsoleCommand
 			['Setup' => $view->setupCommand ?? 'none'],
 			['Start' => $view->startCommand ?? 'none'],
 			['Last failure' => $view->lastFailure ?? 'none'],
+			['Running now' => null === $view->activity ? 'nothing' : $view->activity.' since '.$view->activityStartedAt?->format('H:i:s').' UTC'],
 		);
+		if ('' !== $view->activityLog) {
+			$io->section('Output of the last step (its end)');
+			$io->writeln(mb_substr($view->activityLog, -3000));
+		}
 
 		return Command::SUCCESS;
 	}

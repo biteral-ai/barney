@@ -5,19 +5,22 @@ declare(strict_types=1);
 namespace App\Environments\Presentation\Console;
 
 use App\Environments\Application\Command\RunProjectCommandCommand;
+use App\Environments\Application\Command\StartEnvironmentStepCommand;
 use App\Environments\Application\Port\CommandRun;
 use App\Environments\Application\Port\ContainerFailure;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Domain\Exception\DomainException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Environments, Presentation: `lenny:environments:run <project> setup|start`. Runs the project's
- * own setup or start command in its environment, showing its output as it comes.
+ * own setup or start command in its environment, showing its output as it comes; with
+ * `--background`, the worker runs it and `lenny:environments:show` follows it.
  */
 #[AsCommand(name: 'lenny:environments:run', description: 'Run a project\'s setup or start command in its environment')]
 final readonly class RunProjectCommandConsoleCommand
@@ -33,11 +36,25 @@ final readonly class RunProjectCommandConsoleCommand
 		string $project,
 		#[Argument('setup or start')]
 		string $which,
+		#[Option('Hand it to the worker and return at once')]
+		bool $background = false,
 	): int {
 		if (!\in_array($which, [RunProjectCommandCommand::SETUP, RunProjectCommandCommand::START], true)) {
 			$io->error('Say setup or start.');
 
 			return Command::FAILURE;
+		}
+		if ($background) {
+			try {
+				$this->commands->dispatch(new StartEnvironmentStepCommand($project, $which));
+			} catch (DomainException|\InvalidArgumentException $refused) {
+				$io->error($refused->getMessage());
+
+				return Command::FAILURE;
+			}
+			$io->success('The worker is running it. Follow it with lenny:environments:show '.$project);
+
+			return Command::SUCCESS;
 		}
 		try {
 			$run = $this->commands->dispatch(new RunProjectCommandCommand($project, $which, static function (string $chunk) use ($output): void {

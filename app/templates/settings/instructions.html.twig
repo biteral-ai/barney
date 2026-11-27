@@ -1,0 +1,51 @@
+{#
+ # Settings, Instructions (App\Instructions\Presentation\Http\InstructionsController).
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.section.instructions'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body_class %}isWindow{% endblock %}
+
+{% block body %}
+	{% set scope_label = scope == 'global' ? 'settings.instructions.global'|trans : scopes[scope] %}
+	<twig:Settings:Frame section="instructions" title="{{ 'settings.instructions.title'|trans({scope: scope_label}) }}">
+		<twig:block name="list">
+			<form method="get" class="px-3 mb-3">
+				<twig:Field:Choice label="{{ 'settings.instructions.scope'|trans }}" name="scope" :choices="scopes|map((name, key) => key == 'global' ? 'settings.instructions.global'|trans : name)" value="{{ scope }}" data-controller="autosubmit" data-action="autosubmit#submit" />
+				<noscript><button class="btn btn-sm" type="submit">{{ 'settings.show'|trans }}</button></noscript>
+			</form>
+			<div class="list-group list-group-flush">
+				<twig:Settings:ListItem href="{{ path('settings_instructions', {scope: scope}) }}" title="{{ 'settings.instructions.new'|trans }}" :active="editing is null" />
+				{% for file in files %}
+					<twig:Settings:ListItem href="{{ path('settings_instructions', {scope: scope, kind: file.kind, name: file.name}) }}" title="{{ file.name }}" line="{{ ('settings.instructions.kind.' ~ file.kind)|trans }}" :active="editing and editing.kind == file.kind and editing.name == file.name" />
+				{% endfor %}
+			</div>
+		</twig:block>
+
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+		<form method="post" action="{{ path('settings_instructions', {scope: scope}) }}">
+			<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Instructions\\Presentation\\Http\\InstructionsController::CSRF_ID')) }}">
+			{% if editing %}
+				<input type="hidden" name="kind" value="{{ editing.kind }}">
+				<input type="hidden" name="name" value="{{ editing.name }}">
+				<p class="text-secondary">{{ ('settings.instructions.kind.' ~ editing.kind)|trans }} · <code>{{ editing.name }}</code></p>
+			{% else %}
+				<twig:Field:Choice label="{{ 'settings.instructions.kind_label'|trans }}" name="kind" :choices="{guide: 'settings.instructions.kind.guide'|trans, rule: 'settings.instructions.kind.rule'|trans, skill: 'settings.instructions.kind.skill'|trans}" value="{{ draft.kind }}" />
+				<twig:Field label="{{ 'settings.instructions.name'|trans }}" name="name" value="{{ draft.name }}" help="{{ 'settings.instructions.name_help'|trans }}" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+			{% endif %}
+			<twig:Field label="{{ 'settings.instructions.description'|trans }}" name="description" value="{{ draft.description }}" help="{{ 'settings.instructions.description_help'|trans }}" :required="false" />
+			<twig:Field:Area label="{{ 'settings.instructions.body'|trans }}" name="body" value="{{ draft.body }}" rows="18" help="{{ 'settings.instructions.body_help'|trans }}" class="form-control font-monospace" />
+			<div class="d-flex gap-2">
+				<twig:Button label="{{ 'settings.save'|trans }}" />
+				{% if editing %}<button class="btn btn-outline-danger ms-auto" type="submit" name="remove" value="1" formnovalidate>{{ 'settings.remove'|trans }}</button>{% endif %}
+			</div>
+		</form>
+
+		<twig:block name="facts">
+			<h4>{{ 'settings.help'|trans }}</h4>
+			<p class="text-secondary">{{ 'settings.instructions.help.order'|trans }}</p>
+			<p class="text-secondary">{{ 'settings.instructions.help.kinds'|trans }}</p>
+		</twig:block>
+	</twig:Settings:Frame>
+{% endblock %}

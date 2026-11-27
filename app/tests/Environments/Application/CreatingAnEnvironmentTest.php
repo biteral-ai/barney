@@ -120,6 +120,11 @@ final class StandInContainers implements ProjectContainers
 		return 'Cloning into '.$spec->workingDirectory;
 	}
 
+	public function suggestCommands(EnvironmentSpec $spec): array
+	{
+		return ['setup' => 'make init', 'start' => 'make start'];
+	}
+
 	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun
 	{
 		$this->ran[] = $command;

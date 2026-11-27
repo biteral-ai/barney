@@ -9,6 +9,7 @@
 	<twig:Projects:ProjectSwitcher class="whenOpen" />
 	<nav class="nav nav-pills flex-column gap-1" aria-label="{{ 'nav.label'|trans }}">
 		<twig:Nav:Link route="items_inbox" icon="tabler:inbox" label="{{ 'nav.inbox'|trans }}" :active="active == 'inbox'" :count="needsYou" />
+		<twig:Nav:Link route="settings" icon="tabler:settings" label="{{ 'nav.settings'|trans }}" :active="active == 'settings'" />
 	</nav>
 	<twig:Access:Me class="mt-auto" />
 	<div class="windowPanelTools d-flex align-items-center gap-1">

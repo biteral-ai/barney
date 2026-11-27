@@ -1,0 +1,10 @@
+{#
+ # Field:Area: a labelled multi-line text field, with an optional line of help. Other attributes
+ # land on the textarea.
+ #}
+{% props label, name, value = '', help = null, rows = 8, required = true %}
+<div class="mb-3">
+	<label class="form-label" for="field-{{ name }}">{{ label }}</label>
+	<textarea {{ attributes.defaults({class: 'form-control', id: 'field-' ~ name, name: name, rows: rows, required: required}) }}>{{ value }}</textarea>
+	{% if help %}<div class="form-hint">{{ help }}</div>{% endif %}
+</div>

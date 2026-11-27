@@ -1,0 +1,12 @@
+{#
+ # Settings:ListItem: one entry of a Settings section's own list (a host, a provider, a project),
+ # with a line under it and an optional status dot (ok, busy, problem, waiting).
+ #}
+{% props href, title, line = null, status = null, active = false %}
+<a class="list-group-item list-group-item-action{{ active ? ' active' }}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>
+	<div class="d-flex align-items-center gap-2">
+		{% if status %}<span class="status-dot {{ {ok: 'status-green', busy: 'status-blue status-dot-animated', problem: 'status-red', waiting: 'status-yellow'}[status] ?? 'status-secondary' }}" title="{{ ('settings.status.' ~ status)|trans }}"></span>{% endif %}
+		<span class="fw-bold text-truncate">{{ title }}</span>
+	</div>
+	{% if line %}<div class="text-secondary small text-truncate">{{ line }}</div>{% endif %}
+</a>

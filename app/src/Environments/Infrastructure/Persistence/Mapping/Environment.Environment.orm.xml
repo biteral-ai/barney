@@ -19,5 +19,13 @@
         <field name="lastFailure" type="text" nullable="true"/>
         <field name="lastFailureAt" type="datetime_immutable" nullable="true"/>
         <field name="configuredAt" type="datetime_immutable"/>
+        <field name="activity" type="string" length="20" nullable="true"/>
+        <field name="activityStartedAt" type="datetime_immutable" nullable="true"/>
+        <field name="activityHeardAt" type="datetime_immutable" nullable="true"/>
+        <field name="activityLog" type="text">
+            <options>
+                <option name="default"></option>
+            </options>
+        </field>
     </entity>
 </doctrine-mapping>

@@ -29,6 +29,9 @@ final readonly class EnvironmentView
 		public ?bool $running,
 		public ?string $lastFailure,
 		public ?\DateTimeImmutable $lastFailureAt,
+		public ?string $activity = null,
+		public ?\DateTimeImmutable $activityStartedAt = null,
+		public string $activityLog = '',
 	) {
 	}
 }

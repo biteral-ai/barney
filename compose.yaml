@@ -1,8 +1,8 @@
 # Development environment, driven exclusively through the Taskfile (`task up`).
 #
-# One service: the Symfony application on FrankenPHP. Its SQLite database lives in
-# app/var/data, so there is no database container. The port is bound to this machine only:
-# the app has no login yet, and even with one it is meant to sit behind a private network.
+# Two services from one image: the Symfony application on FrankenPHP, and the worker that does
+# long work in the background (building environments, cloning, setups; later the agents' turns).
+# Their one SQLite database lives in app/var/data, so there is no database container.
 name: lenny
 
 services:
@@ -24,3 +24,25 @@ services:
       - ./app:/app
     ports:
       - "${PORT_WEB:-8490}:80"
+
+  worker:
+    image: lenny/php-dev
+    container_name: lenny-worker
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      APP_ENV: dev
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./app:/app
+    working_dir: /app
+    # Stops after an hour (or 256 MB) and is started again, so code changes are picked up.
+    command: ["php", "bin/console", "messenger:consume", "work", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    restart: unless-stopped
+    # The image's own health check is the web server's; the worker serves nothing.
+    healthcheck:
+      disable: true
+    # Stopping waits for the step in progress to end (a project's setup can take minutes).
+    stop_grace_period: 10m
+    depends_on:
+      - app

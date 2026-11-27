@@ -34,6 +34,9 @@ The AI providers Lenny runs turns with, behind one port so another program is on
   `lenny:providers:credential <key> [--kind]` (asks without showing, or reads standard input),
   `lenny:providers:show <key>`.
 - Table `providers_provider`.
+- **Settings, Providers** (`Presentation/Http/ProvidersController`): add one (the version Lenny
+  was last tested with is proposed, `TESTED_VERSION`), store its credential (a password field,
+  never shown back), change its version or model, see its last reported limits.
 
 ## Gotchas
 

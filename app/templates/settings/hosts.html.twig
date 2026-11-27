@@ -1,0 +1,91 @@
+{#
+ # Settings, Hosts, and the wizard of one host (App\Hosts\Presentation\Http\HostsController).
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ host ? host.name ~ ' · ' }}{{ 'settings.section.hosts'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body_class %}isWindow{% endblock %}
+
+{% block body %}
+	<twig:Settings:Frame section="hosts" title="{{ host ? host.name : 'settings.hosts.new.title'|trans }}">
+		<twig:block name="list">
+			<div class="list-group list-group-flush">
+				<twig:Settings:ListItem href="{{ path('settings_hosts') }}" title="{{ 'settings.hosts.new.title'|trans }}" :active="host is null" />
+				{% for each in hosts %}
+					<twig:Settings:ListItem href="{{ path('settings_host', {key: each.key}) }}" title="{{ each.name }}" line="{{ each.user ~ '@' ~ each.address }}" status="{{ each.lastCheckOk ? 'ok' : (each.trustedFingerprint ? 'problem' : 'waiting') }}" :active="host and host.key == each.key" />
+				{% endfor %}
+			</div>
+		</twig:block>
+
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+
+		{% if host is null %}
+			<p class="text-secondary">{{ 'settings.hosts.new.lead'|trans }}</p>
+			<form method="post">
+				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
+				<twig:Field label="{{ 'settings.hosts.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
+				<twig:Field label="{{ 'settings.hosts.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
+				<twig:Field label="{{ 'settings.hosts.field.address'|trans }}" name="address" value="{{ form.address ?? '' }}" help="{{ 'settings.hosts.field.address_help'|trans }}" />
+				<div class="row">
+					<div class="col"><twig:Field label="{{ 'settings.hosts.field.port'|trans }}" name="port" type="number" value="{{ form.port ?? 22 }}" min="1" max="65535" /></div>
+					<div class="col"><twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'lenny' }}" /></div>
+				</div>
+				<twig:Button label="{{ 'settings.hosts.new.action'|trans }}" />
+			</form>
+		{% else %}
+			{% set step = host.lastCheckOk ? 4 : (host.trustedFingerprint ? 3 : 2) %}
+			<twig:Steps :steps="[
+				{label: 'settings.hosts.step.describe'|trans, state: 'done'},
+				{label: 'settings.hosts.step.prepare'|trans, state: step > 2 ? 'done' : 'current'},
+				{label: 'settings.hosts.step.trust'|trans, state: step > 2 ? 'done' : 'todo'},
+				{label: 'settings.hosts.step.check'|trans, state: step > 3 ? 'done' : (step == 3 ? 'current' : 'todo')},
+			]" />
+
+			{% if step == 2 %}
+				<h3>{{ 'settings.hosts.prepare.title'|trans }}</h3>
+				<p class="text-secondary">{{ 'settings.hosts.prepare.lead'|trans({address: host.address}) }}</p>
+				<twig:CopyBlock text="{{ script }}" label="{{ 'settings.copy'|trans }}" />
+
+				<h3 class="mt-4">{{ 'settings.hosts.trust.title'|trans }}</h3>
+				{% if unreachable %}
+					<twig:Notice tone="warning" text="{{ 'settings.hosts.trust.unreachable'|trans({why: unreachable}) }}" />
+				{% elseif scanned %}
+					<p class="text-secondary">{{ 'settings.hosts.trust.lead'|trans }}</p>
+					<twig:CopyBlock text="{{ scanned.fingerprint }}" label="{{ 'settings.copy'|trans }}" />
+					<form method="post">
+						<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
+						<input type="hidden" name="step" value="trust">
+						<input type="hidden" name="fingerprint" value="{{ scanned.fingerprint }}">
+						<twig:Button label="{{ 'settings.hosts.trust.action'|trans }}" />
+					</form>
+				{% endif %}
+			{% else %}
+				{% if host.lastCheckReport %}
+					<twig:Notice tone="{{ host.lastCheckOk ? 'success' : 'danger' }}" text="{{ host.lastCheckReport }}" />
+				{% endif %}
+				{% if host.lastCheckOk %}
+					<p>{{ 'settings.hosts.done'|trans }} <a href="{{ path('settings_projects') }}">{{ 'settings.hosts.done_link'|trans }}</a></p>
+				{% endif %}
+				<form method="post">
+					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
+					<input type="hidden" name="step" value="check">
+					<twig:Button label="{{ 'settings.hosts.check.action'|trans }}" />
+				</form>
+			{% endif %}
+		{% endif %}
+
+		<twig:block name="facts">
+			{% if host %}
+				<h4>{{ 'settings.facts'|trans }}</h4>
+				<dl class="mb-4">
+					<dt class="text-secondary fw-normal">{{ 'settings.hosts.field.address'|trans }}</dt><dd>{{ host.user }}@{{ host.address }}:{{ host.port }}</dd>
+					<dt class="text-secondary fw-normal">{{ 'settings.hosts.its_key'|trans }}</dt><dd class="text-break">{{ host.trustedFingerprint ?? 'settings.hosts.not_trusted'|trans }}</dd>
+					{% if host.lastCheckAt %}<dt class="text-secondary fw-normal">{{ 'settings.hosts.last_check'|trans }}</dt><dd>{{ host.lastCheckAt|waited }}</dd>{% endif %}
+				</dl>
+			{% endif %}
+			<h4>{{ 'settings.help'|trans }}</h4>
+			<p class="text-secondary">{{ 'settings.hosts.help'|trans }}</p>
+		</twig:block>
+	</twig:Settings:Frame>
+{% endblock %}

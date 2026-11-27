@@ -22,8 +22,17 @@ something, are in `assets/styles/components/<name>.css`; its behaviour in
 | `Door` | The frame of a page outside the window: brand, a card with title and lead, the page's content; a `below` block for a line under the card | `title`, `lead` | Signing in, the second step, setting up access |
 | `Field` | One labelled input with optional help; other attributes land on the input | `label`, `name`, `type`, `value`, `help`, `required` | Every form field |
 | `Button` | A form's or page's main action; a link when given `href` | `label`, `wide`, `href` | The one main action of a form or page |
-| `Notice` | A short message about what happened or what to mind (Tabler `alert`) | `text`, `tone` (danger, warning, info) | Above the content it concerns. Not for empty panels (`EmptyState`) |
+| `Notice` | A short message about what happened or what to mind (Tabler `alert`) | `text`, `tone` (danger, warning, success, info) | Above the content it concerns. Not for empty panels (`EmptyState`) |
 | `CodeList` | Codes to copy or write down, fixed width, two per row | `codes` | Recovery codes |
 | `QrCode` | A QR code, dark on white in every colour scheme so cameras read it | `src`, `alt`, `size` | Adding Lenny to an authenticator app |
+| `Field:Area` | A labelled multi-line text field | `label`, `name`, `value`, `help`, `rows`, `required` | Long text: instructions, commands |
+| `Field:Choice` | A labelled list to choose one from | `label`, `name`, `choices` (value to label), `value`, `help` | Choosing a host, a provider, a kind |
+| `Steps` | A wizard's steps, done, current or to come (Tabler `steps`) | `steps` (list of `{label, state}`) | The top of a wizard |
+| `CopyBlock` | Text to copy as it is, with a copy button (`copy_controller.js`) | `text`, `label` | Commands to run, keys to add, setup links |
+| `Log` | A step's output, scrolled to its end (`log.css`, `scroll_end_controller.js`) | `text` | Following work on a host |
+| `Settings:Frame` | The window of every Settings screen: rail, sections and the section's list (block `list`), main panel (content), facts (block `facts`) | `section`, `title` | Every Settings screen |
+| `Settings:ListItem` | One entry of a Settings section's list, with an optional status dot | `href`, `title`, `line`, `status` (ok, busy, problem, waiting), `active` | Inside `Settings:Frame`'s list |
 | `Access:Me` | Who is signed in, and the way out | none | Only inside `Rail` |
 | `Projects:ProjectSwitcher` | The project selector; posts at once (`autosubmit_controller.js`) | none | Only inside `Rail` |
+
+A part of a page that must follow work on a host carries an `id` and `data-controller="refresh"` while the work runs (`refresh_controller.js`): it asks for the page again every two seconds and replaces itself, until the answer's copy no longer asks to be refreshed.

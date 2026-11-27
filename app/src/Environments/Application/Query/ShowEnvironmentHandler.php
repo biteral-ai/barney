@@ -13,6 +13,7 @@ use App\Hosts\Application\Query\HostView;
 use App\Shared\Application\Bus\AsQueryHandler;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
+use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: handles ShowEnvironmentQuery.
@@ -24,6 +25,7 @@ final readonly class ShowEnvironmentHandler
 		private EnvironmentStep $step,
 		private ProjectContainers $containers,
 		private QueryBus $queries,
+		private Clock $clock,
 	) {
 	}
 
@@ -56,6 +58,9 @@ final readonly class ShowEnvironmentHandler
 			$running,
 			$environment->lastFailure(),
 			$environment->lastFailureAt(),
+			$environment->isBusy($this->clock->now()) ? $environment->activity() : null,
+			$environment->activityStartedAt(),
+			$environment->activityLog(),
 		);
 	}
 }

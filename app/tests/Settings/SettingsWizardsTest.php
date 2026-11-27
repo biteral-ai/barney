@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Settings;
+
+use App\Environments\Application\Port\ProjectContainers;
+use App\Hosts\Application\Command\AddHostCommand;
+use App\Shared\Application\Bus\CommandBus;
+use App\Tests\Environments\Application\StandInContainers;
+use App\Tests\Support\FreshDatabase;
+use App\Tests\Support\FreshLimits;
+use App\Tests\Support\People;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Protects the Settings screens: a stranger reaches none of them, each renders for a signed-in
+ * person, a form without its token changes nothing, and adding a project through the wizard
+ * builds its environment and shows the deploy key to add (with the host replaced by a stand-in;
+ * the work runs at once in tests).
+ */
+final class SettingsWizardsTest extends WebTestCase
+{
+	use FreshDatabase;
+	use FreshLimits;
+	use People;
+
+	private KernelBrowser $browser;
+
+	protected function setUp(): void
+	{
+		$this->browser = self::createClient();
+		$this->browser->disableReboot();
+		self::resetDatabase(self::getContainer()->get(EntityManagerInterface::class));
+		self::resetLimits();
+		self::getContainer()->set(ProjectContainers::class, new StandInContainers());
+	}
+
+	public function testAStrangerReachesNoSettings(): void
+	{
+		foreach (['/settings', '/settings/projects', '/settings/hosts', '/settings/providers', '/settings/instructions', '/settings/people'] as $address) {
+			$this->browser->request('GET', $address);
+			self::assertResponseRedirects('/sign-in', null, $address);
+		}
+	}
+
+	public function testEverySectionOpens(): void
+	{
+		self::signIn($this->browser);
+		foreach (['/settings/projects', '/settings/hosts', '/settings/providers', '/settings/instructions', '/settings/people'] as $address) {
+			$this->browser->request('GET', $address);
+			self::assertResponseIsSuccessful($address);
+		}
+	}
+
+	public function testAFormWithoutItsTokenChangesNothing(): void
+	{
+		self::signIn($this->browser);
+		$this->browser->request('POST', '/settings/people', ['email' => 'mallory@example.test', 'name' => 'Mallory']);
+		self::assertResponseStatusCodeSame(400);
+		$this->browser->request('GET', '/settings/people');
+		self::assertSelectorTextNotContains('body', 'mallory@example.test');
+	}
+
+	public function testAddingAProjectBuildsItsEnvironmentAndAsksForTheDeployKey(): void
+	{
+		self::signIn($this->browser);
+		self::getContainer()->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
+
+		$form = $this->browser->request('GET', '/settings/projects')->filter('form[method=post]')->last()->form([
+			'name' => 'Litmind',
+			'key' => 'litmind',
+			'repository' => 'git@github.com:litmind/litmind-web.git',
+			'host' => 'sarge',
+		]);
+		$this->browser->submit($form);
+		self::assertResponseRedirects('/settings/projects/litmind');
+
+		$this->browser->followRedirect();
+		self::assertResponseIsSuccessful();
+		self::assertSelectorTextContains('pre', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-litmind');
+		self::assertSelectorExists('a[href="https://github.com/litmind/litmind-web/settings/keys/new"]');
+	}
+}

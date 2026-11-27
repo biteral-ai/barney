@@ -22,7 +22,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip libic
 # (App\Hosts\Infrastructure\Ssh); the system's SSH client reads them from there.
 RUN printf 'Include /app/var/ssh/hosts/*.conf\n' > /etc/ssh/ssh_config.d/lenny.conf
 
-RUN install-php-extensions intl opcache apcu
+# pcntl: the worker stops cleanly on a stop signal, after the step it is doing.
+RUN install-php-extensions intl opcache apcu pcntl
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini

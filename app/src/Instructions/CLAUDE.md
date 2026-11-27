@@ -25,9 +25,10 @@ or for one (owner, 2026-11-27). They come on top of what each repository holds i
   the project.
 - **Console**: `lenny:instructions:write <scope> <kind> <name> [--description]` (text on standard
   input), `lenny:instructions:list <scope>`, `lenny:instructions:remove <scope> <kind> <name>`.
-  The Settings screen comes later.
 - Table `instructions_instruction`. SQLite treats two nulls as different in a unique index, so
   the one-name rule for globals is kept by looking the file up before adding it.
+- **Settings, Instructions** (`Presentation/Http/InstructionsController`): choose every project or
+  one, list its files, write, edit and remove them.
 
 ## Not here yet
 

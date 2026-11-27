@@ -5,6 +5,7 @@ app:
 nav:
     label: Sections
     inbox: Inbox
+    settings: Settings
 
 window:
     toggle:
@@ -140,3 +141,193 @@ access:
         lead: These are your recovery codes. Each one signs you in once, in place of the code from your phone.
         once: Keep them somewhere safe now. They are not shown again.
         action: Sign in
+
+settings:
+    title: Settings
+    help: How this works
+    facts: Facts
+    copy: Copy
+    save: Save
+    remove: Remove
+    show: Show
+    key_help: 'A short name used in commands and file names: lowercase letters, digits and dashes. It cannot change later.'
+    status:
+        ok: Ready
+        busy: Working
+        problem: Needs attention
+        waiting: Not finished
+    section:
+        projects: Projects
+        hosts: Hosts
+        providers: AI providers
+        instructions: Instructions
+        people: People
+    people:
+        name: Name
+        state: State
+        invited: Invited, setup not finished
+        can_sign_in: '{count, plural, one {Signs in; # recovery code left} other {Signs in; # recovery codes left}}'
+        link_once: 'Send this setup link to {email}. It works once, for one hour, and is not shown again.'
+        help: Nobody can sign up. Invite people here; they choose a password and add an authenticator app from the link. Inviting someone again is how a lost phone or password is handled; their old access stops at once.
+        invite:
+            title: Invite someone
+            name_help: Needed for someone new; leave it empty to invite someone again.
+            action: Make a setup link
+    instructions:
+        title: 'Instructions: {scope}'
+        global: Every project
+        scope: For
+        new: Write a new one
+        kind_label: Kind
+        kind:
+            guide: Guide
+            rule: Rule
+            skill: Skill
+        name: Name
+        name_help: Lowercase words joined by dashes (house-style). For a skill, it is also its folder's name.
+        description: Description
+        description_help: Needed for a skill, it is how the agent knows when to use it. Optional otherwise.
+        body: Text
+        body_help: Markdown, as you would write a CLAUDE.md or a SKILL.md.
+        help:
+            order: Every turn gets the guides and rules for every project, then its own project's, on top of what the repository itself holds (its CLAUDE.md and .claude folder). A project's skill replaces one for every project with the same name.
+            kinds: Guides and rules are read at the start of every turn; rules are always in force. A skill is loaded only when its description fits the task.
+    hosts:
+        its_key: Its own key
+        not_trusted: Not trusted yet
+        last_check: Last checked
+        help: A work host is a machine whose Docker runs your projects' environments. Lenny reaches it over SSH with a key that can only talk to Docker. Using its Docker equals being root on it, so it should hold nothing but projects.
+        done: This host can run environments.
+        done_link: Add a project.
+        new:
+            title: Add a host
+            lead: Describe the machine. Lenny then makes its own key for it and gives you one script to run there as root.
+            action: Add it
+        field:
+            name: Name
+            key: Short name
+            address: Address
+            address_help: The host name or IP address Lenny connects to, as seen from Lenny's own machine.
+            port: SSH port
+            user: Unix user
+        step:
+            describe: Describe
+            prepare: Prepare
+            trust: Trust
+            check: Check
+        prepare:
+            title: 1. Run this on the host, as root
+            lead: 'Once, on {address}. It creates the user, lets it use Docker, allows Lenny''s key to talk to Docker and nothing else, and ends by printing the machine''s own key fingerprint.'
+        trust:
+            title: 2. Compare the host's key
+            lead: The host answers with the key below. Trust it only if it is the fingerprint the script printed on the host.
+            action: It matches, trust it
+            unreachable: 'Lenny cannot reach the host yet ({why}). Check the address and that SSH answers, then reload this page.'
+        check:
+            action: Check it again
+    providers:
+        checksum: Release checksum
+        help: A provider is the AI program the agents run as, inside each project's environment. Lenny installs the pinned version in every project image and refuses any other binary. Its credential is stored encrypted and reaches only the program, for one turn at a time.
+        new:
+            title: Add a provider
+            lead: Claude Code is the provider Lenny drives today. Pin its version; the credential comes next.
+            action: Add it
+        field:
+            key: Short name
+            version: Version
+            version_help: 'Lenny was last tested with {version}.'
+            model: Model
+            model_help: Leave it empty for the program's own default, or name one (claude-opus-5-5).
+        step:
+            program: Program
+            credential: Credential
+        credential:
+            title: Credential
+            lead: 'For your Claude subscription, run this on any machine with a browser, sign in, paste the code it asks for, and paste the long token it prints here. An API key works too, billed per token.'
+            kind_label: Kind
+            kind:
+                subscription-token: Subscription token (claude setup-token)
+                api-key: API key
+            field: Token or key
+            action: Store it, encrypted
+            stored: '{kind} stored. Paste a new one to replace it.'
+        program:
+            title: Program
+            version_help: Environments get a new version when they are rebuilt.
+        limits:
+            title: Usage limits
+            weekly: This week
+            resets: 'Starts again {when} UTC.'
+            reported: 'As reported with the last turn, {when} ago.'
+            none: Reported with the first turn.
+    projects:
+        no_environment: No environment yet
+        needs_host: Add a work host first, in Hosts.
+        more: Packages and limits
+        ready: The environment is ready. Agents work in it, and you can start the project's services.
+        last_output: Output of the last step
+        help: A project's environment is one container on its host, with the repository cloned and the project's own Docker running its services, as on a developer's machine. Every step runs in the background; this page follows it.
+        new:
+            title: Add a project
+            lead: Lenny builds the project's environment on the host, then asks you to add its deploy key on GitHub.
+            action: Add it and build its environment
+        describe:
+            lead: Describe where this project's environment runs.
+            action: Build its environment
+        field:
+            name: Name
+            key: Short name
+            repository: Repository
+            repository_help: Its SSH address on GitHub.
+            host: Host
+            provider: AI provider
+            no_provider: None
+            packages: Extra packages
+            packages_help: Debian packages the project's own tooling needs, separated by spaces.
+            limits: Limits
+            limits_help: Limits its services need, separated by spaces (memlock=-1:-1 for Elasticsearch).
+            setup: Setup command
+            setup_help: Run once in the clone to bring the project's development stack up from nothing.
+            start: Start command
+            start_help: Brings its services up again later.
+        step:
+            build: Build
+            key: Deploy key
+            commands: Set up
+            ready: Ready
+        stage:
+            configured: Described
+            created: Waiting for its deploy key
+            cloned: Waiting for its setup
+            ready: Ready
+            busy:
+                create: Building...
+                clone: Cloning...
+                setup: Setting up...
+                start: Starting...
+        running:
+            create: Building the image and starting the container
+            clone: Cloning the repository
+            setup: Running the setup command
+            start: Running the start command
+            since: 'started {when} ago'
+        build:
+            lead: 'Builds the project image and starts its container on {host}.'
+            action: Build it
+        key:
+            lead: Add this read-only deploy key to the repository on GitHub, so the environment can clone it.
+            open: Open the repository's deploy keys
+            read_only: leave "Allow write access" unticked
+            action: I added it, clone the repository
+        commands:
+            lead: These commands were guessed from the repository. Check them; the setup runs now and may take a while.
+            action: Save and run the setup
+        actions:
+            start: Run the start command
+            fetch: Fetch the repository
+            setup: Run the setup again
+            rebuild: Rebuild the environment
+        container:
+            none: does not exist
+            running: running
+            stopped: stopped

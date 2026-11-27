@@ -1,0 +1,52 @@
+{#
+ # Settings, People (App\Access\Presentation\Http\PeopleController).
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.section.people'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body_class %}isWindow{% endblock %}
+
+{% block body %}
+	<twig:Settings:Frame section="people" title="{{ 'settings.section.people'|trans }}">
+		<twig:block name="list">
+			<div class="list-group list-group-flush">
+				{% for person in people %}
+					<twig:Settings:ListItem href="#person-{{ loop.index }}" title="{{ person.name }}" line="{{ person.email }}" status="{{ person.canSignIn ? 'ok' : 'waiting' }}" />
+				{% endfor %}
+			</div>
+		</twig:block>
+
+		{% if link %}
+			<twig:Notice tone="warning" text="{{ 'settings.people.link_once'|trans({email: invited}) }}" />
+			<twig:CopyBlock text="{{ link }}" label="{{ 'settings.copy'|trans }}" />
+		{% endif %}
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+
+		<table class="table table-vcenter mb-4">
+			<thead><tr><th>{{ 'settings.people.name'|trans }}</th><th>{{ 'access.field.email'|trans }}</th><th>{{ 'settings.people.state'|trans }}</th></tr></thead>
+			<tbody>
+				{% for person in people %}
+					<tr id="person-{{ loop.index }}">
+						<td>{{ person.name }}</td>
+						<td>{{ person.email }}</td>
+						<td>{{ person.canSignIn ? 'settings.people.can_sign_in'|trans({count: person.recoveryCodesLeft}) : 'settings.people.invited'|trans }}</td>
+					</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+
+		<h3>{{ 'settings.people.invite.title'|trans }}</h3>
+		<form method="post">
+			<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Access\\Presentation\\Http\\PeopleController::CSRF_ID')) }}">
+			<twig:Field label="{{ 'access.field.email'|trans }}" name="email" type="email" />
+			<twig:Field label="{{ 'settings.people.name'|trans }}" name="name" help="{{ 'settings.people.invite.name_help'|trans }}" :required="false" />
+			<twig:Button label="{{ 'settings.people.invite.action'|trans }}" />
+		</form>
+
+		<twig:block name="facts">
+			<h4>{{ 'settings.help'|trans }}</h4>
+			<p class="text-secondary">{{ 'settings.people.help'|trans }}</p>
+		</twig:block>
+	</twig:Settings:Frame>
+{% endblock %}

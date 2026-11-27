@@ -21,6 +21,13 @@ interface PersonRepository
 	public function findByEmail(EmailAddress $email): ?Person;
 
 	/**
+	 * Everyone, in the order they were first invited.
+	 *
+	 * @return list<Person>
+	 */
+	public function all(): array;
+
+	/**
 	 * The person holding the invitation with this fingerprint, expired or not.
 	 */
 	public function findByInvitation(string $invitationFingerprint): ?Person;

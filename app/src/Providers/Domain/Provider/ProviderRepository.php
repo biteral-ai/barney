@@ -14,4 +14,9 @@ interface ProviderRepository
 	public function save(Provider $provider): void;
 
 	public function findByKey(string $key): ?Provider;
+
+	/**
+	 * @return list<Provider>
+	 */
+	public function all(): array;
 }

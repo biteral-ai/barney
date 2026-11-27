@@ -1,0 +1,9 @@
+{#
+ # CopyBlock: text to copy as it is (a command, a key), in a fixed-width face, with a button that
+ # copies it (copy_controller.js). Without JavaScript the text is still there to select.
+ #}
+{% props text, label %}
+<div {{ attributes.defaults({class: 'position-relative mb-3', 'data-controller': 'copy'}) }}>
+	<pre class="mb-0 pe-5 text-wrap" data-copy-target="source">{{ text }}</pre>
+	<button type="button" class="btn btn-sm btn-icon position-absolute top-0 end-0 m-2" data-action="copy#copy" title="{{ label }}" aria-label="{{ label }}">{{ ux_icon('tabler:copy', {class: 'icon'}) }}</button>
+</div>

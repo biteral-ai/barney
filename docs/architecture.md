@@ -61,7 +61,7 @@ loaded. An item of another project answers 404, like one that does not exist. Pi
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (console) |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each item | Planned |
-| Settings | The screen that configures the above | Planned |
+| Settings | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people (`docs/decisions/2026-11-27-setup-wizards.md`) |
 
 Each context has a `CLAUDE.md` (index: `docs/context-map.md`).
 
@@ -85,14 +85,19 @@ Enforced by `app/deptrac.yaml` (layers) and `app/deptrac.contexts.yaml` (context
 ## Buses (CQRS)
 
 `config/packages/messenger.yaml`: `command.bus` (validation, one Doctrine transaction per command),
-`query.bus` (validation), `event.bus` (an event may have no subscriber). Synchronous for now; a
-message gets an asynchronous transport when a feature needs one. Callers use the shared kernel's
+`query.bus` (validation), `event.bus` (an event may have no subscriber), all synchronous; and
+`work.bus` for long work on a host (`Work` messages, queued with the `WorkQueue` port), routed to
+the `work` transport in the database and done by the worker (`messenger:consume work`, the
+`worker` service). The work bus has no transaction middleware: its handlers run for minutes and
+save their progress as they go. Callers use the shared kernel's
 `CommandBus`, `QueryBus` and `EventBus` ports, which unwrap Messenger's failure wrapper so a broken
 rule arrives as the domain exception itself.
 
 ## Persistence
 
-SQLite, one file per environment (`app/var/data/lenny_<env>.db`). Tables are prefixed with their
+SQLite, one file per environment (`app/var/data/lenny_<env>.db`), in write-ahead-log mode with a
+ten-second busy timeout (`Shared\Infrastructure\Doctrine\SqliteConcurrency`), so the app and the
+worker read and write it at the same time. Tables are prefixed with their
 context (`projects_project`, `items_item`). Ids are UUID v7 stored as 36-character text through a
 column type per id (`project_id`, `item_id`). Times are `datetime_immutable` in UTC. Migrations in
 `app/migrations/`, generated with `doctrine:migrations:diff` and tidied by hand.

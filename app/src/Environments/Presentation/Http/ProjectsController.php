@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Environments\Presentation\Http;
+
+use App\Environments\Application\Command\ConfigureEnvironmentCommand;
+use App\Environments\Application\Command\EnvironmentNotConfigured;
+use App\Environments\Application\Command\EnvironmentSteps;
+use App\Environments\Application\Command\StartEnvironmentStepCommand;
+use App\Environments\Application\Query\EnvironmentSummaries;
+use App\Environments\Application\Query\EnvironmentView;
+use App\Environments\Application\Query\ListEnvironmentsQuery;
+use App\Environments\Application\Query\ShowEnvironmentQuery;
+use App\Hosts\Application\Query\HostsView;
+use App\Hosts\Application\Query\ListHostsQuery;
+use App\Projects\Application\Command\AddProjectCommand;
+use App\Projects\Application\Query\FindProjectByKeyQuery;
+use App\Projects\Application\Query\ListProjectsQuery;
+use App\Projects\Application\Query\ProjectsView;
+use App\Projects\Application\Query\ProjectView;
+use App\Providers\Application\Query\ListProvidersQuery;
+use App\Providers\Application\Query\ProvidersView;
+use App\Shared\Application\Bus\CommandBus;
+use App\Shared\Application\Bus\QueryBus;
+use App\Shared\Domain\Exception\DomainException;
+use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Presentation\Http\FormGuard;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Twig\Environment;
+
+/**
+ * Environments, Presentation: Settings, Projects, and the wizard that brings a project to life:
+ * describe it (repository, host, provider), build its environment, add its deploy key, clone,
+ * confirm its setup and start commands (guessed from the repository), set it up. Every step on
+ * the host runs in the worker; the page follows it live and shows whichever step it has reached.
+ */
+final readonly class ProjectsController
+{
+	public const string CSRF_ID = 'settings.projects';
+
+	public function __construct(
+		private QueryBus $queries,
+		private CommandBus $commands,
+		private FormGuard $guard,
+		private UrlGeneratorInterface $urls,
+		private Environment $twig,
+	) {
+	}
+
+	#[Route('/settings/projects', name: 'settings_projects', methods: ['GET', 'POST'])]
+	public function list(Request $request): Response
+	{
+		$problem = null;
+		if ($request->isMethod('POST')) {
+			$this->guard->check($request, self::CSRF_ID);
+			$key = $request->request->getString('key');
+			try {
+				$this->commands->dispatch(new AddProjectCommand($key, $request->request->getString('name')));
+
+				return $this->describeAndBuild($request, $key);
+			} catch (DomainException|\InvalidArgumentException $refused) {
+				$problem = $refused->getMessage();
+			}
+		}
+
+		return $this->page(null, null, $problem, $request->request->all());
+	}
+
+	#[Route('/settings/projects/{key}', name: 'settings_project', methods: ['GET', 'POST'])]
+	public function project(Request $request, string $key): Response
+	{
+		try {
+			$project = $this->queries->ask(new FindProjectByKeyQuery($key), ProjectView::class);
+		} catch (NotFound) {
+			throw new NotFoundHttpException('No such project.');
+		}
+		$problem = null;
+		if ($request->isMethod('POST')) {
+			$this->guard->check($request, self::CSRF_ID);
+			try {
+				$action = $request->request->getString('action');
+				if ('describe' === $action) {
+					return $this->describeAndBuild($request, $key);
+				}
+				if ('commands' === $action) {
+					$current = $this->queries->ask(new ShowEnvironmentQuery($key), EnvironmentView::class);
+					$this->commands->dispatch(new ConfigureEnvironmentCommand($key, $current->host, $current->repository, $current->packages, $current->limits, $this->text($request, 'setup'), $this->text($request, 'start'), $current->provider));
+					$action = EnvironmentSteps::SETUP;
+				}
+				$this->commands->dispatch(new StartEnvironmentStepCommand($key, $action));
+
+				return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+			} catch (DomainException|\InvalidArgumentException $refused) {
+				$problem = $refused->getMessage();
+			}
+		}
+		try {
+			$environment = $this->queries->ask(new ShowEnvironmentQuery($key), EnvironmentView::class);
+		} catch (EnvironmentNotConfigured) {
+			$environment = null;
+		}
+
+		return $this->page($project, $environment, $problem, $request->request->all());
+	}
+
+	/**
+	 * Describes (or describes again) the project's environment and starts building it.
+	 */
+	private function describeAndBuild(Request $request, string $key): Response
+	{
+		$provider = $this->text($request, 'provider');
+		$this->commands->dispatch(new ConfigureEnvironmentCommand(
+			$key,
+			$request->request->getString('host'),
+			$request->request->getString('repository'),
+			$this->words($request, 'packages'),
+			$this->words($request, 'limits'),
+			$this->text($request, 'setup'),
+			$this->text($request, 'start'),
+			$provider,
+		));
+		$this->commands->dispatch(new StartEnvironmentStepCommand($key, EnvironmentSteps::CREATE));
+
+		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+	}
+
+	/**
+	 * @param array<string, mixed> $form
+	 */
+	private function page(?ProjectView $project, ?EnvironmentView $environment, ?string $problem, array $form): Response
+	{
+		$hosts = [];
+		foreach ($this->queries->ask(new ListHostsQuery(), HostsView::class)->hosts as $host) {
+			$hosts[$host->key] = $host->name;
+		}
+		$providers = ['' => null];
+		foreach ($this->queries->ask(new ListProvidersQuery(), ProvidersView::class)->providers as $provider) {
+			$providers[$provider->key] = $provider->key.' ('.$provider->kind.' '.$provider->version.')';
+		}
+
+		return new Response($this->twig->render('settings/projects.html.twig', [
+			'projects' => $this->queries->ask(new ListProjectsQuery(), ProjectsView::class)->projects,
+			'summaries' => $this->queries->ask(new ListEnvironmentsQuery(), EnvironmentSummaries::class)->byProject,
+			'project' => $project,
+			'environment' => $environment,
+			'hosts' => $hosts,
+			'providers' => $providers,
+			'problem' => $problem,
+			'form' => $form,
+		]));
+	}
+
+	private function text(Request $request, string $field): ?string
+	{
+		$value = trim($request->request->getString($field));
+
+		return '' === $value ? null : $value;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function words(Request $request, string $field): array
+	{
+		$words = preg_split('/[\s,]+/', $request->request->getString($field));
+
+		return array_values(array_filter(false === $words ? [] : $words, static fn (string $word): bool => '' !== $word));
+	}
+}

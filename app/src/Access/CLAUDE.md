@@ -35,7 +35,10 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   `/sign-in/code` (the bundle's controller, template `access/second-step.html.twig`),
   `/setup/{token}` (`SetupController`: the secret proposed is kept in the session between showing
   and posting; pages are not cached and send no referrer), `/sign-out` (POST-free link with a CSRF
-  token, handled by the firewall), `lenny:access:invite <email> [name]`.
+  token, handled by the firewall), `lenny:access:invite <email> [name]`, `lenny:install <email>
+  <name>` (a new installation: keys in `.env.local` when missing, database, first setup link), and
+  Settings, People (`PeopleController`: who may sign in, invite or invite again; the link is shown
+  once).
 - **Configuration**: `config/packages/security.yaml` (firewall, access rules, sign-in throttling:
   five tries per email and address per 15 minutes), `scheb_2fa.yaml` (the second step, code reuse
   refused for 90 s), `rate_limiter.yaml` (second step, setup links), `config/routes/scheb_2fa.yaml`.

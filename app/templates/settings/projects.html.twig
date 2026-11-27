@@ -1,0 +1,124 @@
+{#
+ # Settings, Projects, and the wizard of one project's environment
+ # (App\Environments\Presentation\Http\ProjectsController). While a step runs on the host, the
+ # part showing it refreshes itself (refresh_controller.js) until the step ends.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project ? project.name ~ ' · ' }}{{ 'settings.section.projects'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body_class %}isWindow{% endblock %}
+
+{% block body %}
+	{% set token = csrf_token(constant('App\\Environments\\Presentation\\Http\\ProjectsController::CSRF_ID')) %}
+	<twig:Settings:Frame section="projects" title="{{ project ? project.name : 'settings.projects.new.title'|trans }}">
+		<twig:block name="list">
+			<div class="list-group list-group-flush">
+				<twig:Settings:ListItem href="{{ path('settings_projects') }}" title="{{ 'settings.projects.new.title'|trans }}" :active="project is null" />
+				{% for each in projects %}
+					{% set summary = summaries[each.key] ?? null %}
+					<twig:Settings:ListItem href="{{ path('settings_project', {key: each.key}) }}" title="{{ each.name }}"
+						line="{{ summary ? ('settings.projects.stage.' ~ (summary.activity ? 'busy.' ~ summary.activity : summary.stage))|trans : 'settings.projects.no_environment'|trans }}"
+						status="{{ summary is null ? 'waiting' : (summary.activity ? 'busy' : (summary.failed ? 'problem' : (summary.stage == 'ready' ? 'ok' : 'waiting'))) }}"
+						:active="project and project.key == each.key" />
+				{% endfor %}
+			</div>
+		</twig:block>
+
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+
+		{% if hosts is empty %}
+			<twig:Notice tone="warning" text="{{ 'settings.projects.needs_host'|trans }}" />
+		{% endif %}
+
+		{% if project is null or environment is null %}
+			{% if project is null %}<p class="text-secondary">{{ 'settings.projects.new.lead'|trans }}</p>{% else %}<p class="text-secondary">{{ 'settings.projects.describe.lead'|trans }}</p>{% endif %}
+			<form method="post">
+				<input type="hidden" name="_token" value="{{ token }}">
+				{% if project %}
+					<input type="hidden" name="action" value="describe">
+				{% else %}
+					<twig:Field label="{{ 'settings.projects.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
+					<twig:Field label="{{ 'settings.projects.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
+				{% endif %}
+				<twig:Field label="{{ 'settings.projects.field.repository'|trans }}" name="repository" value="{{ form.repository ?? '' }}" help="{{ 'settings.projects.field.repository_help'|trans }}" placeholder="git@github.com:owner/name.git" />
+				<twig:Field:Choice label="{{ 'settings.projects.field.host'|trans }}" name="host" :choices="hosts" value="{{ form.host ?? '' }}" />
+				<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers|map((label, key) => key == '' ? 'settings.projects.field.no_provider'|trans : label)" value="{{ form.provider ?? (providers|keys|last) }}" />
+				<details class="mb-3">
+					<summary class="text-secondary mb-2">{{ 'settings.projects.more'|trans }}</summary>
+					<twig:Field label="{{ 'settings.projects.field.packages'|trans }}" name="packages" value="{{ form.packages ?? '' }}" help="{{ 'settings.projects.field.packages_help'|trans }}" :required="false" />
+					<twig:Field label="{{ 'settings.projects.field.limits'|trans }}" name="limits" value="{{ form.limits ?? '' }}" help="{{ 'settings.projects.field.limits_help'|trans }}" :required="false" />
+				</details>
+				<twig:Button label="{{ (project ? 'settings.projects.describe.action' : 'settings.projects.new.action')|trans }}" />
+			</form>
+		{% else %}
+			{% set stage = environment.stage %}
+			{% set order = {configured: 1, created: 2, cloned: 3, ready: 4} %}
+			{% set at = order[stage] %}
+			<div id="environment-{{ project.key }}" {% if environment.activity %}data-controller="refresh"{% endif %}>
+				<twig:Steps :steps="[
+					{label: 'settings.projects.step.build'|trans, state: at > 1 ? 'done' : 'current'},
+					{label: 'settings.projects.step.key'|trans, state: at > 2 ? 'done' : (at == 2 ? 'current' : 'todo')},
+					{label: 'settings.projects.step.commands'|trans, state: at > 3 ? 'done' : (at == 3 ? 'current' : 'todo')},
+					{label: 'settings.projects.step.ready'|trans, state: at == 4 ? 'done' : 'todo'},
+				]" />
+
+				{% if environment.activity %}
+					<div class="d-flex align-items-center gap-2 mb-3">
+						<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+						<strong>{{ ('settings.projects.running.' ~ environment.activity)|trans }}</strong>
+						<span class="text-secondary">{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|waited}) }}</span>
+					</div>
+					{% if environment.activityLog %}<twig:Log text="{{ environment.activityLog }}" />{% endif %}
+				{% else %}
+					{% if environment.lastFailure %}<twig:Notice tone="danger" text="{{ environment.lastFailure }}" />{% endif %}
+
+					{% if stage == 'configured' %}
+						<p>{{ 'settings.projects.build.lead'|trans({host: environment.host}) }}</p>
+						<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="create"><twig:Button label="{{ 'settings.projects.build.action'|trans }}" /></form>
+					{% elseif stage == 'created' %}
+						<p>{{ 'settings.projects.key.lead'|trans }}</p>
+						<twig:CopyBlock text="{{ environment.deployKey }}" label="{{ 'settings.copy'|trans }}" />
+						<p><a href="{{ environment.deployKeyPage }}" target="_blank" rel="noopener noreferrer">{{ 'settings.projects.key.open'|trans }}</a> · {{ 'settings.projects.key.read_only'|trans }}</p>
+						<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="clone"><twig:Button label="{{ 'settings.projects.key.action'|trans }}" /></form>
+					{% elseif stage == 'cloned' %}
+						<p>{{ 'settings.projects.commands.lead'|trans }}</p>
+						<form method="post">
+							<input type="hidden" name="_token" value="{{ token }}">
+							<input type="hidden" name="action" value="commands">
+							<twig:Field:Area label="{{ 'settings.projects.field.setup'|trans }}" name="setup" value="{{ environment.setupCommand }}" rows="3" help="{{ 'settings.projects.field.setup_help'|trans }}" class="form-control font-monospace" />
+							<twig:Field:Area label="{{ 'settings.projects.field.start'|trans }}" name="start" value="{{ environment.startCommand }}" rows="2" help="{{ 'settings.projects.field.start_help'|trans }}" :required="false" class="form-control font-monospace" />
+							<twig:Button label="{{ 'settings.projects.commands.action'|trans }}" />
+						</form>
+					{% else %}
+						<twig:Notice tone="success" text="{{ 'settings.projects.ready'|trans }}" />
+						<div class="d-flex flex-wrap gap-2 mb-4">
+							{% if environment.startCommand %}<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="start"><button class="btn" type="submit">{{ 'settings.projects.actions.start'|trans }}</button></form>{% endif %}
+							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="clone"><button class="btn" type="submit">{{ 'settings.projects.actions.fetch'|trans }}</button></form>
+							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="setup"><button class="btn" type="submit">{{ 'settings.projects.actions.setup'|trans }}</button></form>
+							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="create"><button class="btn" type="submit">{{ 'settings.projects.actions.rebuild'|trans }}</button></form>
+						</div>
+					{% endif %}
+					{% if environment.activityLog and stage != 'created' %}
+						<details class="mt-4"><summary class="text-secondary">{{ 'settings.projects.last_output'|trans }}</summary><twig:Log text="{{ environment.activityLog }}" /></details>
+					{% endif %}
+				{% endif %}
+			</div>
+		{% endif %}
+
+		<twig:block name="facts">
+			{% if environment %}
+				<h4>{{ 'settings.facts'|trans }}</h4>
+				<dl>
+					<dt class="text-secondary fw-normal">{{ 'settings.projects.field.repository'|trans }}</dt><dd class="text-break">{{ environment.repository }}</dd>
+					<dt class="text-secondary fw-normal">{{ 'settings.projects.field.host'|trans }}</dt><dd>{{ environment.host }} · <code>{{ environment.container }}</code> ({{ ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans }})</dd>
+					<dt class="text-secondary fw-normal">{{ 'settings.projects.field.provider'|trans }}</dt><dd>{{ environment.provider ?? 'settings.projects.field.no_provider'|trans }}</dd>
+					{% if environment.packages %}<dt class="text-secondary fw-normal">{{ 'settings.projects.field.packages'|trans }}</dt><dd>{{ environment.packages|join(', ') }}</dd>{% endif %}
+					{% if environment.limits %}<dt class="text-secondary fw-normal">{{ 'settings.projects.field.limits'|trans }}</dt><dd>{{ environment.limits|join(', ') }}</dd>{% endif %}
+				</dl>
+			{% endif %}
+			<h4>{{ 'settings.help'|trans }}</h4>
+			<p class="text-secondary">{{ 'settings.projects.help'|trans }}</p>
+		</twig:block>
+	</twig:Settings:Frame>
+{% endblock %}

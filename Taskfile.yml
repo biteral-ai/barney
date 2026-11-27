@@ -29,15 +29,21 @@ tasks:
       - '{{.EXEC}} composer install --no-interaction'
       - '{{.EXEC}} php bin/console importmap:install'
       - task: db:migrate
+      - '{{.COMPOSE}} restart worker'
       - echo "  Lenny  http://127.0.0.1:{{.PORT_WEB}}"
+  install:
+    desc: First run on a new machine (`task install -- you@example.com "Your Name"`): keys, database, your setup link
+    cmds:
+      - task: up
+      - '{{.EXEC}} php bin/console lenny:install {{.CLI_ARGS}}'
   down:
     desc: Stop the app (keeps the database)
     cmds:
       - '{{.COMPOSE}} down --remove-orphans'
   logs:
-    desc: Follow the app's logs
+    desc: Follow the app's and the worker's logs
     cmds:
-      - '{{.COMPOSE}} logs -f --tail=100 app'
+      - '{{.COMPOSE}} logs -f --tail=100 app worker'
   sh:
     desc: Shell into the app container
     cmds:
