@@ -32,7 +32,9 @@ same change.
 - **Providers** (not built yet) sit behind one contract in the runner: start a conversation,
   continue it, stop it, report what it did and the tokens used, report its limits if it has any.
   Claude is the first; another provider is one more adapter, with no change to the app's screens
-  or database (`docs/decisions/2026-11-27-providers.md`).
+  or database (`docs/decisions/2026-11-27-providers.md`). How the runner drives Claude (one process
+  per turn, resumed by session id; tokens, the weekly limit and tool approvals over stream-json) was
+  tried on 2026-11-27: `docs/decisions/2026-11-27-claude-conversations.md`.
 
 ## One project at a time
 
