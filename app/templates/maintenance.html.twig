@@ -1,0 +1,11 @@
+{#
+ # What every page answers while Barney is under maintenance (a backup being restored): 503, from
+ # Shared\Presentation\Http\MaintenanceListener. It reads nothing from the database.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'maintenance.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Door title="{{ 'maintenance.title'|trans }}" lead="{{ 'maintenance.lead'|trans }}" />
+{% endblock %}

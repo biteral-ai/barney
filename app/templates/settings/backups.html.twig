@@ -1,0 +1,85 @@
+{#
+ # Settings, Backups (App\Backups\Presentation\Http\BackupsController): the passphrase that
+ # protects backups, how often they run and how many are kept, a backup now, and the backups in the
+ # bucket, each with its way to be restored.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.section.backups'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body %}
+	{% set token = csrf_token(constant('App\\Backups\\Presentation\\Http\\BackupsController::CSRF_ID')) %}
+	<twig:Page active="settings.backups" title="{{ 'settings.section.backups'|trans }}">
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+			{% for message in app.flashes('backup_done') %}<twig:Notice tone="success" text="{{ message }}" />{% endfor %}
+			{% for message in app.flashes('backup_failed') %}<twig:Notice tone="danger" text="{{ 'settings.backups.failed'|trans({why: message}) }}" />{% endfor %}
+			{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+			{% if not backups.storageConnected %}
+				<twig:Notice tone="warning" text="{{ 'settings.backups.needs_storage'|trans }}" />
+				<p><a href="{{ path('settings_storage') }}">{{ 'picture.connect_storage'|trans }}</a></p>
+			{% endif %}
+			<twig:Form:Section title="{{ 'settings.backups.passphrase.title'|trans }}" lead="{{ (backups.hasPassphrase ? 'settings.backups.passphrase.set' : 'settings.backups.passphrase.lead')|trans }}">
+				<form method="post" autocomplete="off">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<input type="hidden" name="action" value="passphrase">
+					<twig:Form:Row>
+						<twig:Field label="{{ 'settings.backups.passphrase.field'|trans }}" name="passphrase" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" help="{{ 'settings.backups.passphrase.help'|trans({minimum: minimumPassphrase}) }}" />
+						<twig:Field label="{{ 'settings.backups.passphrase.again'|trans }}" name="again" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" />
+					</twig:Form:Row>
+					<twig:Form:Actions><twig:Button label="{{ (backups.hasPassphrase ? 'settings.backups.passphrase.change' : 'settings.backups.passphrase.save')|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
+
+			<twig:Form:Section title="{{ 'settings.backups.plan.title'|trans }}" lead="{{ 'settings.backups.plan.keep_help'|trans }}">
+				<form method="post">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<input type="hidden" name="action" value="plan">
+					<twig:Field:Check label="{{ 'settings.backups.plan.enabled'|trans }}" name="enabled" :checked="backups.enabled" help="{{ 'settings.backups.plan.enabled_help'|trans }}" />
+					<twig:Form:Row>
+						<twig:Field:Choice label="{{ 'settings.backups.plan.frequency'|trans }}" name="frequency" value="{{ backups.frequency }}" :choices="{hourly: 'settings.backups.frequency.hourly'|trans, daily: 'settings.backups.frequency.daily'|trans, weekly: 'settings.backups.frequency.weekly'|trans}" />
+						<twig:Field:Choice label="{{ 'settings.backups.plan.retention'|trans }}" name="retention" value="{{ backups.keep is null ? 'all' : 'last' }}" :choices="{last: 'settings.backups.retention.last'|trans, all: 'settings.backups.retention.all'|trans}" />
+						<twig:Field label="{{ 'settings.backups.plan.keep'|trans }}" name="keep" width="short" type="number" value="{{ backups.keep ?? 7 }}" min="1" max="365" :required="false" />
+					</twig:Form:Row>
+					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
+
+			<twig:Form:Section title="{{ 'settings.backups.list.title'|trans }}" lead="{{ 'settings.backups.lead'|trans }}">
+				<form method="post" class="mb-3">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<input type="hidden" name="action" value="now">
+					<button class="btn" type="submit"{{ backups.storageConnected and backups.hasPassphrase ? '' : ' disabled' }}>{{ ux_icon('tabler:cloud-upload', {class: 'icon'}) }}{{ 'settings.backups.now'|trans }}</button>
+				</form>
+				{% if backups.listProblem %}<twig:Notice tone="danger" text="{{ backups.listProblem }}" />{% endif %}
+				{% if backups.backups is empty %}
+					<p class="text-secondary">{{ 'settings.backups.list.empty'|trans }}</p>
+				{% else %}
+					<table class="table table-vcenter">
+						<thead><tr><th>{{ 'settings.backups.list.made'|trans }}</th><th>{{ 'settings.backups.list.size'|trans }}</th><th></th></tr></thead>
+						<tbody>
+							{% for backup in backups.backups %}
+								<tr>
+									<td>{{ backup.moment|date('Y-m-d H:i', 'UTC') }} UTC <span class="text-secondary small">({{ 'settings.backups.list.ago'|trans({when: backup.moment|waited}) }})</span></td>
+									<td>{{ backup.size < 1048576 ? (backup.size / 1024)|round(0, 'ceil') ~ ' KB' : (backup.size / 1048576)|number_format(1) ~ ' MB' }}</td>
+									<td class="text-end"><a class="btn btn-sm btn-ghost-danger" href="{{ path('settings_backup_restore', {name: backup.name}) }}">{{ 'settings.backups.restore.action'|trans }}</a></td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				{% endif %}
+			</twig:Form:Section>
+		</div></div>
+
+		<twig:block name="details">
+			<twig:Facts :facts="{
+				('settings.backups.facts.state'|trans): {badge: (backups.enabled ? 'settings.backups.facts.on' : 'settings.backups.facts.off')|trans, state: backups.enabled ? 'ok' : null},
+				('settings.backups.plan.frequency'|trans): ('settings.backups.frequency.' ~ backups.frequency)|trans,
+				('settings.backups.plan.retention'|trans): backups.keep is null ? 'settings.backups.retention.all'|trans : 'settings.backups.facts.keep'|trans({count: backups.keep}),
+				('settings.backups.facts.last'|trans): backups.lastStartedAt ? 'settings.backups.list.ago'|trans({when: backups.lastStartedAt|waited}) : 'settings.backups.facts.never'|trans,
+			}" />
+			{% if backups.lastReport %}
+				<twig:Status class="small mt-3" state="{{ backups.lastSucceeded ? 'ok' : 'problem' }}" text="{{ backups.lastReport }}" />
+			{% endif %}
+		</twig:block>
+	</twig:Page>
+{% endblock %}

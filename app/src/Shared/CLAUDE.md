@@ -20,3 +20,8 @@ contexts need the very same concept.
   dark. It stores nothing: the choice lives in the browser for now. Its `THEMES` list, the inline
   script of `base.html.twig` and `assets/styles/themes.css` must name the same themes.
 - **`Presentation/Twig/WaitedExtension`**: the `waited` filter ("38 min", "2 h", "3 d").
+- **`Application/Port/Images`** (`Infrastructure/Images/GdImages`): takes PNG, JPEG or WebP (5 MB,
+  8000 pixels at most) and draws it again as a centred square WebP; anything else is refused.
+- **`Application/Port/MaintenanceMode`** (`Infrastructure/Maintenance/MaintenanceFlag`, the
+  `var/maintenance` file) and **`Presentation/Http/MaintenanceListener`**: while it is on, every
+  request answers 503 with `maintenance.html.twig` (a restore in progress).

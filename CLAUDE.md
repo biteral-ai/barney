@@ -47,6 +47,10 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 17. **Every string is translatable** (`app/translations/`); nothing specific to one project or one
     customer is hard-coded.
 18. **When in doubt, stop and ask the owner.** Never assume.
+19. **Screens say little** (owner, 2026-11-28). A help text is one short clause holding only what
+    the person cannot tell from the label and needs to fill the field or to avoid a loss (a
+    format, a limit, "it cannot change later"). No advice, no explaining how Barney works inside,
+    nothing the label, the placeholder or the page's title already says. When unsure, leave it out.
 
 ## House style
 

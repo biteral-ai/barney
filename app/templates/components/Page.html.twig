@@ -12,7 +12,7 @@
  # - The details pane, only when the page's block `details` renders something: facts about what
  #   the main pane shows. Never help text: what needs explaining is said where it is needed.
  #
- # It also holds what every screen shares: the projects manager (Projects:Manager) and the
+ # It also holds what every screen shares: the
  # dialogs that ask for a name or a confirmation (Dialogs, dialog_controller.js). The Sidebar is
  # given `openJob`, the open job's id, to mark it in the list.
  #}
@@ -53,6 +53,5 @@
 			</div>
 		</div>
 	</div>
-	<twig:Projects:Manager />
 	<twig:Dialogs token="{{ csrf_token(constant('App\\Jobs\\Presentation\\Http\\JobsController::CSRF_ID')) }}" />
 </div>

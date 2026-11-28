@@ -30,6 +30,16 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Projects/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Projects\Domain'
+            Storage:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Storage/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Storage\Domain'
+            Backups:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Backups/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Backups\Domain'
             Jobs:
                 type: xml
                 is_bundle: false

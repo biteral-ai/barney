@@ -24,40 +24,45 @@
 		{% set token = csrf_token(constant('App\\Providers\\Presentation\\Http\\ProvidersController::CSRF_ID')) %}
 
 		{% if provider is null %}
-			<p class="text-secondary">{{ 'settings.providers.help'|trans }}</p>
-			<p class="text-secondary">{{ 'settings.providers.new.lead'|trans }}</p>
-			<form method="post">
-				<input type="hidden" name="_token" value="{{ token }}">
-				<input type="hidden" name="kind" value="claude-code">
-				<twig:Field label="{{ 'settings.providers.field.key'|trans }}" name="key" value="{{ form.key ?? 'claude' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
-				<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" value="{{ form.version ?? testedVersion }}" help="{{ 'settings.providers.field.version_help'|trans({version: testedVersion}) }}" pattern="\d+\.\d+\.\d+" />
-				<twig:Field label="{{ 'settings.providers.field.model'|trans }}" name="model" value="{{ form.model ?? '' }}" help="{{ 'settings.providers.field.model_help'|trans }}" :required="false" />
-				<twig:Button label="{{ 'settings.providers.new.action'|trans }}" />
-			</form>
+			<twig:Form:Section lead="{{ 'settings.providers.help'|trans }} {{ 'settings.providers.new.lead'|trans }}">
+				<form method="post">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<input type="hidden" name="kind" value="claude-code">
+					<twig:Form:Row>
+						<twig:Field label="{{ 'settings.providers.field.key'|trans }}" name="key" value="{{ form.key ?? 'claude' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
+						<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" value="{{ form.version ?? testedVersion }}" help="{{ 'settings.providers.field.version_help'|trans({version: testedVersion}) }}" pattern="\d+\.\d+\.\d+" />
+					</twig:Form:Row>
+					<twig:Form:Row><twig:Field label="{{ 'settings.providers.field.model'|trans }}" name="model" value="{{ form.model ?? '' }}" help="{{ 'settings.providers.field.model_help'|trans }}" :required="false" /></twig:Form:Row>
+					<twig:Form:Actions><twig:Button label="{{ 'settings.providers.new.action'|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
 		{% else %}
 			<twig:Steps :steps="[
 				{label: 'settings.providers.step.program'|trans, state: 'done'},
 				{label: 'settings.providers.step.credential'|trans, state: provider.credentialKind ? 'done' : 'current'},
 			]" />
 
-			<h3>{{ 'settings.providers.credential.title'|trans }}</h3>
-			{% if provider.credentialKind %}<twig:Notice tone="success" text="{{ 'settings.providers.credential.stored'|trans({kind: ('settings.providers.credential.kind.' ~ provider.credentialKind)|trans}) }}" />{% endif %}
-			<p class="text-secondary">{{ 'settings.providers.credential.lead'|trans }}</p>
-			<twig:CopyBlock text="claude setup-token" label="{{ 'settings.copy'|trans }}" />
-			<form method="post" autocomplete="off">
-				<input type="hidden" name="_token" value="{{ token }}">
-				<twig:Field:Choice label="{{ 'settings.providers.credential.kind_label'|trans }}" name="credentialKind" :choices="{'subscription-token': 'settings.providers.credential.kind.subscription-token'|trans, 'api-key': 'settings.providers.credential.kind.api-key'|trans}" value="{{ provider.credentialKind ?? 'subscription-token' }}" />
-				<twig:Field label="{{ 'settings.providers.credential.field'|trans }}" name="credential" type="password" autocomplete="off" spellcheck="false" />
-				<twig:Button label="{{ 'settings.providers.credential.action'|trans }}" />
-			</form>
+			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ 'settings.providers.credential.lead'|trans }}">
+				{% if provider.credentialKind %}<twig:Status text="{{ 'settings.providers.credential.stored'|trans({kind: ('settings.providers.credential.kind.' ~ provider.credentialKind)|trans}) }}" />{% endif %}
+				<twig:CopyBlock text="claude setup-token" label="{{ 'settings.copy'|trans }}" />
+				<form method="post" autocomplete="off">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<twig:Field:Choice label="{{ 'settings.providers.credential.kind_label'|trans }}" name="credentialKind" :choices="{'subscription-token': 'settings.providers.credential.kind.subscription-token'|trans, 'api-key': 'settings.providers.credential.kind.api-key'|trans}" value="{{ provider.credentialKind ?? 'subscription-token' }}" />
+					<twig:Field label="{{ 'settings.providers.credential.field'|trans }}" name="credential" type="password" autocomplete="off" spellcheck="false" />
+					<twig:Form:Actions><twig:Button label="{{ 'settings.providers.credential.action'|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
 
-			<h3 class="mt-5">{{ 'settings.providers.program.title'|trans }}</h3>
-			<form method="post">
-				<input type="hidden" name="_token" value="{{ token }}">
-				<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" value="{{ provider.version }}" help="{{ 'settings.providers.program.version_help'|trans }}" pattern="\d+\.\d+\.\d+" />
-				<twig:Field label="{{ 'settings.providers.field.model'|trans }}" name="model" value="{{ provider.model ?? '' }}" help="{{ 'settings.providers.field.model_help'|trans }}" :required="false" />
-				<twig:Button label="{{ 'settings.save'|trans }}" />
-			</form>
+			<twig:Form:Section title="{{ 'settings.providers.program.title'|trans }}" lead="{{ 'settings.providers.program.version_help'|trans }}">
+				<form method="post">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<twig:Form:Row>
+						<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" width="short" value="{{ provider.version }}" pattern="\d+\.\d+\.\d+" />
+						<twig:Field label="{{ 'settings.providers.field.model'|trans }}" name="model" value="{{ provider.model ?? '' }}" help="{{ 'settings.providers.field.model_help'|trans }}" :required="false" />
+					</twig:Form:Row>
+					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
 		{% endif %}
 		</div></div>
 
@@ -73,7 +78,8 @@
 						<p class="text-secondary mb-4">{{ 'settings.providers.limits.none'|trans }}</p>
 					{% endif %}
 					<twig:Facts :facts="{
-						('settings.providers.field.version'|trans): provider.kind ~ ' ' ~ provider.version,
+						('settings.providers.field.program'|trans): provider.kind,
+						('settings.providers.field.version'|trans): {text: provider.version, code: true},
 						('settings.providers.checksum'|trans): provider.releaseChecksum,
 					}" />
 				{% endif %}

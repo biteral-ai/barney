@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Storage: the installation's bucket connection, one row at most. -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Storage\Domain\Connection\StorageConnection" table="storage_connection">
+        <id name="id" type="string" length="20"/>
+        <field name="service" type="string" length="20" enum-type="App\Storage\Domain\Connection\StorageService"/>
+        <field name="endpoint" type="string" length="300" nullable="true"/>
+        <field name="region" type="string" length="40"/>
+        <field name="bucket" type="string" length="63"/>
+        <field name="accessKeyId" type="string" length="200"/>
+        <field name="encryptedSecret" type="text"/>
+        <field name="pathStyle" type="boolean"/>
+        <field name="prefix" type="string" length="200"/>
+        <field name="checkedAt" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

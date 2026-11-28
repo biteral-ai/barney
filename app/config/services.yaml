@@ -31,6 +31,8 @@ services:
     App\Shared\Application\Bus\QueryBus: '@App\Shared\Infrastructure\Bus\MessengerQueryBus'
     App\Shared\Application\Bus\EventBus: '@App\Shared\Infrastructure\Bus\MessengerEventBus'
     App\Shared\Application\Port\Secrets: '@App\Shared\Infrastructure\Secrets\SodiumSecrets'
+    App\Shared\Application\Port\Images: '@App\Shared\Infrastructure\Images\GdImages'
+    App\Shared\Application\Port\MaintenanceMode: '@App\Shared\Infrastructure\Maintenance\MaintenanceFlag'
     Psr\Clock\ClockInterface: '@App\Shared\Infrastructure\Time\PsrClock'
 
     # ── Projects ──
@@ -66,6 +68,17 @@ services:
     # ── Runs ──
     App\Runs\Application\Port\TurnRunner: '@App\Runs\Infrastructure\Docker\DockerTurnRunner'
     App\Runs\Domain\Turn\TurnRepository: '@App\Runs\Infrastructure\Persistence\DoctrineTurnRepository'
+
+    # ── Storage ──
+    App\Storage\Domain\Connection\StorageConnectionRepository: '@App\Storage\Infrastructure\Persistence\DoctrineStorageConnectionRepository'
+    App\Storage\Application\Port\ObjectStore: '@App\Storage\Infrastructure\AsyncAws\AsyncAwsObjectStore'
+
+    # ── Backups ──
+    App\Backups\Domain\Plan\BackupPlanRepository: '@App\Backups\Infrastructure\Persistence\DoctrineBackupPlanRepository'
+    App\Backups\Application\Port\Database: '@App\Backups\Infrastructure\Sqlite\SqliteDatabase'
+    App\Backups\Application\Port\InstallationKey: '@App\Backups\Infrastructure\Installation\EnvFileInstallationKey'
+    App\Backups\Application\Port\KeyProtection: '@App\Backups\Infrastructure\Installation\SodiumKeyProtection'
+    App\Backups\Application\Port\Maintenance: '@App\Backups\Infrastructure\Installation\FileMaintenance'
 
     # ── Conversations ──
     App\Conversations\Domain\Message\MessageRepository: '@App\Conversations\Infrastructure\Persistence\DoctrineMessageRepository'

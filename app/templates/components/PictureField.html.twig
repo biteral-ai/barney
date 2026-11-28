@@ -1,0 +1,33 @@
+{#
+ # PictureField: a picture of something (a project's logo, a person's profile image) beside the
+ # form that changes it: one button choosing a file (PNG, JPEG or WebP, 5 MB at most), sent as soon
+ # as it is chosen (picture_controller.js; without JavaScript an "Upload" button shows), and, when
+ # there is a picture, removing it. The form posts to `action` with the CSRF token `token`;
+ # `problem` is said above it.
+ # Without a bucket (`connected` false) the controls are disabled and a line says a bucket is needed
+ # and where to connect it (picture-field.css).
+ #}
+{% props title, name, image = null, action, token, connected, letters = 1, tone = 'strong', problem = null %}
+<section {{ attributes.defaults({class: 'pictureField mb-4'}) }}>
+	<twig:Avatar name="{{ name }}" size="lg" tone="{{ tone }}" letters="{{ letters }}" image="{{ image }}" />
+	<div class="pictureFieldBody">
+		<div class="fw-medium">{{ title }}</div>
+		{% if connected %}
+			<div class="text-secondary small mb-2">{{ 'picture.help'|trans }}</div>
+		{% else %}
+			<div class="text-secondary small mb-2">{{ 'picture.needs_storage'|trans }} <a href="{{ path('settings_storage') }}">{{ 'picture.connect_storage'|trans }}</a></div>
+		{% endif %}
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+		<form method="post" action="{{ action }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2" data-controller="picture">
+			<input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+			<fieldset class="pictureFieldControls"{{ connected ? '' : ' disabled' }}>
+				<label class="btn{{ connected ? '' : ' disabled' }}">
+					{{ ux_icon('tabler:cloud-upload', {class: 'icon', 'aria-hidden': 'true'}) }}{{ (image ? 'picture.change' : 'picture.choose')|trans }}
+					<input class="visually-hidden" type="file" name="picture" accept="image/png,image/jpeg,image/webp" aria-label="{{ title }}" data-action="picture#send">
+				</label>
+				<noscript><button class="btn" type="submit">{{ 'picture.upload'|trans }}</button></noscript>
+				{% if image %}<button class="btn btn-ghost-danger" type="submit" name="action" value="remove" formnovalidate>{{ 'picture.remove'|trans }}</button>{% endif %}
+			</fieldset>
+		</form>
+	</div>
+</section>

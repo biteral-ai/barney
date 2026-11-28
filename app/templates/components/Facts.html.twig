@@ -1,15 +1,31 @@
 {#
- # Facts: a short set of facts, label on the left and value on the right. `facts` maps each label
- # to its value; empty values are left out.
+ # Facts: facts about what the main pane shows, as a small table in a rounded frame: one fact per
+ # row, the label on the left, the value on the right. `facts` maps each label to its value: text,
+ # or `{text, badge, state, code}` for a value that is, or carries, a state (`badge`, a word shown
+ # as a Badge in `state`'s colours) or that is code (`code: true`). A long value (an address, a
+ # fingerprint) goes under its label, in the code typeface when it is one unbroken string, with a
+ # button copying it (copy_controller.js). Empty values are left out. `title` heads the table
+ # (facts.css).
  #}
-{% props facts %}
-<div {{ attributes }}>
-	{% for label, value in facts %}
-		{% if value is not same as(null) and value is not same as('') %}
-			<div class="d-flex justify-content-between gap-3 py-1">
-				<span class="text-secondary text-nowrap">{{ label }}</span>
-				<span class="fw-medium text-end text-break">{{ value }}</span>
-			</div>
-		{% endif %}
-	{% endfor %}
+{% props facts, title = null %}
+<div {{ attributes.defaults({class: 'barneyFactsGroup'}) }}>
+	{% if title %}<div class="barneyFactsTitle">{{ title }}</div>{% endif %}
+	<dl class="barneyFacts">
+		{% for label, fact in facts %}
+			{% set fact = fact is iterable ? fact : {text: fact} %}
+			{% set text = fact.text ?? null %}
+			{% set has_text = text is not same as(null) and text is not same as('') %}
+			{% if has_text or fact.badge ?? false %}
+				{% set long = has_text and text|length > 24 %}
+				<div class="barneyFact{{ long ? ' isLong' }}"{% if long %} data-controller="copy"{% endif %}>
+					<dt class="barneyFactLabel">{{ label }}</dt>
+					{% if long %}<twig:IconButton icon="tabler:copy" label="{{ 'job.facts.copy'|trans }}" size="tiny" class="barneyFactCopy" data-action="copy#copy" />{% endif %}
+					<dd class="barneyFactValue{{ (fact.code ?? false) or (long and ' ' not in text) ? ' isCode' }}">
+						{%- if has_text %}<span{% if long %} data-copy-target="source"{% endif %}>{{ text }}</span>{% endif -%}
+						{%- if fact.badge ?? false %}<twig:Badge text="{{ fact.badge }}" state="{{ fact.state ?? null }}" />{% endif -%}
+					</dd>
+				</div>
+			{% endif %}
+		{% endfor %}
+	</dl>
 </div>

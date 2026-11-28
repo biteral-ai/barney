@@ -1,0 +1,7 @@
+{#
+ # Status: how something stands, on one quiet line: a dot in the state's colour and a sentence.
+ # `state` is ok, problem, waiting or busy. For a standing state (a host that works, an environment
+ # that is ready); what just happened is a Notice (status.css).
+ #}
+{% props text, state = 'ok' %}
+<p {{ attributes.defaults({class: 'barneyStatus'}) }}><span class="barneyDot {{ {ok: 'isOk', problem: 'isProblem', waiting: 'isNeeds', busy: 'isBarney'}[state] ?? '' }}" aria-hidden="true"></span><span>{{ text }}</span></p>

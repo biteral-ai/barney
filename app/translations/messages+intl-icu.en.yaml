@@ -28,19 +28,33 @@ time:
     days: '{count} d'
 
 projects:
+    logo:
+        title: Logo
     switch: Switch project
     menu: This project's settings
     settings:
         environment: Project settings
         instructions: Instructions for this project
-    manager:
+    switcher:
         title: Projects
-        current: Open now
         add: Add a project
     none:
         title: No project yet
         text: Add the first project from the command line. The Settings screen will do this later.
 
+
+picture:
+    help: PNG, JPEG or WebP, up to 5 MB.
+    needs_storage: Pictures are kept in a bucket, and none is connected yet.
+    connect_storage: Connect one in Settings, Storage.
+    choose: Choose a picture
+    change: Change
+    upload: Upload
+    remove: Remove
+
+maintenance:
+    title: Restoring a backup
+    lead: Barney is being put back as it was when the backup was made. This takes a minute; reload the page then.
 
 job:
     untitled: Untitled job
@@ -108,6 +122,7 @@ job:
             parked: Parked
     facts:
         title: Facts
+        copy: Copy
         where: Where it stands
         source: Came from
         phase: Phase
@@ -158,6 +173,9 @@ folder:
 
 access:
     sign_out: Sign out
+    profile:
+        title: Your profile
+        image: Profile image
     field:
         email: Email
         password: Password
@@ -166,6 +184,7 @@ access:
         code: Code
         authenticator_code: The code the app shows now
     sign_in:
+        restored: 'Barney was restored from the backup of {backup}. Sign in again.'
         title: Sign in
         action: Continue
         problem:
@@ -188,8 +207,8 @@ access:
             password: 1. Choose a password
             authenticator: 2. Add Barney to an authenticator app
             code: 3. Type the code the app shows
-        password_help: 'At least {minimum} characters. A few unrelated words are easy to remember and hard to guess.'
-        authenticator_help: Any authenticator app works (Google Authenticator, 1Password, Aegis and others). Scan this code with it.
+        password_help: 'At least {minimum} characters.'
+        authenticator_help: Scan this code with your authenticator app.
         qr_alt: QR code that adds Barney to an authenticator app
         secret_help: 'Cannot scan it? Type this key into the app:'
         problem:
@@ -203,12 +222,100 @@ access:
         action: Sign in
 
 settings:
+    storage:
+        section:
+            bucket: Bucket
+            keys: Access keys
+        service:
+            label: Service
+            amazon-s3: Amazon S3
+            cloudflare-r2: Cloudflare R2
+            backblaze-b2: Backblaze B2
+            other: Other S3-compatible
+            other_short: Other
+            other_text: 'Any S3-compatible service: MinIO, Wasabi, DigitalOcean Spaces...'
+            connected: Connected
+            replaces: 'Saving replaces the bucket in {current}.'
+        connected: The bucket works and is connected.
+        disconnected: The bucket is no longer connected. Its files stay in it.
+        save: Save and check
+        connect: Connect and check
+        disconnect: Disconnect
+        checked: Checked
+        folders: Folders in the bucket
+        field:
+            endpoint: Endpoint
+            region: Region
+            bucket: Bucket
+            prefix: Folder in the bucket
+            prefix_help: Optional. Barney's folders go inside it.
+            access_key: Access key ID
+            secret: Secret access key
+            account: Account ID
+            account_help: In the R2 page of the Cloudflare dashboard.
+            b2_region_help: The part after "s3." in the bucket's endpoint.
+            secret_help: Stored encrypted.
+            secret_keep: Empty keeps the stored one.
+            path_style: Path-style addresses
+            path_style_help: Needed by MinIO; not by Amazon S3 or Cloudflare R2.
+    backups:
+        lead: The database and this installation's key, sealed with the passphrase.
+        needs_storage: Backups go into the bucket, and none is connected yet.
+        failed: 'The backup failed: {why}'
+        now: Back up now
+        passphrase:
+            title: Passphrase
+            lead: 'Needed to restore. Barney does not keep it: lose it and its backups cannot be restored.'
+            set: Set. A new one applies only to backups made from now on.
+            field: Passphrase
+            again: The same passphrase again
+            help: 'At least {minimum} characters.'
+            save: Set the passphrase
+            change: Change the passphrase
+        plan:
+            title: When
+            enabled: Back up on its own
+            enabled_help: Needs the bucket and the passphrase.
+            frequency: Frequency
+            retention: Keep
+            keep: How many
+            keep_help: Older backups are removed after each backup.
+        frequency:
+            hourly: Every hour
+            daily: Every day
+            weekly: Every week
+        retention:
+            last: The last ones
+            all: All of them
+        list:
+            title: Backups in the bucket
+            empty: No backups yet.
+            made: Made
+            size: Size
+            ago: '{when} ago'
+        facts:
+            state: Backing up on its own
+            on: On
+            off: Off
+            keep: 'The last {count}'
+            last: Last backup
+            never: Never
+            last_ok: How it went
+            last_failed: Why it failed
+        restore:
+            action: Restore…
+            title: Restore a backup
+            warning_title: 'Everything since {when} will be lost'
+            warning: 'Restoring puts Barney back exactly as it was at {when}. Everything done since is lost for good: jobs, conversations, folders, settings, hosts, providers, instructions and people added or changed after it. There is no undo.'
+            warning_after: While it restores, Barney answers that it is being restored; afterwards everyone signs in again, and work that was running is stopped. To keep what you have now, back up before restoring.
+            passphrase: The backups passphrase
+            confirm: 'Type {word} to confirm'
+            go: Restore and lose everything since
     title: Settings
     appearance:
-        help: The theme is remembered by this browser. It moves to your account once accounts keep preferences.
+        help: Remembered by this browser.
         mode:
             title: Light or dark
-            lead: Follow your system, or keep one side all the time.
             system: Follow the system
             system_help: Light by day, dark by night
             light: Light
@@ -218,7 +325,6 @@ settings:
             dark_only: This theme only comes dark.
         theme:
             title: Theme
-            lead: Barney's own Iris, or a palette you know from your editor.
             iris: Iris
             iris_help: Barney's own, light and dark
             github: GitHub
@@ -233,7 +339,7 @@ settings:
     save: Save
     remove: Remove
     show: Show
-    key_help: 'A short name used in commands and file names: lowercase letters, digits and dashes. It cannot change later.'
+    key_help: Lowercase letters, digits and dashes. It cannot change later.
     status:
         ok: Ready
         busy: Working
@@ -245,6 +351,8 @@ settings:
         providers: AI providers
         instructions: Instructions
         people: People
+        storage: Storage
+        backups: Backups
         appearance: Appearance
     people:
         name: Name
@@ -252,10 +360,10 @@ settings:
         invited: Invited, setup not finished
         can_sign_in: '{count, plural, one {Signs in; # recovery code left} other {Signs in; # recovery codes left}}'
         link_once: 'Send this setup link to {email}. It works once, for one hour, and is not shown again.'
-        help: Nobody can sign up. Invite people here; they choose a password and add an authenticator app from the link. Inviting someone again is how a lost phone or password is handled; their old access stops at once.
+        help: Nobody can sign up. Inviting someone again replaces their access (a lost phone or password).
         invite:
             title: Invite someone
-            name_help: Needed for someone new; leave it empty to invite someone again.
+            name_help: Empty to invite someone again.
             action: Make a setup link
     instructions:
         title: 'Instructions: {scope}'
@@ -268,30 +376,30 @@ settings:
             rule: Rule
             skill: Skill
         name: Name
-        name_help: Lowercase words joined by dashes (house-style). For a skill, it is also its folder's name.
+        name_help: Lowercase words joined by dashes.
         description: Description
-        description_help: Needed for a skill, it is how the agent knows when to use it. Optional otherwise.
+        description_help: 'Needed for a skill: it tells the agent when to use it.'
         body: Text
-        body_help: Markdown, as you would write a CLAUDE.md or a SKILL.md.
+        body_help: Markdown.
         help:
-            order: Every turn gets the guides and rules for every project, then its own project's, on top of what the repository itself holds (its CLAUDE.md and .claude folder). A project's skill replaces one for every project with the same name.
-            kinds: Guides and rules are read at the start of every turn; rules are always in force. A skill is loaded only when its description fits the task.
+            order: A project's instructions come after those for every project; its skill replaces one of the same name.
+            kinds: Guides and rules are read every turn; a skill only when its description fits the task.
     hosts:
         its_key: Its own key
         not_trusted: Not trusted yet
         last_check: Last checked
-        help: A work host is a machine whose Docker runs your projects' environments. Barney reaches it over SSH with a key that can only talk to Docker. Using its Docker equals being root on it, so it should hold nothing but projects.
+        help: 'A machine whose Docker runs your projects'' environments. It should hold nothing else: using its Docker equals being root on it.'
         done: This host can run environments.
         done_link: Add a project.
         new:
             title: Add a host
-            lead: Describe the machine. Barney then makes its own key for it and gives you one script to run there as root.
+            lead: Barney then gives you one script to run there as root.
             action: Add it
         field:
             name: Name
             key: Short name
             address: Address
-            address_help: The host name or IP address Barney connects to, as seen from Barney's own machine.
+            address_help: Host name or IP address, as seen from Barney's machine.
             port: SSH port
             user: Unix user
         step:
@@ -301,7 +409,7 @@ settings:
             check: Check
         prepare:
             title: 1. Run this on the host, as root
-            lead: 'Once, on {address}. It creates the user, lets it use Docker, allows Barney''s key to talk to Docker and nothing else, and ends by printing the machine''s own key fingerprint.'
+            lead: 'Run it once on {address}, as root. It ends by printing the machine''s key fingerprint.'
         trust:
             title: 2. Compare the host's key
             lead: The host answers with the key below. Trust it only if it is the fingerprint the script printed on the host.
@@ -311,23 +419,24 @@ settings:
             action: Check it again
     providers:
         checksum: Release checksum
-        help: A provider is the AI program the agents run as, inside each project's environment. Barney installs the pinned version in every project image and refuses any other binary. Its credential is stored encrypted and reaches only the program, for one turn at a time.
+        help: The AI program the agents run as. Its credential is stored encrypted.
         new:
             title: Add a provider
-            lead: Claude Code is the provider Barney drives today. Pin its version; the credential comes next.
+            lead: Pin its version; the credential comes next.
             action: Add it
         field:
             key: Short name
+            program: Program
             version: Version
             version_help: 'Barney was last tested with {version}.'
             model: Model
-            model_help: Leave it empty for the program's own default, or name one (claude-opus-5-5).
+            model_help: Empty for the program's default.
         step:
             program: Program
             credential: Credential
         credential:
             title: Credential
-            lead: 'For your Claude subscription, run this on any machine with a browser, sign in, paste the code it asks for, and paste the long token it prints here. An API key works too, billed per token.'
+            lead: 'Run this where you have a browser and paste the token it prints. An API key works too, billed per token.'
             kind_label: Kind
             kind:
                 subscription-token: Subscription token (claude setup-token)
@@ -349,12 +458,13 @@ settings:
         no_environment: No environment yet
         needs_host: Add a work host first, in Hosts.
         more: Packages and limits
+        environment_title: Environment
         ready: The environment is ready. Agents work in it, and you can start the project's services.
         last_output: Output of the last step
-        help: A project's environment is one container on its host, with the repository cloned and the project's own Docker running its services, as on a developer's machine. Every step runs in the background; this page follows it.
+        help: One container on its host, with the repository cloned and the project's own Docker running its services.
         new:
             title: Add a project
-            lead: Barney builds the project's environment on the host, then asks you to add its deploy key on GitHub.
+            lead: After building it, Barney asks you to add its deploy key on GitHub.
             action: Add it and build its environment
         describe:
             lead: Describe where this project's environment runs.
@@ -363,16 +473,16 @@ settings:
             name: Name
             key: Short name
             repository: Repository
-            repository_help: Its SSH address on GitHub.
+            repository_help: Its SSH address.
             host: Host
             provider: AI provider
             no_provider: None
             packages: Extra packages
-            packages_help: Debian packages the project's own tooling needs, separated by spaces.
+            packages_help: Debian packages, separated by spaces.
             limits: Limits
-            limits_help: Limits its services need, separated by spaces (memlock=-1:-1 for Elasticsearch).
+            limits_help: Separated by spaces (memlock=-1:-1 for Elasticsearch).
             setup: Setup command
-            setup_help: Run once in the clone to bring the project's development stack up from nothing.
+            setup_help: Run once in the clone.
             start: Start command
             start_help: Brings its services up again later.
         step:
@@ -405,7 +515,7 @@ settings:
             read_only: leave "Allow write access" unticked
             action: I added it, clone the repository
         commands:
-            lead: These commands were guessed from the repository. Check them; the setup runs now and may take a while.
+            lead: Guessed from the repository. Check them; the setup runs now.
             action: Save and run the setup
         actions:
             start: Run the start command

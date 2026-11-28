@@ -27,3 +27,4 @@
 }
 .barneyIconButton:focus { outline: none; }
 .barneyIconButton:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 1px; }
+.barneyIconButton.isDone { color: var(--tblr-green); }

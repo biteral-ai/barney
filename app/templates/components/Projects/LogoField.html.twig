@@ -1,0 +1,9 @@
+{#
+ # Projects:LogoField (App\Projects\Presentation\Twig\LogoField): a project's logo on its settings
+ # page, as a PictureField; greyed out without a bucket.
+ #}
+{% set project = this.project %}
+{% set problem = app.flashes('logo')|first %}
+<twig:PictureField title="{{ 'projects.logo.title'|trans }}" name="{{ project.name }}" :connected="this.storageConnected" token="{{ this.CSRF_ID }}"
+	action="{{ path('projects_logo', {key: project.key}) }}" problem="{{ problem ?: null }}"
+	image="{{ project.logo ? path('storage_file', {folder: 'project-logos', name: project.logo}) : null }}" />

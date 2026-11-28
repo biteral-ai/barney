@@ -19,6 +19,9 @@ namespace App\Access\Domain\Person;
  * - Inviting again takes away the old password, authenticator and recovery codes: it is how a
  *   lost phone is handled, and the old credentials must stop working at that moment.
  * - A recovery code works once.
+ *
+ * A person may have a profile image: a file Barney named in the installation's bucket (Storage's
+ * `profile-images` folder).
  */
 class Person
 {
@@ -39,6 +42,8 @@ class Person
 
 	/** Counts every change of what the person signs in with (see credentialsVersion). */
 	private int $credentialsVersion = 0;
+
+	private ?string $image = null;
 
 	private function __construct(
 		private PersonId $id,
@@ -155,6 +160,19 @@ class Person
 	public function name(): string
 	{
 		return $this->name;
+	}
+
+	/**
+	 * The person's profile image is now this file of the bucket's `profile-images` folder (null: none).
+	 */
+	public function showImage(?string $file): void
+	{
+		$this->image = $file;
+	}
+
+	public function image(): ?string
+	{
+		return $this->image;
 	}
 
 	public function passwordHash(): ?string

@@ -35,7 +35,7 @@ deptrac:
     # vendor and PHP, so that the Domain's purity can be checked
     - name: Framework
       collectors:
-        - { type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid|League)\\.*' }
+        - { type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid|League|AsyncAws)\\.*' }
     - name: PhpStdlib
       collectors:
         - { type: classLike, value: '^(DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval|Stringable|JsonSerializable|Countable|IteratorAggregate|Traversable|ArrayIterator|Throwable|Exception|InvalidArgumentException|LogicException|RuntimeException|DomainException|UnexpectedValueException|ValueError|Closure|Generator|Attribute|BackedEnum|UnitEnum)$' }

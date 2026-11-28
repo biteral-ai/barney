@@ -1,13 +1,29 @@
 {#
  # Projects:Header (App\Projects\Presentation\Twig\ProjectHeader): the current project at the top of
- # the left column. Its name; a button opening the projects manager (Projects:Manager) to switch to
- # another or add one; and "..." with the project's own settings.
+ # the left column. Its logo or initial and name; a button opening the list of every project (the
+ # current one marked; choosing another posts at once, with no script of Barney's own) and adding a
+ # project; and "..." with the project's own settings. Both open as floating menus (sidebar.css).
  #}
 {% set current = this.current %}
 <div {{ attributes.defaults({class: 'projectHeader'}) }}>
-	<span class="avatar avatar-sm bg-primary text-primary-fg">{{ (current.name ?? '?')|first|upper }}</span>
+	<twig:Avatar name="{{ current.name ?? '?' }}" image="{{ current and current.logo ? path('storage_file', {folder: 'project-logos', name: current.logo}) : null }}" tone="strong" />
 	<div class="projectHeaderName text-truncate" title="{{ current.name ?? '' }}">{{ current.name ?? 'projects.none.title'|trans }}</div>
-	<twig:IconButton icon="tabler:switch-horizontal" label="{{ 'projects.switch'|trans }}" data-bs-toggle="modal" data-bs-target="#projectsManager" />
+	<div class="dropdown">
+		<twig:IconButton icon="tabler:switch-horizontal" label="{{ 'projects.switch'|trans }}" data-bs-toggle="dropdown" aria-expanded="false" />
+		<form method="post" action="{{ path('projects_choose') }}" class="dropdown-menu dropdown-menu-end projectHeaderList">
+			<input type="hidden" name="_token" value="{{ csrf_token(this.CSRF_ID) }}">
+			<div class="dropdown-header">{{ 'projects.switcher.title'|trans }}</div>
+			{% for project in this.projects %}
+				{% set isCurrent = current and current.id == project.id %}
+				<button type="{{ isCurrent ? 'button' : 'submit' }}" name="project" value="{{ project.id }}" class="dropdown-item{{ isCurrent ? ' active' }}"{% if isCurrent %} aria-current="true"{% endif %}>
+					<twig:Avatar name="{{ project.name }}" size="xs" image="{{ project.logo ? path('storage_file', {folder: 'project-logos', name: project.logo}) : null }}" />
+					<span class="text-truncate">{{ project.name }}</span>
+				</button>
+			{% endfor %}
+			<div class="dropdown-divider"></div>
+			<a class="dropdown-item" href="{{ path('settings_projects') }}">{{ ux_icon('tabler:plus', {class: 'icon dropdown-item-icon'}) }}{{ 'projects.switcher.add'|trans }}</a>
+		</form>
+	</div>
 	{% if current %}
 		<div class="dropdown">
 			<twig:IconButton icon="tabler:dots" label="{{ 'projects.menu'|trans }}" data-bs-toggle="dropdown" aria-expanded="false" />

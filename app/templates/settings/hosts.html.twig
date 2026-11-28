@@ -23,19 +23,21 @@
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 
 		{% if host is null %}
-			<p class="text-secondary">{{ 'settings.hosts.help'|trans }}</p>
-			<p class="text-secondary">{{ 'settings.hosts.new.lead'|trans }}</p>
-			<form method="post">
-				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
-				<twig:Field label="{{ 'settings.hosts.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
-				<twig:Field label="{{ 'settings.hosts.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
-				<twig:Field label="{{ 'settings.hosts.field.address'|trans }}" name="address" value="{{ form.address ?? '' }}" help="{{ 'settings.hosts.field.address_help'|trans }}" />
-				<div class="row">
-					<div class="col"><twig:Field label="{{ 'settings.hosts.field.port'|trans }}" name="port" type="number" value="{{ form.port ?? 22 }}" min="1" max="65535" /></div>
-					<div class="col"><twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'barney' }}" /></div>
-				</div>
-				<twig:Button label="{{ 'settings.hosts.new.action'|trans }}" />
-			</form>
+			<twig:Form:Section lead="{{ 'settings.hosts.help'|trans }} {{ 'settings.hosts.new.lead'|trans }}">
+				<form method="post">
+					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
+					<twig:Form:Row>
+						<twig:Field label="{{ 'settings.hosts.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
+						<twig:Field label="{{ 'settings.hosts.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
+					</twig:Form:Row>
+					<twig:Form:Row><twig:Field label="{{ 'settings.hosts.field.address'|trans }}" name="address" width="wide" value="{{ form.address ?? '' }}" help="{{ 'settings.hosts.field.address_help'|trans }}" /></twig:Form:Row>
+					<twig:Form:Row>
+						<twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'barney' }}" />
+						<twig:Field label="{{ 'settings.hosts.field.port'|trans }}" name="port" width="short" type="number" value="{{ form.port ?? 22 }}" min="1" max="65535" />
+					</twig:Form:Row>
+					<twig:Form:Actions><twig:Button label="{{ 'settings.hosts.new.action'|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
 		{% else %}
 			{% set step = host.lastCheckOk ? 4 : (host.trustedFingerprint ? 3 : 2) %}
 			<twig:Steps :steps="[
@@ -65,7 +67,7 @@
 				{% endif %}
 			{% else %}
 				{% if host.lastCheckReport %}
-					<twig:Notice tone="{{ host.lastCheckOk ? 'success' : 'danger' }}" text="{{ host.lastCheckReport }}" />
+					{% if host.lastCheckOk %}<twig:Status text="{{ host.lastCheckReport }}" />{% else %}<twig:Notice tone="danger" text="{{ host.lastCheckReport }}" />{% endif %}
 				{% endif %}
 				{% if host.lastCheckOk %}
 					<p>{{ 'settings.hosts.done'|trans }} <a href="{{ path('settings_projects') }}">{{ 'settings.hosts.done_link'|trans }}</a></p>
@@ -82,8 +84,8 @@
 		<twig:block name="details">
 				{% if host %}
 					<twig:Facts :facts="{
-						('settings.hosts.field.address'|trans): host.user ~ '@' ~ host.address ~ ':' ~ host.port,
-						('settings.hosts.its_key'|trans): host.trustedFingerprint ?? 'settings.hosts.not_trusted'|trans,
+						('settings.hosts.field.address'|trans): {text: host.user ~ '@' ~ host.address ~ ':' ~ host.port, code: true},
+						('settings.hosts.its_key'|trans): host.trustedFingerprint ?? {badge: 'settings.hosts.not_trusted'|trans, state: 'waiting'},
 						('settings.hosts.last_check'|trans): host.lastCheckAt ? host.lastCheckAt|waited : null,
 					}" />
 				{% endif %}

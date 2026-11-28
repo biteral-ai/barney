@@ -21,7 +21,7 @@ final readonly class ListPeopleHandler
 	public function __invoke(ListPeopleQuery $query): PeopleView
 	{
 		return new PeopleView(array_map(
-			static fn (Person $person): PersonView => new PersonView($person->email()->value, $person->name(), $person->canSignIn(), $person->recoveryCodesLeft(), $person->createdAt()),
+			static fn (Person $person): PersonView => new PersonView($person->email()->value, $person->name(), $person->canSignIn(), $person->recoveryCodesLeft(), $person->createdAt(), $person->image()),
 			$this->people->all(),
 		));
 	}

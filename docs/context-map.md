@@ -14,12 +14,14 @@ Start here before working in an area: read its note first, update it in the same
 | Conversations | `app/src/Conversations/CLAUDE.md` | Built: a job's messages and Barney's answers |
 | Runs | `app/src/Runs/CLAUDE.md` | Built: turns in the worker, followed live, the ledger; naming jobs on the quick worker |
 | Jobs | `app/src/Jobs/CLAUDE.md` | Built: open, start by writing, titles, folders, archive, delete; the job list |
-| Interface components | `app/templates/components/README.md` | Page, Sidebar, Brand, Door, EmptyState, Facts, Field, Field:Area, Field:Choice, Button, IconButton, Notice, CodeList, QrCode, Steps, CopyBlock, Log, Jobs:List, Jobs:Row, Jobs:Title, Jobs:Track, Dialogs, Settings:ListItem, Access:Me, Projects:Header, Projects:Manager, Conversations:Thread, Providers:WeeklyLimit, Runs:JobCost |
+| Storage | `app/src/Storage/CLAUDE.md` | Built: the installation's bucket, its folders, pictures served |
+| Backups | `app/src/Backups/CLAUDE.md` | Built: backups on a schedule into the bucket, keeping the last N or all; restoring |
+| Interface components | `app/templates/components/README.md` | Page, Sidebar, Brand, Door, EmptyState, Facts, Field, Field:Area, Field:Check, Field:Choice, Field:Segments, Form:Section, Form:Row, Form:Actions, Button, IconButton, Avatar, PictureField, Notice, Status, Badge, CodeList, QrCode, Steps, CopyBlock, Log, Jobs:List, Jobs:Row, Jobs:Title, Jobs:Track, Dialogs, Settings:ListItem, Access:Me, Projects:Header, Projects:LogoField, Conversations:Thread, Providers:WeeklyLimit, Runs:JobCost |
 
 ## Context notes
 
 The `CLAUDE.md` of each context, by its folder in the sources (checked by the tincat-dev plugin's
-domain-notes check): `Shared`, `Projects`, `Jobs`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`, `Conversations`.
+domain-notes check): `Shared`, `Projects`, `Jobs`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`, `Conversations`, `Storage`, `Backups`.
 
 Planned contexts (`docs/architecture.md`, "Bounded contexts"): GitHub. The Settings
 screens live in each context's Presentation layer (`docs/decisions/2026-11-27-setup-wizards.md`). Each gets its row here when its first code lands.

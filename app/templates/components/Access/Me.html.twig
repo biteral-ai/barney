@@ -1,17 +1,19 @@
 {#
- # Access:Me: who is signed in, the sidebar's last entry, opening upwards to Appearance and to sign
+ # Access:Me (App\Access\Presentation\Twig\Me): who is signed in, the left column's last entry,
+ # with their profile image or initials, opening upwards to their profile, Appearance and signing
  # out. Renders nothing when nobody is.
  #}
-{% if app.user %}
-	{% set initials = app.user.name|split(' ')|slice(0, 2)|map(word => word|first|upper)|join %}
+{% set person = this.person %}
+{% if person %}
 	<li class="nav-item dropup">
-		<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false" title="{{ app.user.email }}">
-			<span class="nav-link-icon"><span class="avatar avatar-xs bg-primary-lt">{{ initials }}</span></span>
-			<span class="nav-link-title text-truncate">{{ app.user.name }}</span>
+		<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false" title="{{ person.email }}">
+			<span class="nav-link-icon"><twig:Avatar name="{{ person.name }}" letters="2" size="xs" image="{{ person.image ? path('storage_file', {folder: 'profile-images', name: person.image}) : null }}" /></span>
+			<span class="nav-link-title text-truncate">{{ person.name }}</span>
 			{{ ux_icon('tabler:dots', {class: 'icon ms-auto text-secondary'}) }}
 		</a>
 		<div class="dropdown-menu">
-			<span class="dropdown-header text-truncate">{{ app.user.email }}</span>
+			<span class="dropdown-header text-truncate">{{ person.email }}</span>
+			<a class="dropdown-item" href="{{ path('access_profile') }}">{{ ux_icon('tabler:user', {class: 'icon dropdown-item-icon'}) }}{{ 'access.profile.title'|trans }}</a>
 			<a class="dropdown-item" href="{{ path('settings_appearance') }}">{{ ux_icon('tabler:palette', {class: 'icon dropdown-item-icon'}) }}{{ 'settings.section.appearance'|trans }}</a>
 			<a class="dropdown-item" href="{{ logout_path() }}">{{ ux_icon('tabler:logout', {class: 'icon dropdown-item-icon'}) }}{{ 'access.sign_out'|trans }}</a>
 		</div>

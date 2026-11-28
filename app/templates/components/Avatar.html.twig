@@ -1,0 +1,9 @@
+{#
+ # Avatar: a project's logo or a person's profile image (`image`, the picture's address), or, when
+ # there is none, the first letters of `name` (one for a project, two for a person: `letters`).
+ # Tabler's avatar, at Tabler's sizes (`size`: xs, sm, md, lg). `tone` colours the letters' ground:
+ # `strong` (the accent, for the current project) or `soft`.
+ #}
+{% props name, image = null, size = 'sm', letters = 1, tone = 'soft' %}
+{% set initials = name|split(' ')|filter(word => word != '')|slice(0, letters)|map(word => word|first|upper)|join %}
+<span {{ attributes.defaults({class: 'avatar avatar-' ~ size ~ ' barneyAvatar' ~ (image ? ' hasImage' : (tone == 'strong' ? ' bg-primary text-primary-fg' : ' bg-primary-lt'))}) }}>{% if image %}<img src="{{ image }}" alt="" width="64" height="64" loading="lazy">{% else %}{{ initials }}{% endif %}</span>

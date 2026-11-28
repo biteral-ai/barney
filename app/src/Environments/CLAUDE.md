@@ -45,7 +45,8 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   image from `ProjectImage`'s recipe sent as text (no files), makes the volumes and the
   `barney-projects` network, recreates the container (`sysbox-runc`, restart unless stopped, the
   limits), waits for its Docker, makes the deploy key as `agent` and trusts GitHub's SSH key only
-  when its fingerprint is the one GitHub publishes, clones or fetches as `agent`, runs commands as
+  when its fingerprint is the one GitHub publishes, clones or fetches as `agent` (a fetch first points
+  the clone's `origin` at the project's repository, which may have moved since), runs commands as
   `agent` in the clone.
 - **`ProjectImage`**: Debian trixie, Docker with Compose (also as `docker-compose`), git, make,
   SSH client, user `agent` in the `docker` group; the first process is the inner `dockerd`.

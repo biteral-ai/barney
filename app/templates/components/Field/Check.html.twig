@@ -1,0 +1,12 @@
+{#
+ # Field:Check: one labelled checkbox (Tabler's form-check), with an optional line of help under it.
+ # Posts `1` when ticked; nothing when not.
+ #}
+{% props label, name, checked = false, help = null %}
+<div class="barneyField">
+	<label class="form-check">
+		<input {{ attributes.defaults({class: 'form-check-input', type: 'checkbox', name: name, value: '1'}) }}{{ checked ? ' checked' }}>
+		<span class="form-check-label">{{ label }}</span>
+		{% if help %}<span class="form-check-description">{{ help }}</span>{% endif %}
+	</label>
+</div>

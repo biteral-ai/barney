@@ -1,0 +1,24 @@
+/*
+ * Components Form:Section, Form:Row and Form:Actions: a form laid out in headed parts. A section
+ * is its own container: 38rem wide or more, its title and line stand in a left column beside the
+ * fields; narrower, above them.
+ */
+.formSection { container-type: inline-size; padding: 1.125rem 0; border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+.formSectionGrid { display: grid; gap: .625rem 2rem; }
+@container (min-width: 38rem) {
+	.formSectionGrid { grid-template-columns: 12rem minmax(0, 30rem); }
+}
+.formSectionTitle { margin: 0; font-size: .9375rem; font-weight: var(--tblr-font-weight-semibold); line-height: 1.4; }
+.formSectionLead { margin: .25rem 0 0; font-size: .8125rem; line-height: 1.45; color: var(--tblr-secondary-color); }
+.formSectionLead:first-child { margin-top: 0; }
+.formSectionBody > :last-child, .formSectionBody > form > :last-child { margin-bottom: 0; }
+
+.formRow { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+.formRow > .barneyField { flex: 1 1 11rem; min-width: 0; }
+.formRow > .barneyField.isShort { flex: 0 0 7rem; }
+.formRow > .barneyField.isWide { flex: 1 1 100%; }
+.formRow > .barneyField .form-control, .formRow > .barneyField .form-select { max-width: none; }
+
+.formActions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .25rem; }
+/* A panel of fields shown for one choice (switch_controller.js): a fieldset with no frame. */
+.barneyPanel { margin: 0; padding: 0; border: 0; min-width: 0; }

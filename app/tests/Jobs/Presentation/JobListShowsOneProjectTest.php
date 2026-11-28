@@ -81,7 +81,7 @@ final class JobListShowsOneProjectTest extends WebTestCase
 	public function testSwitchingProjectSwitchesEverything(): void
 	{
 		$crawler = $this->browser->request('GET', '/');
-		$choice = $crawler->filter('#projectsManager form[action="/projects/choose"] .list-group-item')->reduce(static fn ($row): bool => str_contains($row->text(), 'Wheeeels'))->filter('button[name=project]');
+		$choice = $crawler->filter('.projectHeaderList button[name=project]')->reduce(static fn ($button): bool => str_contains($button->text(), 'Wheeeels'));
 		self::assertCount(1, $choice);
 		$this->browser->submit($choice->form());
 		$this->browser->followRedirect();

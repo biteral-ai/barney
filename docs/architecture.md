@@ -59,9 +59,11 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (console) |
 | Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check (console) |
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (console) |
+| Storage | The installation's S3 or S3-compatible bucket, its folders (`project-logos/`, `profile-images/`, `backups/`), pictures served through Barney | Built: connect and check, pictures (`docs/decisions/2026-11-28-storage-and-backups.md`) |
+| Backups | Backing the database and the sealed installation key up into the bucket on a schedule, keeping the last N or all; restoring | Built: passphrase, plan, back up now, restore (screen and console) |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each job | Planned |
-| Settings | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people (`docs/decisions/2026-11-27-setup-wizards.md`) |
+| Settings | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people, storage, backups (`docs/decisions/2026-11-27-setup-wizards.md`) |
 
 Each context has a `CLAUDE.md` (index: `docs/context-map.md`).
 
@@ -90,7 +92,7 @@ Enforced by `app/deptrac.yaml` (layers) and `app/deptrac.contexts.yaml` (context
 the `work` transport in the database and done by the worker (`messenger:consume work`, the
 `worker` service). Short background work that must not wait behind it (naming a job while its
 first turn runs: `QuickWork` messages) goes through the `quick` transport, done by a second
-worker (`worker-quick`). The work bus has no transaction middleware: its handlers run for minutes and
+worker (`worker-quick`), which also consumes the `scheduler_backups` transport (Symfony Scheduler: checking every five minutes whether a backup is due). The work bus has no transaction middleware: its handlers run for minutes and
 save their progress as they go. Callers use the shared kernel's
 `CommandBus`, `QueryBus` and `EventBus` ports, which unwrap Messenger's failure wrapper so a broken
 rule arrives as the domain exception itself.
@@ -104,6 +106,13 @@ context (`projects_project`, `jobs_job`). Ids are UUID v7 stored as 36-character
 column type per id (`project_id`, `job_id`). Times are `datetime_immutable` in UTC. Migrations in
 `app/migrations/`, generated with `doctrine:migrations:diff` and tidied by hand.
 
+Files (project logos, profile images) live in the installation's bucket, never on the server's
+disk; a picture is drawn again as WebP before it is stored. Backups copy the database with
+`VACUUM INTO` into the bucket. Restoring swaps the file while every page answers 503 (the
+`var/maintenance` flag, `Shared`'s `MaintenanceMode` port and `MaintenanceListener`), then
+migrates it and restarts the workers (`app/src/Backups/CLAUDE.md`). In development the bucket is
+the `storage` MinIO service of `compose.yaml`.
+
 ## Interface
 
 - **Server-rendered** Twig, no single-page app, no build step: the asset mapper serves Tabler
@@ -111,8 +120,8 @@ column type per id (`project_id`, `job_id`). Times are `datetime_immutable` in U
   controllers.
 - **A desktop app's window** (`Page` component; `docs/decisions/2026-11-27-tabler-layout.md`,
   `2026-11-27-redesign-and-themes.md` and `2026-11-27-jobs-and-the-left-column.md`). The left
-  column, always open, is Tabler's vertical sidebar: the current project at the top (switching
-  through the projects manager, its own settings behind "..."), its jobs (a new job, folders, the
+  column, always open, is Tabler's vertical sidebar: the current project at the top (its logo, a menu
+  switching to another project or adding one, its own settings behind "..."), its jobs (a new job, folders, the
   jobs in no folder, "Archived"), and at the bottom the settings every project shares, the week's
   use and who is signed in. Beside it, one sheet filling the window in fixed panes that scroll on
   their own: a list when the screen has one (a Settings section's entries), the main pane, and
@@ -124,11 +133,13 @@ column type per id (`project_id`, `job_id`). Times are `datetime_immutable` in U
 - **Tabler is the component kit, its markup used as its demos use it** (cards with their header,
   body and footer, dropdowns, steps, sign-in card), with Tabler's own script for dropdowns, the
   sidebar and collapses. **Barney's look is Tabler's theme variables plus a few of its own, set per
-  theme** (`assets/styles/themes.css`); components never carry a colour of their own.
+  theme** (`assets/styles/themes.css`); components never carry a colour of their own. Tabler's parts are adjusted once, for every
+  theme, in `assets/styles/base.css` (flat buttons, sentence-case labels, calm notices, a short
+  fade on menus; `docs/decisions/2026-11-28-design-pass.md`).
   Icons are Tabler's, inlined server-side by Symfony UX Icons, with Barney's own logo and mark
-  (`assets/icons/barney/`, `docs/decisions/2026-11-28-barney.md`). Two typefaces, both SIL Open Font
+  (`assets/icons/barney/`, `docs/decisions/2026-11-28-barney.md`). Three typefaces, all SIL Open Font
   License and self-hosted, so the app loads nothing from other hosts: Schibsted Grotesk for the text,
-  Sora (the logo's) for headings.
+  Sora (the logo's) for headings, JetBrains Mono for code.
 - **Components** are listed in `app/templates/components/README.md`.
 
 ## Security, now and planned

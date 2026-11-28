@@ -26,6 +26,6 @@ final readonly class FindPersonHandler
 	{
 		$person = $this->people->findByEmail(EmailAddress::fromString($query->email)) ?? throw new NotFound('No such person.');
 
-		return new PersonView($person->email()->value, $person->name(), $person->canSignIn(), $person->recoveryCodesLeft(), $person->createdAt());
+		return new PersonView($person->email()->value, $person->name(), $person->canSignIn(), $person->recoveryCodesLeft(), $person->createdAt(), $person->image());
 	}
 }

@@ -1,0 +1,20 @@
+{#
+ # Field:Segments: a labelled choice among a few options, as one rounded track whose chosen segment
+ # is raised (radio buttons underneath, so keys and screen readers work as for any radio group).
+ # `choices` maps each value to its label; `marked` is a value to mark with a green dot and
+ # `markLabel` says what the dot means (such as which option is in use). With the Switch controller
+ # on a surrounding element, choosing shows the panels made for that value (switch_controller.js;
+ # segments.css).
+ #}
+{% props label, name, choices, value = null, marked = null, markLabel = null %}
+<div class="barneyField">
+	<span class="form-label" id="field-{{ name }}-label">{{ label }}</span>
+	<div class="barneySegments" role="radiogroup" aria-labelledby="field-{{ name }}-label">
+		{% for key, text in choices %}
+			<label class="barneySegment">
+				<input type="radio" name="{{ name }}" value="{{ key }}"{{ key == value ? ' checked' }} data-action="switch#show">
+				<span>{{ text }}{% if key == marked %}<span class="barneySegmentMark" title="{{ markLabel }}"><span class="visually-hidden">{{ markLabel }}</span></span>{% endif %}</span>
+			</label>
+		{% endfor %}
+	</div>
+</div>

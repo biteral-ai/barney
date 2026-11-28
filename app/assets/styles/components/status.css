@@ -1,0 +1,5 @@
+/*
+ * Component Status: a state's dot (rows.css's) on the first line of its sentence.
+ */
+.barneyStatus { display: flex; align-items: baseline; gap: .6rem; margin-bottom: 1rem; }
+.barneyStatus .barneyDot { transform: translateY(-1px); }

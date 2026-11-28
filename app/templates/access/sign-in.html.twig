@@ -8,6 +8,7 @@
 
 {% block body %}
 	<twig:Door title="{{ 'access.sign_in.title'|trans }}">
+		{% for backup in app.flashes('restored') %}<twig:Notice tone="success" text="{{ 'access.sign_in.restored'|trans({backup: backup}) }}" />{% endfor %}
 		{% if error %}
 			<twig:Notice tone="danger" text="{{ (error.messageKey starts with 'Too many' ? 'access.sign_in.problem.too_many' : 'access.sign_in.problem.refused')|trans }}" />
 		{% endif %}

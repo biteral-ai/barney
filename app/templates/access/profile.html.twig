@@ -1,0 +1,21 @@
+{#
+ # Access: the signed-in person's profile (App\Access\Presentation\Http\ProfileController): who
+ # they are, and their profile image.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'access.profile.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Page active="profile" title="{{ 'access.profile.title'|trans }}">
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+			<twig:PictureField title="{{ 'access.profile.image'|trans }}" name="{{ person.name }}" letters="2" tone="soft" :connected="storageConnected" token="{{ token }}"
+				action="{{ path('access_profile') }}" problem="{{ problem }}"
+				image="{{ person.image ? path('storage_file', {folder: 'profile-images', name: person.image}) : null }}" />
+			<twig:Facts :facts="{
+				('settings.people.name'|trans): person.name,
+				('access.field.email'|trans): person.email,
+			}" />
+		</div></div>
+	</twig:Page>
+{% endblock %}

@@ -28,31 +28,37 @@
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+		{% if project %}<twig:Projects:LogoField :project="project" />{% endif %}
 
 		{% if hosts is empty %}
 			<twig:Notice tone="warning" text="{{ 'settings.projects.needs_host'|trans }}" />
 		{% endif %}
 
 		{% if project is null or environment is null %}
-			{% if project is null %}<p class="text-secondary">{{ 'settings.projects.help'|trans }}</p><p class="text-secondary">{{ 'settings.projects.new.lead'|trans }}</p>{% else %}<p class="text-secondary">{{ 'settings.projects.describe.lead'|trans }}</p>{% endif %}
-			<form method="post">
-				<input type="hidden" name="_token" value="{{ token }}">
-				{% if project %}
-					<input type="hidden" name="action" value="describe">
-				{% else %}
-					<twig:Field label="{{ 'settings.projects.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
-					<twig:Field label="{{ 'settings.projects.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
-				{% endif %}
-				<twig:Field label="{{ 'settings.projects.field.repository'|trans }}" name="repository" value="{{ form.repository ?? '' }}" help="{{ 'settings.projects.field.repository_help'|trans }}" placeholder="git@github.com:owner/name.git" />
-				<twig:Field:Choice label="{{ 'settings.projects.field.host'|trans }}" name="host" :choices="hosts" value="{{ form.host ?? '' }}" />
-				<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers|map((label, key) => key == '' ? 'settings.projects.field.no_provider'|trans : label)" value="{{ form.provider ?? (providers|keys|last) }}" />
-				<details class="mb-3">
-					<summary class="text-secondary mb-2">{{ 'settings.projects.more'|trans }}</summary>
-					<twig:Field label="{{ 'settings.projects.field.packages'|trans }}" name="packages" value="{{ form.packages ?? '' }}" help="{{ 'settings.projects.field.packages_help'|trans }}" :required="false" />
-					<twig:Field label="{{ 'settings.projects.field.limits'|trans }}" name="limits" value="{{ form.limits ?? '' }}" help="{{ 'settings.projects.field.limits_help'|trans }}" :required="false" />
-				</details>
-				<twig:Button label="{{ (project ? 'settings.projects.describe.action' : 'settings.projects.new.action')|trans }}" />
-			</form>
+			<twig:Form:Section title="{{ project ? 'settings.projects.environment_title'|trans : null }}" lead="{{ project ? 'settings.projects.describe.lead'|trans : 'settings.projects.help'|trans ~ ' ' ~ 'settings.projects.new.lead'|trans }}">
+				<form method="post">
+					<input type="hidden" name="_token" value="{{ token }}">
+					{% if project %}
+						<input type="hidden" name="action" value="describe">
+					{% else %}
+						<twig:Form:Row>
+							<twig:Field label="{{ 'settings.projects.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
+							<twig:Field label="{{ 'settings.projects.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
+						</twig:Form:Row>
+					{% endif %}
+					<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.repository'|trans }}" name="repository" width="wide" value="{{ form.repository ?? '' }}" help="{{ 'settings.projects.field.repository_help'|trans }}" placeholder="git@github.com:owner/name.git" /></twig:Form:Row>
+					<twig:Form:Row>
+						<twig:Field:Choice label="{{ 'settings.projects.field.host'|trans }}" name="host" :choices="hosts" value="{{ form.host ?? '' }}" />
+						<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers|map((label, key) => key == '' ? 'settings.projects.field.no_provider'|trans : label)" value="{{ form.provider ?? (providers|keys|last) }}" />
+					</twig:Form:Row>
+					<details class="mb-3">
+						<summary class="text-secondary small mb-2">{{ 'settings.projects.more'|trans }}</summary>
+						<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.packages'|trans }}" name="packages" width="wide" value="{{ form.packages ?? '' }}" help="{{ 'settings.projects.field.packages_help'|trans }}" :required="false" /></twig:Form:Row>
+						<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.limits'|trans }}" name="limits" width="wide" value="{{ form.limits ?? '' }}" help="{{ 'settings.projects.field.limits_help'|trans }}" :required="false" /></twig:Form:Row>
+					</details>
+					<twig:Form:Actions><twig:Button label="{{ (project ? 'settings.projects.describe.action' : 'settings.projects.new.action')|trans }}" /></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
 		{% else %}
 			{% set stage = environment.stage %}
 			{% set order = {configured: 1, created: 2, cloned: 3, ready: 4} %}
@@ -93,7 +99,7 @@
 							<twig:Button label="{{ 'settings.projects.commands.action'|trans }}" />
 						</form>
 					{% else %}
-						<twig:Notice tone="success" text="{{ 'settings.projects.ready'|trans }}" />
+						<twig:Status text="{{ 'settings.projects.ready'|trans }}" />
 						<div class="d-flex flex-wrap gap-2 mb-4">
 							{% if environment.startCommand %}<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="start"><button class="btn" type="submit">{{ 'settings.projects.actions.start'|trans }}</button></form>{% endif %}
 							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="clone"><button class="btn" type="submit">{{ 'settings.projects.actions.fetch'|trans }}</button></form>
@@ -114,7 +120,7 @@
 					<twig:Facts :facts="{
 						('settings.projects.field.repository'|trans): environment.repository,
 						('settings.projects.field.host'|trans): environment.host,
-						('settings.projects.container_label'|trans): environment.container ~ ' (' ~ ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans ~ ')',
+						('settings.projects.container_label'|trans): {text: environment.container, code: true, badge: ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans, state: environment.running is null ? null : (environment.running ? 'ok' : 'problem')},
 						('settings.projects.field.provider'|trans): environment.provider ?? 'settings.projects.field.no_provider'|trans,
 						('settings.projects.field.packages'|trans): environment.packages|join(', '),
 						('settings.projects.field.limits'|trans): environment.limits|join(', '),

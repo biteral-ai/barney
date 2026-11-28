@@ -14,11 +14,14 @@ use App\Shared\Domain\Identifier\ProjectId;
  * code lives (host, path, repository) arrives with the Hosts context.
  *
  * Invariants: the key never changes once the project exists (other places refer to it by key on
- * the command line); the name is not empty.
+ * the command line); the name is not empty. Its logo, when it has one, is a file Barney named in
+ * the installation's bucket (Storage's `project-logos` folder).
  */
 class Project
 {
 	private string $key;
+
+	private ?string $logo = null;
 
 	private function __construct(
 		private ProjectId $id,
@@ -55,6 +58,19 @@ class Project
 	public function name(): string
 	{
 		return $this->name;
+	}
+
+	/**
+	 * The project's logo is now this file of the bucket's `project-logos` folder (null: none).
+	 */
+	public function showLogo(?string $file): void
+	{
+		$this->logo = $file;
+	}
+
+	public function logo(): ?string
+	{
+		return $this->logo;
 	}
 
 	public function createdAt(): \DateTimeImmutable

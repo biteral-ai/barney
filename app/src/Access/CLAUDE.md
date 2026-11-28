@@ -39,6 +39,10 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   <name>` (a new installation: keys in `.env.local` when missing, database, first setup link), and
   Settings, People (`PeopleController`: who may sign in, invite or invite again; the link is shown
   once).
+- **The profile image** (`/profile`, `ProfileController`, CSRF id `access.profile`;
+  `SetProfileImageCommand`, `RemoveProfileImageCommand`): drawn again as a 256-pixel WebP square,
+  stored through the Storage context in `profile-images/`; the person keeps only the file name.
+  Shown by `Access:Me` and in Settings, People. Refused without a bucket.
 - **Configuration**: `config/packages/security.yaml` (firewall, access rules, sign-in throttling:
   five tries per email and address per 15 minutes), `scheb_2fa.yaml` (the second step, code reuse
   refused for 90 s), `rate_limiter.yaml` (second step, setup links), `config/routes/scheb_2fa.yaml`.

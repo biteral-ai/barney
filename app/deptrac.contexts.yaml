@@ -10,7 +10,7 @@ deptrac:
   exclude_files: ['#.*Kernel\.php#']
   layers:
     - { name: Shared, collectors: [{ type: classLike, value: '^App\\Shared\\.*' }] }
-    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid|League)\\.*' }] }
+    - { name: Vendor, collectors: [{ type: classLike, value: '^(Symfony|Doctrine|Psr|Monolog|Twig|Scheb|OTPHP|ParagonIE|Endroid|League|AsyncAws)\\.*' }] }
     - { name: Php, collectors: [{ type: classLike, value: '^(DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval|Stringable|JsonSerializable|Countable|IteratorAggregate|Traversable|ArrayIterator|Throwable|Exception|InvalidArgumentException|LogicException|RuntimeException|DomainException|UnexpectedValueException|ValueError|Closure|Generator|Attribute|BackedEnum|UnitEnum)$' }] }
     # each context: its own classes, and the Application surface other contexts may use
     - { name: Projects, collectors: [{ type: classLike, value: '^App\\Projects\\(?!Application\\).*' }] }
@@ -29,20 +29,24 @@ deptrac:
     - { name: InstructionsApi, collectors: [{ type: classLike, value: '^App\\Instructions\\Application\\.*' }] }
     - { name: Runs, collectors: [{ type: classLike, value: '^App\\Runs\\(?!Application\\).*' }] }
     - { name: RunsApi, collectors: [{ type: classLike, value: '^App\\Runs\\Application\\.*' }] }
+    - { name: Storage, collectors: [{ type: classLike, value: '^App\\Storage\\(?!Application\\).*' }] }
+    - { name: StorageApi, collectors: [{ type: classLike, value: '^App\\Storage\\Application\\.*' }] }
+    - { name: Backups, collectors: [{ type: classLike, value: '^App\\Backups\\(?!Application\\).*' }] }
+    - { name: BackupsApi, collectors: [{ type: classLike, value: '^App\\Backups\\Application\\.*' }] }
     - { name: Conversations, collectors: [{ type: classLike, value: '^App\\Conversations\\(?!Application\\).*' }] }
     - { name: ConversationsApi, collectors: [{ type: classLike, value: '^App\\Conversations\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
-    Projects: [Shared, Vendor, Php, ProjectsApi]
-    ProjectsApi: [Shared, Vendor, Php, Projects]
+    Projects: [Shared, Vendor, Php, ProjectsApi, StorageApi]
+    ProjectsApi: [Shared, Vendor, Php, Projects, StorageApi]
     # Jobs' pages and commands are scoped to the current project (Projects' CurrentProject port)
     # and resolve a project by key (its FindProjectByKey query).
     Jobs: [Shared, Vendor, Php, JobsApi, ProjectsApi]
     JobsApi: [Shared, Vendor, Php, Jobs]
     # Access stands alone: the firewall keeps every other context's pages behind it, so none of
     # them names it.
-    Access: [Shared, Vendor, Php, AccessApi]
-    AccessApi: [Shared, Vendor, Php, Access]
+    Access: [Shared, Vendor, Php, AccessApi, StorageApi]
+    AccessApi: [Shared, Vendor, Php, Access, StorageApi]
     Hosts: [Shared, Vendor, Php, HostsApi]
     HostsApi: [Shared, Vendor, Php, Hosts]
     # Environments resolve their project by key (Projects' FindProjectByKey), act on their host
@@ -63,3 +67,7 @@ deptrac:
     # turns and shows them (Runs), and names who wrote (Access).
     Conversations: [Shared, Vendor, Php, ConversationsApi, JobsApi, ProjectsApi, RunsApi, AccessApi]
     ConversationsApi: [Shared, Vendor, Php, Conversations, JobsApi, ProjectsApi, RunsApi]
+    Storage: [Shared, Vendor, Php, StorageApi]
+    StorageApi: [Shared, Vendor, Php, Storage]
+    Backups: [Shared, Vendor, Php, BackupsApi, StorageApi]
+    BackupsApi: [Shared, Vendor, Php, Backups, StorageApi]

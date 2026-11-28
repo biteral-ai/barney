@@ -28,7 +28,7 @@
 						<div class="dropdown-menu{{ in_settings ? ' show' }}" id="sidebar-settings">
 							<div class="dropdown-menu-columns">
 								<div class="dropdown-menu-column">
-									{% for name in ['projects', 'hosts', 'providers', 'instructions', 'people', 'appearance'] %}
+									{% for name in ['projects', 'hosts', 'providers', 'instructions', 'people', 'storage', 'backups', 'appearance'] %}
 										<a class="dropdown-item{{ active == 'settings.' ~ name ? ' active' }}" href="{{ path('settings_' ~ name) }}"{% if active == 'settings.' ~ name %} aria-current="page"{% endif %}>{{ ('settings.section.' ~ name)|trans }}</a>
 									{% endfor %}
 								</div>

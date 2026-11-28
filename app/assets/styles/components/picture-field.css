@@ -1,0 +1,7 @@
+/*
+ * Components Projects:LogoField and the profile page's picture: the current picture beside what
+ * changes it. Disabled (no bucket), the controls are greyed by the browser and the line says why.
+ */
+.pictureField { display: flex; align-items: flex-start; gap: 1rem; }
+.pictureFieldBody { flex: 1; min-width: 0; }
+.pictureFieldControls { display: contents; }

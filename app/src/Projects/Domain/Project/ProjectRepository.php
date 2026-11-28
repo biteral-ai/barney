@@ -16,6 +16,11 @@ interface ProjectRepository
 	 */
 	public function add(Project $project): void;
 
+	/**
+	 * Keeps a change to a project that exists.
+	 */
+	public function save(Project $project): void;
+
 	public function find(ProjectId $id): ?Project;
 
 	public function findByKey(ProjectKey $key): ?Project;

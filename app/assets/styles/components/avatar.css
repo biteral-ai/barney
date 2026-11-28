@@ -1,0 +1,10 @@
+/*
+ * Component Avatar: a picture fills Tabler's avatar, cut to its shape; without one, Tabler's own
+ * letters on the accent's ground.
+ */
+.barneyAvatar.hasImage { background: var(--tblr-bg-surface-secondary); overflow: hidden; }
+.barneyAvatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+/* Initials are read at any size: heavier, and in the text's colour on the soft ground. */
+.barneyAvatar { font-weight: var(--tblr-font-weight-semibold); }
+.barneyAvatar.bg-primary-lt { color: var(--tblr-body-color); }
+.barneyAvatar.avatar-xs { --tblr-avatar-font-size: .6875rem; }

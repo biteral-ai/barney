@@ -33,17 +33,18 @@
 				<input type="hidden" name="name" value="{{ editing.name }}">
 				<p class="text-secondary">{{ ('settings.instructions.kind.' ~ editing.kind)|trans }} · <code>{{ editing.name }}</code></p>
 			{% else %}
-				<p class="text-secondary">{{ 'settings.instructions.help.order'|trans }}</p>
-				<p class="text-secondary">{{ 'settings.instructions.help.kinds'|trans }}</p>
-				<twig:Field:Choice label="{{ 'settings.instructions.kind_label'|trans }}" name="kind" :choices="{guide: 'settings.instructions.kind.guide'|trans, rule: 'settings.instructions.kind.rule'|trans, skill: 'settings.instructions.kind.skill'|trans}" value="{{ draft.kind }}" />
-				<twig:Field label="{{ 'settings.instructions.name'|trans }}" name="name" value="{{ draft.name }}" help="{{ 'settings.instructions.name_help'|trans }}" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+				<p class="text-secondary small">{{ 'settings.instructions.help.order'|trans }} {{ 'settings.instructions.help.kinds'|trans }}</p>
+				<twig:Form:Row>
+					<twig:Field:Choice label="{{ 'settings.instructions.kind_label'|trans }}" name="kind" :choices="{guide: 'settings.instructions.kind.guide'|trans, rule: 'settings.instructions.kind.rule'|trans, skill: 'settings.instructions.kind.skill'|trans}" value="{{ draft.kind }}" />
+					<twig:Field label="{{ 'settings.instructions.name'|trans }}" name="name" value="{{ draft.name }}" help="{{ 'settings.instructions.name_help'|trans }}" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+				</twig:Form:Row>
 			{% endif %}
-			<twig:Field label="{{ 'settings.instructions.description'|trans }}" name="description" value="{{ draft.description }}" help="{{ 'settings.instructions.description_help'|trans }}" :required="false" />
+			<twig:Field label="{{ 'settings.instructions.description'|trans }}" name="description" width="wide" value="{{ draft.description }}" help="{{ 'settings.instructions.description_help'|trans }}" :required="false" />
 			<twig:Field:Area label="{{ 'settings.instructions.body'|trans }}" name="body" value="{{ draft.body }}" rows="18" help="{{ 'settings.instructions.body_help'|trans }}" class="form-control font-monospace" />
-			<div class="d-flex gap-2">
+			<twig:Form:Actions>
 				<twig:Button label="{{ 'settings.save'|trans }}" />
 				{% if editing %}<button class="btn btn-outline-danger ms-auto" type="submit" name="remove" value="1" formnovalidate>{{ 'settings.remove'|trans }}</button>{% endif %}
-			</div>
+			</twig:Form:Actions>
 		</form>
 		</div></div>
 

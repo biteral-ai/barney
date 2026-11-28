@@ -19,5 +19,6 @@
         <field name="setupCompletedAt" type="datetime_immutable" nullable="true"/>
         <field name="credentialsVersion" type="integer"/>
         <field name="createdAt" type="datetime_immutable"/>
+        <field name="image" type="string" length="120" nullable="true"/>
     </entity>
 </doctrine-mapping>

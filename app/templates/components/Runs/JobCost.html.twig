@@ -7,8 +7,7 @@
 {% set answers = turns.turns|filter(t => t.isAnswer) %}
 {% set largest = max(turns.turns|map(t => t.totalTokens)|merge([1])) %}
 <div {{ attributes }}>
-	<div class="subheader mb-1">{{ 'job.facts.cost'|trans }}</div>
-	<twig:Facts :facts="{
+	<twig:Facts title="{{ 'job.facts.cost'|trans }}" :facts="{
 		('job.facts.turns'|trans): answers|length,
 		('job.facts.tokens'|trans): turns.totalTokens|number_format,
 	}" />

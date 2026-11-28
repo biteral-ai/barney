@@ -29,6 +29,12 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
 		$this->entities->flush();
 	}
 
+	public function save(Project $project): void
+	{
+		$this->entities->persist($project);
+		$this->entities->flush();
+	}
+
 	public function find(ProjectId $id): ?Project
 	{
 		return $this->entities->find(Project::class, $id);

@@ -1,0 +1,23 @@
+/*
+ * Component Badge: a small rounded label, written as a sentence. Its colours are the theme's: the
+ * state's colour mixed into the sheet for the ground and into the text for the word, so it reads
+ * in every theme.
+ */
+.barneyBadge {
+	--badge: var(--tblr-secondary-color);
+	display: inline-flex;
+	align-items: center;
+	padding: .0625rem .5rem;
+	border-radius: 999px;
+	font-family: var(--tblr-font-sans-serif);
+	font-size: .75rem;
+	font-weight: var(--tblr-font-weight-medium);
+	line-height: 1.25rem;
+	white-space: nowrap;
+	color: color-mix(in oklab, var(--badge) 65%, var(--tblr-body-color));
+	background: color-mix(in oklab, var(--badge) 14%, var(--tblr-bg-surface));
+}
+.barneyBadge.isOk { --badge: var(--tblr-green); }
+.barneyBadge.isNeeds { --badge: var(--barney-waiting); }
+.barneyBadge.isProblem { --badge: var(--tblr-red); }
+.barneyBadge.isAccent { --badge: var(--tblr-primary); }

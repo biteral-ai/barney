@@ -1,0 +1,12 @@
+/*
+ * Components Field, Field:Area, Field:Choice and Field:Check: compact, a label close over its
+ * input and a small line of help under it. An input is as wide as what it holds, never the whole
+ * pane: a reading width by default, `isShort` for a few characters, `isWide` for a long address;
+ * a text area keeps its pane's width. Inside a Form:Row the row decides (form.css).
+ */
+.barneyField { margin-bottom: .875rem; }
+.barneyField .form-label { margin-bottom: .25rem; font-size: .8125rem; font-weight: var(--tblr-font-weight-medium); }
+.barneyField .form-hint, .barneyField .form-check-description { margin-top: .25rem; font-size: .75rem; line-height: 1.4; }
+.barneyField .form-control:not(textarea), .barneyField .form-select { max-width: 24rem; }
+.barneyField.isShort .form-control { max-width: 7rem; }
+.barneyField.isWide .form-control { max-width: 40rem; }

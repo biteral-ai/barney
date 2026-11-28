@@ -1,0 +1,6 @@
+{#
+ # Form:Row: fields that belong together, side by side while there is room and wrapping when there
+ # is not. A `short` field keeps its few characters' width, a `wide` one takes the whole row
+ # (form.css).
+ #}
+<div {{ attributes.defaults({class: 'formRow'}) }}>{% block content %}{% endblock %}</div>

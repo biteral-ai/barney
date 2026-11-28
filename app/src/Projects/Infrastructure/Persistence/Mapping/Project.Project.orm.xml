@@ -8,5 +8,6 @@
         <field name="key" column="project_key" type="string" length="40" unique="true"/>
         <field name="name" type="string" length="200"/>
         <field name="createdAt" type="datetime_immutable"/>
+        <field name="logo" type="string" length="120" nullable="true"/>
     </entity>
 </doctrine-mapping>

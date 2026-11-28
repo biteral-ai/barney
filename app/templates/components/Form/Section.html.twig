@@ -1,0 +1,17 @@
+{#
+ # Form:Section: one headed part of a form or of a settings page: its title and an optional line
+ # about it (either may be left out: a page that adds one thing already has its title), then its
+ # fields and buttons. Where the pane is wide the title and the line stand in
+ # a column on the left and the fields on the right; where it is narrow they stack. A hairline
+ # separates it from what is above (form.css).
+ #}
+{% props title = null, lead = null %}
+<section {{ attributes.defaults({class: 'formSection'}) }}>
+	<div class="formSectionGrid">
+		<header>
+			{% if title %}<h2 class="formSectionTitle">{{ title }}</h2>{% endif %}
+			{% if lead %}<p class="formSectionLead">{{ lead }}</p>{% endif %}
+		</header>
+		<div class="formSectionBody">{% block content %}{% endblock %}</div>
+	</div>
+</section>

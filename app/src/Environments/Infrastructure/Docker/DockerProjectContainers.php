@@ -88,8 +88,11 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	public function cloneOrFetch(EnvironmentSpec $spec): string
 	{
 		$exists = $this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'test', '-d', $spec->workingDirectory.'/.git'], null, 30)->succeeded();
+		// An existing clone is pointed at the project's repository first: the repository may have been
+		// changed (moved, renamed) since it was cloned. The address goes in as an argument, never as
+		// part of the script.
 		$arguments = $exists
-			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git fetch --prune origin && git merge --ff-only @{u}']
+			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git remote set-url origin "$1" && git fetch --prune origin && git merge --ff-only @{u}', 'sh', $spec->repository]
 			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', $spec->repository, $spec->workingDirectory];
 		$result = $this->docker($spec, $arguments, null, 1800);
 		if (!$result->succeeded()) {

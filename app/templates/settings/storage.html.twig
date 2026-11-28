@@ -1,0 +1,89 @@
+{#
+ # Settings, Storage (App\Storage\Presentation\Http\StorageController): the installation's bucket.
+ # Its service is the form's first field (Field:Segments); choosing one shows that service's fields
+ # in place (switch_controller.js), filled when it is the one connected. Saving checks the bucket
+ # first.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.section.storage'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Page active="settings.storage" title="{{ 'settings.section.storage'|trans }}">
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+			{% for message in app.flashes('storage') %}<twig:Notice tone="success" text="{{ message|trans }}" />{% endfor %}
+			{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+			{% set chosen = service ?? 'amazon-s3' %}
+			<form method="post" autocomplete="off" data-controller="switch">
+				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Storage\\Presentation\\Http\\StorageController::CSRF_ID')) }}">
+				<twig:Form:Section title="{{ 'settings.storage.section.bucket'|trans }}">
+					<twig:Field:Segments label="{{ 'settings.storage.service.label'|trans }}" name="service" value="{{ chosen }}" marked="{{ storage.service }}" markLabel="{{ 'settings.storage.service.connected'|trans }}"
+						:choices="services|reduce((all, each) => all|merge({(each): ('settings.storage.service.' ~ (each == 'other' ? 'other_short' : each))|trans}), {})" />
+					{% for each in services %}
+						{% set same = storage.service == each %}
+						{% set mine = each == chosen %}
+						{% set current = same ? {endpoint: storage.endpoint, account: storage.account, bucket: storage.bucket, region: storage.region, prefix: storage.prefix} : {} %}
+						{% set typed = mine ? form : {} %}
+						<fieldset class="barneyPanel" data-switch-target="panel" data-switch-for="{{ each }}"{{ mine ? '' : ' hidden disabled' }}>
+							{% if storage.connected and not same %}<twig:Status class="small" state="waiting" text="{{ 'settings.storage.service.replaces'|trans({current: ('settings.storage.service.' ~ storage.service)|trans}) }}" />{% endif %}
+							{% if each == 'other' %}
+								<twig:Form:Row><twig:Field label="{{ 'settings.storage.field.endpoint'|trans }}" name="endpoint" width="wide" value="{{ typed.endpoint ?? current.endpoint ?? '' }}" placeholder="https://s3.example.com" help="{{ 'settings.storage.service.other_text'|trans }}" /></twig:Form:Row>
+							{% elseif each == 'cloudflare-r2' %}
+								<twig:Form:Row><twig:Field label="{{ 'settings.storage.field.account'|trans }}" name="account" width="wide" value="{{ typed.account ?? current.account ?? '' }}" help="{{ 'settings.storage.field.account_help'|trans }}" pattern="[0-9a-fA-F]{32}" spellcheck="false" /></twig:Form:Row>
+							{% endif %}
+							<twig:Form:Row>
+								<twig:Field label="{{ 'settings.storage.field.bucket'|trans }}" name="bucket" value="{{ typed.bucket ?? current.bucket ?? '' }}" spellcheck="false" />
+								{% if each == 'amazon-s3' %}
+									<twig:Field label="{{ 'settings.storage.field.region'|trans }}" name="region" value="{{ typed.region ?? current.region ?? 'us-east-1' }}" placeholder="eu-west-3" spellcheck="false" />
+								{% elseif each == 'backblaze-b2' %}
+									<twig:Field label="{{ 'settings.storage.field.region'|trans }}" name="region" value="{{ typed.region ?? current.region ?? '' }}" placeholder="us-west-004" help="{{ 'settings.storage.field.b2_region_help'|trans }}" spellcheck="false" />
+								{% elseif each == 'other' %}
+									<twig:Field label="{{ 'settings.storage.field.region'|trans }}" name="region" value="{{ typed.region ?? current.region ?? 'us-east-1' }}" spellcheck="false" />
+								{% endif %}
+							</twig:Form:Row>
+							<twig:Field label="{{ 'settings.storage.field.prefix'|trans }}" name="prefix" value="{{ typed.prefix ?? current.prefix ?? '' }}" help="{{ 'settings.storage.field.prefix_help'|trans }}" :required="false" spellcheck="false" />
+							{% if each == 'other' %}
+								<twig:Field:Check label="{{ 'settings.storage.field.path_style'|trans }}" name="pathStyle" :checked="typed ? (typed.pathStyle ?? false ? true : false) : (same ? storage.pathStyle : true)" help="{{ 'settings.storage.field.path_style_help'|trans }}" />
+							{% endif %}
+						</fieldset>
+					{% endfor %}
+				</twig:Form:Section>
+				<twig:Form:Section title="{{ 'settings.storage.section.keys'|trans }}">
+					{% for each in services %}
+						{% set same = storage.service == each %}
+						{% set mine = each == chosen %}
+						{% set typed = mine ? form : {} %}
+						<fieldset class="barneyPanel" data-switch-target="panel" data-switch-for="{{ each }}"{{ mine ? '' : ' hidden disabled' }}>
+							<twig:Form:Row>
+								<twig:Field label="{{ 'settings.storage.field.access_key'|trans }}" name="accessKeyId" value="{{ typed.accessKeyId ?? (same ? storage.accessKeyId : '') }}" spellcheck="false" />
+								<twig:Field label="{{ 'settings.storage.field.secret'|trans }}" name="secret" type="password" autocomplete="off" spellcheck="false" :required="not same" help="{{ (same ? 'settings.storage.field.secret_keep' : 'settings.storage.field.secret_help')|trans }}" />
+							</twig:Form:Row>
+							<twig:Form:Actions>
+								<twig:Button label="{{ (same ? 'settings.storage.save' : 'settings.storage.connect')|trans }}" />
+								{% if same %}<button class="btn btn-ghost-danger ms-auto" type="submit" name="action" value="disconnect" formnovalidate>{{ 'settings.storage.disconnect'|trans }}</button>{% endif %}
+							</twig:Form:Actions>
+						</fieldset>
+					{% endfor %}
+				</twig:Form:Section>
+			</form>
+		</div></div>
+
+		<twig:block name="details">
+			{% if storage.connected %}
+				<twig:Facts :facts="{
+					('settings.storage.service.label'|trans): ('settings.storage.service.' ~ storage.service)|trans,
+					('settings.storage.field.bucket'|trans): {text: storage.bucket, code: true},
+					('settings.storage.field.endpoint'|trans): storage.service == 'amazon-s3' ? null : storage.endpoint,
+					('settings.storage.field.region'|trans): storage.region,
+					('settings.storage.field.prefix'|trans): storage.prefix ?: null,
+					('settings.storage.checked'|trans): storage.checkedAt|waited,
+				}" />
+				<twig:Facts class="mt-3" title="{{ 'settings.storage.folders'|trans }}" :facts="{
+					('settings.section.projects'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'project-logos/', code: true},
+					('settings.section.people'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'profile-images/', code: true},
+					('settings.section.backups'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'backups/', code: true},
+				}" />
+			{% endif %}
+		</twig:block>
+	</twig:Page>
+{% endblock %}

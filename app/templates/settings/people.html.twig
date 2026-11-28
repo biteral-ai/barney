@@ -21,7 +21,7 @@
 			<tbody>
 				{% for person in people %}
 					<tr>
-						<td>{{ person.name }}</td>
+						<td><span class="d-inline-flex align-items-center gap-2"><twig:Avatar name="{{ person.name }}" letters="2" size="xs" image="{{ person.image ? path('storage_file', {folder: 'profile-images', name: person.image}) : null }}" />{{ person.name }}</span></td>
 						<td>{{ person.email }}</td>
 						<td>{{ person.canSignIn ? 'settings.people.can_sign_in'|trans({count: person.recoveryCodesLeft}) : 'settings.people.invited'|trans }}</td>
 					</tr>
@@ -29,14 +29,16 @@
 			</tbody>
 		</table>
 
-		<h3>{{ 'settings.people.invite.title'|trans }}</h3>
-		<p class="text-secondary">{{ 'settings.people.help'|trans }}</p>
-		<form method="post">
-			<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Access\\Presentation\\Http\\PeopleController::CSRF_ID')) }}">
-			<twig:Field label="{{ 'access.field.email'|trans }}" name="email" type="email" />
-			<twig:Field label="{{ 'settings.people.name'|trans }}" name="name" help="{{ 'settings.people.invite.name_help'|trans }}" :required="false" />
-			<twig:Button label="{{ 'settings.people.invite.action'|trans }}" />
-		</form>
+		<twig:Form:Section title="{{ 'settings.people.invite.title'|trans }}" lead="{{ 'settings.people.help'|trans }}">
+			<form method="post">
+				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Access\\Presentation\\Http\\PeopleController::CSRF_ID')) }}">
+				<twig:Form:Row>
+					<twig:Field label="{{ 'access.field.email'|trans }}" name="email" type="email" />
+					<twig:Field label="{{ 'settings.people.name'|trans }}" name="name" help="{{ 'settings.people.invite.name_help'|trans }}" :required="false" />
+				</twig:Form:Row>
+				<twig:Form:Actions><twig:Button label="{{ 'settings.people.invite.action'|trans }}" /></twig:Form:Actions>
+			</form>
+		</twig:Form:Section>
 		</div></div>
 
 	</twig:Page>

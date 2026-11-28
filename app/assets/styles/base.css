@@ -1,0 +1,43 @@
+/*
+ * Barney's adjustments to Tabler's own parts, the same in every theme (owner, 2026-11-28: a flatter,
+ * calmer look). Colours stay in themes.css; a component's own styles in components/.
+ *
+ * - Buttons are flat: one solid colour, no gradient, no bevel, no shadow.
+ * - Code is set in JetBrains Mono, self-hosted like the two other typefaces.
+ * - Small labels (a table's headings, a section's label in a column, a menu's heading) are written
+ *   as sentences, never in capitals.
+ * - A notice's text is the text's own colour on the tone's tint, so it reads in every theme; only
+ *   its heading takes the tone.
+ * - Controls are compact: inputs, selects and buttons are 2.125rem tall, with no inner shadow.
+ * - Menus fade in, and rows change tint, over a tenth of a second; not under reduced motion.
+ */
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap; src: url("../fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+
+:root {
+	--tblr-font-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--tblr-code-font-size: .8125em;
+}
+code, pre, kbd, samp { font-family: var(--tblr-font-monospace); font-variant-ligatures: none; }
+
+.btn { --tblr-btn-box-shadow: none; --tblr-btn-padding-y: .375rem; --tblr-btn-padding-x: .75rem; background-image: none; box-shadow: none; }
+.form-control, .form-select { padding-top: .375rem; padding-bottom: .375rem; padding-inline-start: .625rem; font-size: .875rem; line-height: 1.25rem; box-shadow: none; }
+.btn-primary, .btn-danger, .btn-success, .btn-warning { --tblr-btn-border-color: transparent; --tblr-btn-hover-border-color: transparent; }
+
+.subheader, .table thead th, .dropdown-header {
+	font-size: .8125rem;
+	font-weight: var(--tblr-font-weight-medium);
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--tblr-secondary-color);
+}
+.table thead th { background: transparent; }
+
+.alert { color: var(--tblr-body-color); }
+.alert .alert-heading { color: var(--tblr-alert-variant-color); }
+
+@media (prefers-reduced-motion: no-preference) {
+	.dropdown-menu.show { animation: barneyAppear .1s ease-out; }
+	.dropdown-item, .nav-link, .barneyRow, .barneyJobRow { transition: background-color .1s ease-out, color .1s ease-out; }
+}
+@keyframes barneyAppear { from { opacity: 0; } }

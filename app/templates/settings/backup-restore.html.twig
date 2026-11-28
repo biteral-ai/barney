@@ -1,0 +1,30 @@
+{#
+ # Settings, Backups, restoring one (App\Backups\Presentation\Http\BackupsController::restore):
+ # says plainly that everything since is lost, and asks for the backups passphrase and for the word
+ # RESTORE typed out.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.backups.restore.title'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Page active="settings.backups" title="{{ 'settings.backups.restore.title'|trans }}">
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+			<div class="alert alert-danger" role="alert">
+				<h2 class="alert-heading h3">{{ 'settings.backups.restore.warning_title'|trans({when: moment|date('Y-m-d H:i', 'UTC') ~ ' UTC'}) }}</h2>
+				<p class="mb-2">{{ 'settings.backups.restore.warning'|trans({when: moment|date('Y-m-d H:i', 'UTC') ~ ' UTC'}) }}</p>
+				<p class="mb-0">{{ 'settings.backups.restore.warning_after'|trans }}</p>
+			</div>
+			{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+			<form method="post" autocomplete="off">
+				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Backups\\Presentation\\Http\\BackupsController::CSRF_ID')) }}">
+				<twig:Field label="{{ 'settings.backups.restore.passphrase'|trans }}" name="passphrase" type="password" autocomplete="off" />
+				<twig:Field label="{{ 'settings.backups.restore.confirm'|trans({word: confirmation}) }}" name="confirmation" autocomplete="off" spellcheck="false" placeholder="{{ confirmation }}" />
+				<div class="d-flex gap-2">
+					<button class="btn btn-danger" type="submit">{{ 'settings.backups.restore.go'|trans }}</button>
+					<a class="btn btn-ghost-secondary" href="{{ path('settings_backups') }}">{{ 'dialog.cancel'|trans }}</a>
+				</div>
+			</form>
+		</div></div>
+	</twig:Page>
+{% endblock %}

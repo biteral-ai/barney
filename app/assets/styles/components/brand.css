@@ -1,12 +1,11 @@
 /*
- * Component Brand: the logo drawn from the name's own outlines, in the text's colour, with the comb
- * in the theme's accent, the one colour the logo carries; sized by height, its width following its
- * proportions (the template gives the SVG its 95 by 24 ratio). Larger on pages outside the frame, with
+ * Component Brand: the logo drawn from the name's own outlines, the name and the comb both in the
+ * text's colour; sized by height, its width following its proportions (the template gives the SVG
+ * its 99 by 24 ratio). Larger on pages outside the frame, with
  * the Biteral line under it.
  */
 .brand { display: inline-flex; flex-direction: column; align-items: center; gap: .35rem; }
 .brandRow { display: inline-flex; align-items: center; gap: .5rem; }
 .brandLogo { width: auto; height: 1.5rem; color: var(--tblr-body-color); }
-.brandLogo .comb { color: var(--tblr-primary); }
 .brand.isStandalone .brandLogo { height: 2.25rem; }
 .brandBy { font-size: .8125rem; color: var(--tblr-secondary-color); }

@@ -1,0 +1,6 @@
+{#
+ # Badge: a state in a word or two, as a small rounded label in the state's colours. `state` is ok,
+ # waiting (it needs the person), problem, accent or, left out, neutral (badge.css).
+ #}
+{% props text, state = null %}
+<span {{ attributes.defaults({class: 'barneyBadge' ~ ({ok: ' isOk', waiting: ' isNeeds', problem: ' isProblem', accent: ' isAccent'}[state] ?? '')}) }}>{{ text }}</span>
