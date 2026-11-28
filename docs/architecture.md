@@ -138,9 +138,12 @@ the `storage` MinIO service of `compose.yaml`.
   theme, in `assets/styles/base.css` (flat buttons, sentence-case labels, calm notices, a short
   fade on menus; `docs/decisions/2026-11-28-design-pass.md`).
   Icons are Tabler's, inlined server-side by Symfony UX Icons, with Barney's own logo and mark
-  (`assets/icons/barney/`, `docs/decisions/2026-11-28-barney.md`). Three typefaces, all SIL Open Font
-  License and self-hosted, so the app loads nothing from other hosts: Schibsted Grotesk for the text,
-  Sora (the logo's) for headings, JetBrains Mono for code.
+  (`assets/icons/barney/`, `docs/decisions/2026-11-28-barney.md`). Two typefaces, both SIL Open Font
+  License and self-hosted, so the app loads nothing from other hosts: Atkinson Hyperlegible Next for
+  the text and the headings, JetBrains Mono for code. The logo is drawn from Geist's outlines.
+  Conversations can be set in another, chosen in Settings, Appearance (Geist, Inter, IBM Plex Sans,
+  Source Serif 4, Literata; also self-hosted, fetched only when chosen;
+  `assets/styles/chat-fonts.css`).
 - **Components** are listed in `app/templates/components/README.md`.
 
 ## Security, now and planned

@@ -10,7 +10,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Shared kernel, Presentation: the Settings entry in the navigation opens its first section. Each
- * section belongs to its own context (projects to Environments, hosts to Hosts, and so on).
+ * section belongs to its own context (hosts to Hosts, providers to Providers, and so on); a
+ * project's own settings are reached from the project at the top of the left column.
  */
 final readonly class SettingsController
 {
@@ -21,6 +22,6 @@ final readonly class SettingsController
 	#[Route('/settings', name: 'settings', methods: ['GET'])]
 	public function __invoke(): RedirectResponse
 	{
-		return new RedirectResponse($this->urls->generate('settings_projects'));
+		return new RedirectResponse($this->urls->generate('settings_hosts'));
 	}
 }

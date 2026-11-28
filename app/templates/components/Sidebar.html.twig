@@ -3,7 +3,8 @@
  # its own rounded block: the current project (Projects:Header: switch to another, its own
  # settings), its jobs (Jobs:List, `openJob` is the open one's id; the block that grows and
  # scrolls), Settings opening in place to the sections shared by every project, the week's use of
- # each AI provider, and who is signed in. `active` is `jobs` or `settings.<section>`.
+ # each AI provider, and who is signed in. Projects are not among Settings' sections: the project
+ # at the top reaches its own settings ("...") and adds a project (its switch menu). `active` is `jobs` or `settings.<section>`.
  #
  # The button beside the logo folds the column into a rail of icons and badges, and back
  # (sidebar_controller.js; remembered by the browser as `barney.sidebar`, applied before the first
@@ -14,7 +15,8 @@
  # form in its own stylesheet.
  #}
 {% props active, openJob = null %}
-{% set in_settings = active starts with 'settings' %}
+{# A project's own pages are reached from Projects:Header, so Settings stays closed on them. #}
+{% set in_settings = active starts with 'settings' and active != 'settings.projects' %}
 <aside class="navbar navbar-vertical navbar-expand-lg barneySidebar" aria-label="{{ 'nav.label'|trans }}" data-controller="sidebar">
 	<div class="container-fluid">
 		<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="{{ 'nav.open'|trans }}">
@@ -38,7 +40,7 @@
 						<div class="dropdown-menu{{ in_settings ? ' show' }}" id="sidebar-settings">
 							<div class="dropdown-menu-columns">
 								<div class="dropdown-menu-column">
-									{% for name in ['projects', 'hosts', 'providers', 'instructions', 'people', 'storage', 'backups', 'appearance'] %}
+									{% for name in ['hosts', 'providers', 'instructions', 'people', 'storage', 'backups', 'appearance'] %}
 										<a class="dropdown-item{{ active == 'settings.' ~ name ? ' active' }}" href="{{ path('settings_' ~ name) }}"{% if active == 'settings.' ~ name %} aria-current="page"{% endif %}>{{ ('settings.section.' ~ name)|trans }}</a>
 									{% endfor %}
 								</div>

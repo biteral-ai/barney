@@ -21,3 +21,5 @@
 .appearancePreviewSheet b.isShort { width: 60%; }
 .appearancePreviewSheet b.isNeeds { width: .45rem; height: .45rem; border-radius: 50%; background: var(--barney-waiting); opacity: 1; margin-top: auto; }
 @media (max-width: 575.98px) { .appearanceChoices.isThree { grid-template-columns: 1fr; } }
+/* A font's card: a line of a conversation set in that font (its own data-barney-chat-font, chat-fonts.css). */
+.appearanceFontSample { display: block; width: 100%; margin-bottom: .5rem; padding: .5rem .625rem; border-radius: 8px; background: var(--barney-hover); font-family: var(--barney-font-chat); font-size: .9375rem; line-height: 1.45; color: var(--tblr-body-color); }

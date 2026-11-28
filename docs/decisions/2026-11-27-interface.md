@@ -12,6 +12,6 @@ Approved by the owner through the drafts of 2026-11-27.
 - **Counts in tokens, never money.** A provider's weekly limits show with a mark where an even
   daily use would be.
 - **Colours**: petrol blue `#0b5c7a` (dark mode `#5cc0e0`) as the brand colour, amber `#f2b632`
-  reserved for "needs you". **Type**: Schibsted Grotesk, self-hosted.
+  reserved for "needs you". **Type**: Schibsted Grotesk, self-hosted (Geist since 2026-11-28, `2026-11-28-barney.md`).
 - **Mark**: two lenses that are also two eyes glancing up and sideways, the pupils slightly
   entering the rings (`app/assets/images/mark.svg`). The GitHub App posts as `lenny[bot]`.

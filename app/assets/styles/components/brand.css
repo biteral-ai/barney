@@ -1,7 +1,7 @@
 /*
  * Component Brand: the logo drawn from the name's own outlines, the name and the comb both in the
  * text's colour; sized by height, its width following its proportions (the template gives the SVG
- * its 99 by 24 ratio). Larger on pages outside the frame, with
+ * its 109 by 24 ratio). Larger on pages outside the frame, with
  * the Biteral line under it.
  */
 .brand { display: inline-flex; flex-direction: column; align-items: center; gap: .35rem; }

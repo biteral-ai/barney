@@ -13,10 +13,13 @@
 		<link rel="icon" href="{{ asset('images/favicon-32.png') }}" type="image/png" sizes="32x32">
 		<link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
 		<script>
-			// The theme chosen in Settings, Appearance (assets/controllers/appearance_controller.js),
-			// applied before the first paint so the page never flashes.
+			// The theme and the conversation font chosen in Settings, Appearance
+			// (assets/controllers/appearance_controller.js), applied before the first paint so the page
+			// never flashes.
 			(function () {
 				var families = {iris: 'both', github: 'both', solarized: 'both', dracula: 'dark', nord: 'dark'};
+				// The conversation fonts (Settings, Appearance; assets/styles/chat-fonts.css).
+				var chatFonts = ['atkinson-hyperlegible', 'geist', 'inter', 'ibm-plex-sans', 'source-serif-4', 'literata'];
 				var root = document.documentElement;
 				function apply() {
 					var family = 'iris', mode = 'system';
@@ -27,6 +30,10 @@
 					if (!families[family]) { family = 'iris'; }
 					var dark = families[family] === 'dark' || mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
 					root.setAttribute('data-barney-theme', family);
+					var chatFont = chatFonts[0];
+					try { chatFont = localStorage.getItem('barney.chatFont') || chatFonts[0]; } catch (error) {}
+					if (chatFonts.indexOf(chatFont) === -1) { chatFont = chatFonts[0]; }
+					root.setAttribute('data-barney-chat-font', chatFont);
 					root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
 				}
 				try {

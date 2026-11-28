@@ -7,6 +7,7 @@ import '@tabler/core';
 import '@tabler/core/dist/css/tabler.min.css';
 import './styles/themes.css';
 import './styles/base.css';
+import './styles/chat-fonts.css';
 import './styles/components/workspace.css';
 import './styles/components/brand.css';
 import './styles/components/avatar.css';

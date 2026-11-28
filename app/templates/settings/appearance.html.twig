@@ -1,7 +1,8 @@
 {#
  # Settings, Appearance (App\Shared\Presentation\Http\AppearanceController): the theme and the light
- # or dark side, chosen per browser (appearance_controller.js). Each theme's card is a small
- # picture of Barney drawn in that theme's own colours (appearance.css).
+ # or dark side, and the typeface of conversations, chosen per browser (appearance_controller.js).
+ # Each theme's card is a small picture of Barney drawn in that theme's own colours, each font's a
+ # line of a conversation set in it (appearance.css).
  #}
 {% extends 'base.html.twig' %}
 
@@ -38,6 +39,16 @@
 							</span>
 							<strong>{{ ('settings.appearance.theme.' ~ theme)|trans }}</strong>
 							<small>{{ ('settings.appearance.theme.' ~ theme ~ '_help')|trans }}</small>
+						</button>
+					{% endfor %}
+				</div>
+				<h2 class="h3 mb-1 mt-5">{{ 'settings.appearance.chat_font.title'|trans }}</h2>
+				<div class="appearanceChoices">
+					{% for font in chatFonts %}
+						<button type="button" class="appearanceChoice" data-appearance-target="chatFont" data-action="appearance#choose" data-appearance-kind-param="chatFont" data-appearance-value-param="{{ font }}" aria-pressed="false">
+							<span class="appearanceFontSample" data-barney-chat-font="{{ font }}" aria-hidden="true">{{ 'settings.appearance.chat_font.sample'|trans }}</span>
+							<strong>{{ ('settings.appearance.chat_font.' ~ font)|trans }}</strong>
+							<small>{{ ('settings.appearance.chat_font.' ~ font ~ '_help')|trans }}</small>
 						</button>
 					{% endfor %}
 				</div>

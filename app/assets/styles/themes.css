@@ -8,28 +8,30 @@
  * text in three strengths, a hover tone, and amber, which only ever means "this needs you".
  * Iris is Barney's own, in light and dark; GitHub, Solarized, Dracula and Nord follow those palettes.
  *
- * Two typefaces, both self-hosted: Schibsted Grotesk for the text, Sora (the logo's) for headings.
+ * The interface's typeface, self-hosted: Atkinson Hyperlegible Next, made by the Braille Institute
+ * so that no letter can be taken for another, for the text and the headings. The logo is drawn
+ * from Geist's outlines and needs no font. Code's typeface is in base.css; the conversations' can
+ * be another (chat-fonts.css).
  */
-@font-face { font-family: "Schibsted Grotesk"; font-weight: 400; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Schibsted Grotesk"; font-weight: 500; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Schibsted Grotesk"; font-weight: 600; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Schibsted Grotesk"; font-weight: 700; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-700-normal.woff2") format("woff2"); }
-@font-face { font-family: "Sora"; font-weight: 600; font-display: swap; src: url("../fonts/sora-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Sora"; font-weight: 700; font-display: swap; src: url("../fonts/sora-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: italic; font-weight: 400; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2"); }
 
 :root {
-	--tblr-font-sans-serif: "Schibsted Grotesk", system-ui, sans-serif;
-	--barney-font-headings: "Sora", "Schibsted Grotesk", system-ui, sans-serif;
+	--tblr-font-sans-serif: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+	--barney-font-headings: "Atkinson Hyperlegible Next", system-ui, sans-serif;
 	--tblr-border-radius: 8px;
 	--tblr-border-radius-lg: 12px;
 	--tblr-shadow-card: none;
 	--barney-radius-sheet: 12px;
 }
 
-/* Headings are set in Sora, the logo's typeface; the text stays in Schibsted Grotesk. */
+/* Headings: the text's typeface, tracked a little tighter. */
 h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .card-title, .modal-title, .projectHeaderName {
 	font-family: var(--barney-font-headings);
-	letter-spacing: -.02em;
+	letter-spacing: -.01em;
 }
 
 html[data-barney-theme="iris"][data-bs-theme="light"], [data-barney-theme="iris"][data-bs-theme="light"] {

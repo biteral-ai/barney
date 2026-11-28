@@ -47,5 +47,11 @@ Decided 2026-11-28 by the owner, after a review of every screen in light and dar
 - **The left column is on the page's tone in every theme**: Tabler set the navbar's colour on the
   navbar itself, to the sheet's white, so the gap between the column and the sheet did not show.
 
+- **The conversations' typeface is a choice in Settings, Appearance** (owner), Atkinson Hyperlegible
+  (Next, the interface's own) by default, then Geist (the logo's), Inter, IBM Plex Sans, Source
+  Serif 4 and Literata: the most legible sans, the logo's, a neutral screen sans, a technical one,
+  and two serifs for long answers. Per browser like
+  the theme; each card shows a line set in its font.
+
 Where: `app/assets/styles/base.css` (Tabler's parts, once for every theme) and the components
 (`app/templates/components/README.md`).

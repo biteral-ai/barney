@@ -16,9 +16,11 @@ contexts need the very same concept.
   caller catches the domain exception itself.
 - **`Infrastructure/Doctrine/UuidType`**: base of every id column type (36-character text).
 - **`Presentation/Http/HealthController`**: `GET /health`, 200 only when the database answers.
-- **`Presentation/Http/AppearanceController`**: `GET /settings/appearance`, the themes and light or
-  dark. It stores nothing: the choice lives in the browser for now. Its `THEMES` list, the inline
-  script of `base.html.twig` and `assets/styles/themes.css` must name the same themes.
+- **`Presentation/Http/AppearanceController`**: `GET /settings/appearance`, the themes, light or
+  dark, and the conversations' typeface. It stores nothing: the choices live in the browser for now.
+  Its `THEMES` list, the inline script of `base.html.twig` and `assets/styles/themes.css` must name
+  the same themes; its `CHAT_FONTS`, the same script and `assets/styles/chat-fonts.css` the same
+  fonts.
 - **`Presentation/Twig/WaitedExtension`**: the `waited` filter ("38 min", "2 h", "3 d").
 - **`Application/Port/Images`** (`Infrastructure/Images/GdImages`): takes PNG, JPEG or WebP (5 MB,
   8000 pixels at most) and draws it again as a centred square WebP; anything else is refused.

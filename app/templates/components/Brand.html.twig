@@ -1,5 +1,5 @@
 {#
- # Brand: Barney's logo (the name in Sora with the comb after it, assets/icons/barney/logo.svg),
+ # Brand: Barney's logo (the name in Geist with the comb after it, assets/icons/barney/logo.svg),
  # inline so the name and the comb take the text's colour (brand.css). On a
  # page outside Barney's frame (`standalone`: signing in, setting up access) it is larger and says
  # whose project it is. A development installation says so with a "dev" badge on every page.
@@ -7,7 +7,7 @@
 {% props standalone = false %}
 <span class="brand{{ standalone ? ' isStandalone' }}">
 	<span class="brandRow">
-		{{ ux_icon('barney:logo', {class: 'brandLogo', width: 99, height: 24, 'aria-label': 'app.name'|trans}) }}
+		{{ ux_icon('barney:logo', {class: 'brandLogo', width: 109, height: 24, 'aria-label': 'app.name'|trans}) }}
 		{% if not standalone %}{{ ux_icon('barney:mark', {class: 'brandMark', width: 24, height: 24, 'aria-label': 'app.name'|trans}) }}{% endif %}
 		{% if app.environment == 'dev' %}<span class="badge badge-sm bg-orange text-orange-fg brandDev" title="{{ 'app.dev_title'|trans }}">{{ 'app.dev'|trans }}</span>{% endif %}
 	</span>

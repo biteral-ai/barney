@@ -338,6 +338,21 @@ settings:
             dracula_help: The Dracula palette, dark only
             nord: Nord
             nord_help: Arctic blues, dark only
+        chat_font:
+            title: Conversation font
+            sample: Barney read three files and found where the turn begins.
+            geist: Geist
+            geist_help: The logo's typeface
+            inter: Inter
+            inter_help: Neutral, made for screens
+            ibm-plex-sans: IBM Plex Sans
+            ibm-plex-sans_help: Technical, with warmth
+            atkinson-hyperlegible: Atkinson Hyperlegible
+            atkinson-hyperlegible_help: Barney's own, every letter unmistakable
+            source-serif-4: Source Serif 4
+            source-serif-4_help: A serif for long answers
+            literata: Literata
+            literata_help: A serif made for reading on screens
     copy: Copy
     save: Save
     remove: Remove
