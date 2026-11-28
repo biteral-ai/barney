@@ -22,8 +22,8 @@
 		</button>
 		<div class="navbar-brand navbar-brand-autodark sidebarTop">
 			<a href="{{ path('jobs_new') }}" class="text-reset text-decoration-none"><twig:Brand /></a>
-			<twig:IconButton icon="tabler:layout-sidebar-left-collapse" label="{{ 'nav.fold'|trans }}" class="sidebarFold" data-action="sidebar#fold" />
-			<twig:IconButton icon="tabler:layout-sidebar-left-expand" label="{{ 'nav.unfold'|trans }}" class="sidebarUnfold" data-action="sidebar#unfold" />
+			<twig:IconButton icon="tabler:chevron-left" label="{{ 'nav.fold'|trans }}" class="sidebarFold" data-action="sidebar#fold" />
+			<twig:IconButton icon="tabler:chevron-right" label="{{ 'nav.unfold'|trans }}" class="sidebarUnfold" data-action="sidebar#unfold" />
 		</div>
 		<div class="collapse navbar-collapse" id="sidebar-menu">
 			<section class="sidebarBlock"><twig:Projects:Header /></section>
