@@ -6,7 +6,7 @@ namespace App\Hosts\Application\Port;
 
 /**
  * Hosts, Application port: makes SSH key pairs (ed25519, no passphrase: the private half is
- * encrypted by Lenny instead).
+ * encrypted by Barney instead).
  */
 interface KeyPairs
 {

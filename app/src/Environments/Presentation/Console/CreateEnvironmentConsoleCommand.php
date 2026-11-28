@@ -17,10 +17,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Environments, Presentation: `lenny:environments:create <project>`. Builds the image and starts
+ * Environments, Presentation: `barney:environments:create <project>`. Builds the image and starts
  * the container; prints the deploy key to add to the repository.
  */
-#[AsCommand(name: 'lenny:environments:create', description: 'Build and start a project\'s environment')]
+#[AsCommand(name: 'barney:environments:create', description: 'Build and start a project\'s environment')]
 final readonly class CreateEnvironmentConsoleCommand
 {
 	public function __construct(
@@ -49,7 +49,7 @@ final readonly class CreateEnvironmentConsoleCommand
 		$io->newLine();
 		$io->writeln($key);
 		$io->newLine();
-		$io->writeln('Then clone it: lenny:environments:clone '.$project);
+		$io->writeln('Then clone it: barney:environments:clone '.$project);
 
 		return Command::SUCCESS;
 	}

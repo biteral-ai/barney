@@ -8,7 +8,7 @@ use App\Shared\Domain\Identifier\ProjectId;
 
 /**
  * Runs, Domain: the aggregate for one turn: the provider's program run once, in a project's
- * environment, on behalf of one item, with the owner's message.
+ * environment, on behalf of one job, with the owner's message.
  *
  * It records what the ledger needs: when it ran, what the agent was doing (a short line per action,
  * as it happened), the reply, the session the next turn resumes, and the tokens per model. A turn
@@ -16,7 +16,8 @@ use App\Shared\Domain\Identifier\ProjectId;
  * read, so a worker that restarts goes on where the last one stopped.
  *
  * Invariants:
- * - a turn belongs to one project and one item for its whole life;
+ * - a turn belongs to one project and one job for its whole life;
+ * - it answers the person (`answer`), or names the job (`title`), which never resumes a session;
  * - it moves queued, running, then finished or failed, never back;
  * - the tokens and the reply are recorded once, when it ends;
  * - progress keeps its last 200 lines.
@@ -48,23 +49,42 @@ class Turn
 		private TurnId $id,
 		private ProjectId $projectId,
 		private string $projectKey,
-		private string $itemId,
+		private string $jobId,
 		private string $provider,
 		private string $message,
 		private ?string $resumedSessionId,
 		private \DateTimeImmutable $queuedAt,
+		private TurnPurpose $purpose,
 	) {
 		$this->status = TurnStatus::Queued->value;
 	}
 
-	public static function queue(TurnId $id, ProjectId $projectId, string $projectKey, string $itemId, string $provider, string $message, ?string $resumedSessionId, \DateTimeImmutable $now): self
+	public static function queue(TurnId $id, ProjectId $projectId, string $projectKey, string $jobId, string $provider, string $message, ?string $resumedSessionId, \DateTimeImmutable $now): self
+	{
+		return new self($id, $projectId, $projectKey, $jobId, $provider, self::validMessage($message), $resumedSessionId, $now, TurnPurpose::Answer);
+	}
+
+	/**
+	 * A turn that names the job from its first message.
+	 */
+	public static function queueTitle(TurnId $id, ProjectId $projectId, string $projectKey, string $jobId, string $provider, string $firstMessage, \DateTimeImmutable $now): self
+	{
+		return new self($id, $projectId, $projectKey, $jobId, $provider, self::validMessage($firstMessage), null, $now, TurnPurpose::Title);
+	}
+
+	private static function validMessage(string $message): string
 	{
 		$message = trim($message);
 		if ('' === $message) {
 			throw new \InvalidArgumentException('A turn needs a message.');
 		}
 
-		return new self($id, $projectId, $projectKey, $itemId, $provider, $message, $resumedSessionId, $now);
+		return $message;
+	}
+
+	public function purpose(): TurnPurpose
+	{
+		return $this->purpose;
 	}
 
 	public function start(\DateTimeImmutable $now): void
@@ -130,9 +150,9 @@ class Turn
 		return $this->projectKey;
 	}
 
-	public function itemId(): string
+	public function jobId(): string
 	{
-		return $this->itemId;
+		return $this->jobId;
 	}
 
 	public function provider(): string

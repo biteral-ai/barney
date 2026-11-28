@@ -1,9 +1,10 @@
-# Lenny, Claude working notes
+# Barney, Claude working notes
 
 ## TL;DR
 
-Lenny is the owner's interface to AI agents working on their projects: an Inbox of work items, a
-conversation per item, proposals, decisions and approvals, and a ledger of every action and the
+Barney (a Biteral project; called Lenny until 2026-11-28) is the owner's interface to AI agents
+working on their projects: the jobs of each project, a
+conversation per job, proposals, decisions and approvals, and a ledger of every action and the
 tokens it cost. Symfony 8.1 on PHP 8.4 and FrankenPHP, SQLite, Tabler, one container. It never
 runs git, ssh or an AI itself: a separate runner on the work host does, reached over SSH.
 
@@ -33,7 +34,7 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
     context, its purpose, the invariants it protects, and why.
 11. **A `CLAUDE.md` per context**, listed in `docs/context-map.md`: read it before working there,
     update it in the same change.
-12. **`docs/architecture.md` is normative**; every decision that shapes Lenny gets a dated file in
+12. **`docs/architecture.md` is normative**; every decision that shapes Barney gets a dated file in
     `docs/decisions/` (amend by adding, never by rewriting).
 13. **English** for code, comments, documents and commit messages.
 14. **Tests protect what matters**: critical paths, data isolation between projects, security
@@ -60,22 +61,22 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 |---|---|
 | First run on a new machine | `task install -- you@example.com "Your Name"`: keys, database, your setup link |
 | Start | `task up` (the app and the worker), then http://sarge:8490 (open to the private network, LAN and WARP; sarge's `/etc/nftables.conf` accepts 8490). Every page asks for a sign-in |
-| A work host | `task console -- lenny:hosts:add sarge Sarge 192.168.45.11` (prints what to run as root there), then `lenny:hosts:trust sarge`, `lenny:hosts:check sarge` |
-| A project's environment | `lenny:environments:configure <project> sarge git@github.com:owner/repo.git --setup="make init"`, then `lenny:environments:create`, add the printed deploy key on GitHub, `lenny:environments:clone`, `lenny:environments:run <project> setup` |
-| An AI provider | `lenny:providers:configure claude 2.1.289`, then `lenny:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment |
-| Instructions | `lenny:instructions:write <global|project> <guide|rule|skill> <name> [--description=...] < file.md` |
-| Ask a project's agent | `lenny:runs:try <project> "<question>"` (reads only) |
-| Sign in without the authenticator (development only) | `LENNY_DEV_PASSWORD_ONLY=1` in `app/.env.local`; ignored unless `APP_ENV=dev`; every page then shows the "dev" badge |
-| Let someone in | `task console -- lenny:access:invite <email> "<name>"` prints a one-time setup link (one hour). The same for a lost phone or password: their old access stops at once |
+| A work host | `task console -- barney:hosts:add sarge Sarge 192.168.45.11` (prints what to run as root there), then `barney:hosts:trust sarge`, `barney:hosts:check sarge` |
+| A project's environment | `barney:environments:configure <project> sarge git@github.com:owner/repo.git --setup="make init"`, then `barney:environments:create`, add the printed deploy key on GitHub, `barney:environments:clone`, `barney:environments:run <project> setup` |
+| An AI provider | `barney:providers:configure claude 2.1.289`, then `barney:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment |
+| Instructions | `barney:instructions:write <global|project> <guide|rule|skill> <name> [--description=...] < file.md` |
+| Ask a project's agent | `barney:runs:try <project> "<question>"` (reads only) |
+| Sign in without the authenticator (development only) | `BARNEY_DEV_PASSWORD_ONLY=1` in `app/.env.local`; ignored unless `APP_ENV=dev`; every page then shows the "dev" badge |
+| Let someone in | `task console -- barney:access:invite <email> "<name>"` prints a one-time setup link (one hour). The same for a lost phone or password: their old access stops at once |
 | Everything that must pass | `task ci` |
 | Console | `task console -- <command>` |
-| Add a project / open an item | `task console -- lenny:projects:add litmind Litmind`, `task console -- lenny:items:open litmind "Title" --source=sentry` |
+| Add a project / open a job | `task console -- barney:projects:add litmind Litmind`, `task console -- barney:jobs:open litmind "Title" --source=sentry` |
 
-`app/.env.local` (never committed) holds this installation's `APP_SECRET` and `LENNY_SECRETS_KEY`;
+`app/.env.local` (never committed) holds this installation's `APP_SECRET` and `BARNEY_SECRETS_KEY`;
 losing the second makes every stored secret unreadable.
 
 The `task` binary (taskfile.dev) is not installed on sarge yet; until it is, run the commands a
-task lists with `docker exec lenny-app sh -c 'cd /app && ...'`.
+task lists with `docker exec barney-app sh -c 'cd /app && ...'`.
 
 ## Deploying
 
@@ -88,15 +89,20 @@ its production is off limits, reads included.
 
 ## Gotchas
 
+- **Two names keep the app's first name, Lenny, on purpose.** The labels that derive the secrets' keys
+  (`lennyenc`, `lennyfpr` in `Shared/Infrastructure/Secrets/SodiumSecrets`): changing either makes
+  every stored secret unreadable. And what already exists on a work host keeps the name it was given
+  there (sarge's Linux account `lenny`, the host's `unix_user`). `docs/decisions/2026-11-28-barney.md`.
 - **The worker runs code it loaded at start.** After changing PHP code or clearing the dev cache,
-  restart it (`docker restart lenny-worker`; `task up` does it). It stops cleanly after the step
+  restart them (`docker restart barney-worker barney-worker-quick`; `task up` does it). It stops cleanly after the step
   it is doing (pcntl), at most ten minutes.
 - **Settings is the way in** for hosts, providers, projects, instructions and people; the console
   commands stay for scripts and recovery.
 
-- **A Twig component's content cannot define a page block.** A screen composes `<twig:Window>`,
-  `<twig:Rail>` and `<twig:Window:Panel>` itself instead of extending a layout with blocks.
-- **The SQLite file is `app/var/data/lenny_<env>.db`.** Tests build a fresh schema from the
+- **A Twig component's content cannot define a page block, and a component's blocks cannot be
+  passed through another component's content.** A screen is one `<twig:Page>` with its named
+  blocks (`actions`, `list`, `details`) written directly inside it.
+- **The SQLite file is `app/var/data/barney_<env>.db`.** Tests build a fresh schema from the
   mappings for every test (`tests/Support/FreshDatabase`); `doctrine:schema:validate` in `task ci`
   keeps the migrations in step with the mappings.
 

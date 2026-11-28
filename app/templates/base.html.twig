@@ -1,21 +1,37 @@
 {#
- # The page skeleton every screen extends. The stored colour choice is applied before the styles
- # load, so a dark-mode user never sees a light flash (ThemeSwitch component).
+ # The page skeleton every screen extends. The theme is applied before the styles load, so the
+ # page never flashes (Settings, Appearance).
  #}
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}" data-bs-theme="light">
+<html lang="{{ app.request.locale }}" data-bs-theme="light" data-barney-theme="iris">
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="robots" content="noindex">
 		<title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
-		<link rel="icon" href="{{ asset('images/mark.svg') }}" type="image/svg+xml">
+		<link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+		<link rel="icon" href="{{ asset('images/favicon-32.png') }}" type="image/png" sizes="32x32">
+		<link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
 		<script>
+			// The theme chosen in Settings, Appearance (assets/controllers/appearance_controller.js),
+			// applied before the first paint so the page never flashes.
 			(function () {
-				var choice = 'system';
-				try { choice = localStorage.getItem('lenny.theme') || 'system'; } catch (error) {}
-				var dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-				document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+				var families = {iris: 'both', github: 'both', solarized: 'both', dracula: 'dark', nord: 'dark'};
+				var root = document.documentElement;
+				function apply() {
+					var family = 'iris', mode = 'system';
+					try {
+						family = localStorage.getItem('barney.theme') || 'iris';
+						mode = localStorage.getItem('barney.mode') || 'system';
+					} catch (error) {}
+					if (!families[family]) { family = 'iris'; }
+					var dark = families[family] === 'dark' || mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+					root.setAttribute('data-barney-theme', family);
+					root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+				}
+				apply();
+				matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
+				window.barneyApplyTheme = apply;
 			})();
 		</script>
 		{% block importmap %}{{ importmap('app') }}{% endblock %}

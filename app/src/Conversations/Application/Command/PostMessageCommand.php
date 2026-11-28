@@ -7,7 +7,7 @@ namespace App\Conversations\Application\Command;
 use App\Shared\Application\Bus\Command;
 
 /**
- * Conversations, Application: a person writes on an item. The item passes to Lenny, and a turn
+ * Conversations, Application: a person writes on a job. The job passes to Barney, and a turn
  * is queued with the message.
  */
 final readonly class PostMessageCommand implements Command
@@ -15,7 +15,7 @@ final readonly class PostMessageCommand implements Command
 	public function __construct(
 		public string $projectId,
 		public string $projectKey,
-		public string $itemId,
+		public string $jobId,
 		public string $authorName,
 		public string $body,
 	) {

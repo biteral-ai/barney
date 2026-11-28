@@ -7,7 +7,7 @@ namespace App\Hosts\Application\Command;
 use App\Shared\Application\Bus\Command;
 
 /**
- * Hosts, Application: add a work host. Lenny makes the key pair; answers with the host's id.
+ * Hosts, Application: add a work host. Barney makes the key pair; answers with the host's id.
  */
 final readonly class AddHostCommand implements Command
 {
@@ -16,7 +16,7 @@ final readonly class AddHostCommand implements Command
 		public string $name,
 		public string $address,
 		public int $port = 22,
-		public string $user = 'lenny',
+		public string $user = 'barney',
 	) {
 	}
 }

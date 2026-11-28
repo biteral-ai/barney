@@ -16,14 +16,14 @@ use Symfony\Component\Process\Process;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Access, Presentation: `lenny:install <email> <name>`, the one command a new installation needs.
+ * Access, Presentation: `barney:install <email> <name>`, the one command a new installation needs.
  *
- * It makes this installation's keys (`APP_SECRET`, `LENNY_SECRETS_KEY`) in `.env.local` when they
+ * It makes this installation's keys (`APP_SECRET`, `BARNEY_SECRETS_KEY`) in `.env.local` when they
  * are missing, and never replaces them; brings the database up to date; and prints the first
- * person's setup link. Everything else (hosts, providers, projects) is then done from Lenny's
+ * person's setup link. Everything else (hosts, providers, projects) is then done from Barney's
  * Settings. Safe to run again: with its keys and database in place it only prints a new link.
  */
-#[AsCommand(name: 'lenny:install', description: 'Prepare a new installation and print the first person\'s setup link')]
+#[AsCommand(name: 'barney:install', description: 'Prepare a new installation and print the first person\'s setup link')]
 final readonly class InstallConsoleCommand
 {
 	public function __construct(
@@ -47,11 +47,11 @@ final readonly class InstallConsoleCommand
 		if (1 !== preg_match('/^APP_SECRET=\S+/m', $existing)) {
 			$missing[] = 'APP_SECRET='.bin2hex(random_bytes(32));
 		}
-		if (1 !== preg_match('/^LENNY_SECRETS_KEY=\S+/m', $existing)) {
-			$missing[] = 'LENNY_SECRETS_KEY='.base64_encode(random_bytes(32));
+		if (1 !== preg_match('/^BARNEY_SECRETS_KEY=\S+/m', $existing)) {
+			$missing[] = 'BARNEY_SECRETS_KEY='.base64_encode(random_bytes(32));
 		}
 		if ([] !== $missing) {
-			$header = '' === $existing ? "# This installation's own keys (lenny:install). Never commit this file; losing\n# LENNY_SECRETS_KEY makes every stored secret unreadable.\n" : "\n";
+			$header = '' === $existing ? "# This installation's own keys (barney:install). Never commit this file; losing\n# BARNEY_SECRETS_KEY makes every stored secret unreadable.\n" : "\n";
 			if (false === file_put_contents($local, $header.implode("\n", $missing)."\n", \FILE_APPEND)) {
 				$io->error('Could not write '.$local.'.');
 
@@ -60,7 +60,7 @@ final readonly class InstallConsoleCommand
 			chmod($local, 0o600);
 			$io->writeln('Made this installation\'s keys in .env.local. Keep a copy somewhere safe.');
 			// The keys are read when the application starts: the rest runs in a fresh process.
-			$rest = new Process(['php', 'bin/console', 'lenny:install', $email, $name], $this->projectDir, null, null, 600);
+			$rest = new Process(['php', 'bin/console', 'barney:install', $email, $name], $this->projectDir, null, null, 600);
 			$rest->run(static function (string $type, string $output) use ($io): void {
 				$io->write($output);
 			});
@@ -89,7 +89,7 @@ final readonly class InstallConsoleCommand
 			return Command::FAILURE;
 		}
 		\assert(\is_string($token));
-		$io->success('Lenny is installed.');
+		$io->success('Barney is installed.');
 		$io->writeln('Open this link within the hour to choose your password and add your authenticator app:');
 		$io->newLine();
 		$io->writeln($this->urls->generate('access_setup', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL));

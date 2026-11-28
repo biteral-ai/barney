@@ -13,11 +13,11 @@ final class ProviderNotReady extends DomainException
 {
 	public static function unknown(string $key): self
 	{
-		return new self('There is no provider "'.$key.'". Add it with lenny:providers:configure '.$key.'.');
+		return new self('There is no provider "'.$key.'". Add it with barney:providers:configure '.$key.'.');
 	}
 
 	public static function noCredential(string $key): self
 	{
-		return new self('The provider "'.$key.'" has no credential yet. Set it with lenny:providers:credential '.$key.'.');
+		return new self('The provider "'.$key.'" has no credential yet. Set it with barney:providers:credential '.$key.'.');
 	}
 }

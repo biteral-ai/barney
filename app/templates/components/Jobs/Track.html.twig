@@ -1,0 +1,12 @@
+{#
+ # Jobs:Track: a job's phases as thin segments (phases.css): behind it in the accent, where it is
+ # in amber when it waits for the person. A parked job shows the phases without one marked.
+ #}
+{% props job, track %}
+{% set here = job.phase == 'parked' ? null : job.phase %}
+{% set reached = here ? track|keys|filter(i => track[i] == here)|first : -1 %}
+<ol class="barneyPhases">
+	{% for phase in track %}
+		<li class="{{ loop.index0 < reached ? 'isDone' }}{{ phase == here ? ' isHere' ~ (job.turn == 'owner' ? ' isNeeds') }}">{{ ('job.phase.' ~ phase)|trans }}</li>
+	{% endfor %}
+</ol>

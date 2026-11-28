@@ -17,11 +17,11 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Hosts, Presentation: `lenny:hosts:trust <key>`. Shows the fingerprint of the key the machine
+ * Hosts, Presentation: `barney:hosts:trust <key>`. Shows the fingerprint of the key the machine
  * answers with and trusts it only when it matches the one the machine itself prints
  * (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), typed or confirmed by the owner.
  */
-#[AsCommand(name: 'lenny:hosts:trust', description: 'Check and trust a work host\'s own SSH key')]
+#[AsCommand(name: 'barney:hosts:trust', description: 'Check and trust a work host\'s own SSH key')]
 final readonly class TrustHostConsoleCommand
 {
 	public function __construct(
@@ -63,7 +63,7 @@ final readonly class TrustHostConsoleCommand
 
 			return Command::FAILURE;
 		}
-		$io->success('The key of "'.$key.'" is trusted. Check the host with lenny:hosts:check '.$key);
+		$io->success('The key of "'.$key.'" is trusted. Check the host with barney:hosts:check '.$key);
 
 		return Command::SUCCESS;
 	}

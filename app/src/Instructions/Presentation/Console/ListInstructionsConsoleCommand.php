@@ -14,9 +14,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Instructions, Presentation: `lenny:instructions:list <scope>`.
+ * Instructions, Presentation: `barney:instructions:list <scope>`.
  */
-#[AsCommand(name: 'lenny:instructions:list', description: 'List the guides, rules and skills of every project or of one')]
+#[AsCommand(name: 'barney:instructions:list', description: 'List the guides, rules and skills of every project or of one')]
 final readonly class ListInstructionsConsoleCommand
 {
 	public function __construct(private QueryBus $queries)

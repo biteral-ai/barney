@@ -14,9 +14,14 @@ interface MessageRepository
 	public function add(Message $message): void;
 
 	/**
-	 * One item's conversation, oldest first, within its project only.
+	 * One job's conversation, oldest first, within its project only.
 	 *
 	 * @return list<Message>
 	 */
-	public function ofItem(ProjectId $projectId, string $itemId): array;
+	public function ofJob(ProjectId $projectId, string $jobId): array;
+
+	/**
+	 * Deletes every message of the job, for good.
+	 */
+	public function removeOfJob(ProjectId $projectId, string $jobId): void;
 }

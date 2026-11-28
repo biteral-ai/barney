@@ -7,8 +7,8 @@ namespace App\Hosts\Application\Command;
 use App\Shared\Domain\Exception\DomainException;
 
 /**
- * Hosts, Application: Lenny cannot act on this host yet: it does not exist, or its own SSH key was
- * never trusted (`lenny:hosts:trust`).
+ * Hosts, Application: Barney cannot act on this host yet: it does not exist, or its own SSH key was
+ * never trusted (`barney:hosts:trust`).
  */
 final class HostNotReady extends DomainException
 {
@@ -19,6 +19,6 @@ final class HostNotReady extends DomainException
 
 	public static function untrusted(string $host): self
 	{
-		return new self('The SSH key of "'.$host.'" is not trusted yet. Check it with lenny:hosts:trust '.$host.'.');
+		return new self('The SSH key of "'.$host.'" is not trusted yet. Check it with barney:hosts:trust '.$host.'.');
 	}
 }

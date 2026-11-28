@@ -18,7 +18,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Projects, Presentation: switches the project the person is looking at, from the selector in
- * the navigation. Goes back to the Inbox, since an item open before belongs to the old project.
+ * the navigation. Goes to a new job, since a job open before belongs to the old project.
  */
 final readonly class ChooseProjectController
 {
@@ -43,6 +43,6 @@ final readonly class ChooseProjectController
 			throw new NotFoundHttpException('No such project.');
 		}
 
-		return new RedirectResponse($this->urls->generate('items_inbox'));
+		return new RedirectResponse($this->urls->generate('jobs_new'));
 	}
 }

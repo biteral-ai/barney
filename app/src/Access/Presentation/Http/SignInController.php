@@ -31,7 +31,7 @@ final readonly class SignInController
 	public function __invoke(): Response
 	{
 		if ($this->authorization->isGranted('ROLE_USER')) {
-			return new RedirectResponse($this->urls->generate('items_inbox'));
+			return new RedirectResponse($this->urls->generate('jobs_new'));
 		}
 		$error = $this->authentication->getLastAuthenticationError();
 

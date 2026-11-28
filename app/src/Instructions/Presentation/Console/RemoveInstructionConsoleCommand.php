@@ -13,9 +13,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Instructions, Presentation: `lenny:instructions:remove <scope> <kind> <name>`.
+ * Instructions, Presentation: `barney:instructions:remove <scope> <kind> <name>`.
  */
-#[AsCommand(name: 'lenny:instructions:remove', description: 'Remove a guide, rule or skill')]
+#[AsCommand(name: 'barney:instructions:remove', description: 'Remove a guide, rule or skill')]
 final readonly class RemoveInstructionConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

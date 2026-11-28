@@ -17,7 +17,7 @@ use App\Shared\Application\Bus\QueryBus;
 
 /**
  * Runs, Application: what every turn starts with: where the project runs (Environments), what
- * Lenny gives it (Instructions: the guidance as one file, preceded by `$preface`; the skills as one
+ * Barney gives it (Instructions: the guidance as one file, preceded by `$preface`; the skills as one
  * plugin), and the command and credential (Providers), with the tools the turn allows.
  */
 final readonly class TurnPreparation
@@ -45,6 +45,19 @@ final readonly class TurnPreparation
 	}
 
 	/**
+	 * A small task for the program's lightest model: no instructions, no skills, no tools, no
+	 * session; only the prompt.
+	 *
+	 * @return array{files: TurnFiles, turn: PreparedTurn}
+	 */
+	public function prepareLight(EnvironmentTarget $target, string $prompt): array
+	{
+		$request = new TurnRequest($prompt, null, [], null, [], true);
+
+		return ['files' => new TurnFiles([]), 'turn' => $this->queries->ask(new PrepareTurnQuery((string) $target->provider, $request), PreparedTurn::class)];
+	}
+
+	/**
 	 * @return array{files: TurnFiles, turn: PreparedTurn}
 	 */
 	public function prepare(EnvironmentTarget $target, string $project, string $turnId, string $message, ?string $sessionId, string $preface = ''): array
@@ -57,7 +70,7 @@ final readonly class TurnPreparation
 			$files['instructions.md'] = $guidance."\n";
 		}
 		if ([] !== $instructions->skills) {
-			$files['plugin/.claude-plugin/plugin.json'] = (string) json_encode(['name' => 'lenny', 'version' => '1.0.0', 'description' => 'Skills written in Lenny'], \JSON_PRETTY_PRINT);
+			$files['plugin/.claude-plugin/plugin.json'] = (string) json_encode(['name' => 'barney', 'version' => '1.0.0', 'description' => 'Skills written in Barney'], \JSON_PRETTY_PRINT);
 			foreach ($instructions->skills as $skill) {
 				$files['plugin/skills/'.$skill->name.'/SKILL.md'] = $skill->file();
 			}

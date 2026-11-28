@@ -1,6 +1,6 @@
 # Providers
 
-The AI providers Lenny runs turns with, behind one port so another program is one more adapter
+The AI providers Barney runs turns with, behind one port so another program is one more adapter
 (`docs/decisions/2026-11-27-providers.md`). Claude Code is the first.
 
 ## The model
@@ -30,18 +30,18 @@ The AI providers Lenny runs turns with, behind one port so another program is on
   --strict-mcp-config --permission-mode dontAsk --tools X --allowed-tools X`, plus `--resume`,
   `--append-system-prompt-file` and `--plugin-dir` when given. Credentials: `CLAUDE_CODE_OAUTH_TOKEN`
   (a token from `claude setup-token`) or `ANTHROPIC_API_KEY`.
-- **Console**: `lenny:providers:configure <key> <version> [--kind] [--model]`,
-  `lenny:providers:credential <key> [--kind]` (asks without showing, or reads standard input),
-  `lenny:providers:show <key>`.
+- **Console**: `barney:providers:configure <key> <version> [--kind] [--model]`,
+  `barney:providers:credential <key> [--kind]` (asks without showing, or reads standard input),
+  `barney:providers:show <key>`.
 - Table `providers_provider`.
-- **Settings, Providers** (`Presentation/Http/ProvidersController`): add one (the version Lenny
+- **Settings, Providers** (`Presentation/Http/ProvidersController`): add one (the version Barney
   was last tested with is proposed, `TESTED_VERSION`), store its credential (a password field,
   never shown back), change its version or model, see its last reported limits.
 
 ## Gotchas
 
 - Pinning another version changes nothing in running environments until they are created again
-  (`lenny:environments:create`), which rebuilds the image.
+  (`barney:environments:create`), which rebuilds the image.
 - With a subscription token and no model set, Claude Code 2.1.289 chose `claude-sonnet-5-5` in the
   first real turn (2026-11-27). Set `--model` to choose.
 - Only the weekly window was reported in the first real turn; the five-hour window may not appear.

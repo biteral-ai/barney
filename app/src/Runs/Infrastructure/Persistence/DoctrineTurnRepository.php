@@ -7,6 +7,7 @@ namespace App\Runs\Infrastructure\Persistence;
 use App\Runs\Domain\Turn\Turn;
 use App\Runs\Domain\Turn\TurnId;
 use App\Runs\Domain\Turn\TurnRepository;
+use App\Shared\Domain\Identifier\ProjectId;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -34,8 +35,20 @@ final readonly class DoctrineTurnRepository implements TurnRepository
 		return $this->entities->find(Turn::class, $id);
 	}
 
-	public function ofItem(string $itemId): array
+	public function ofJob(string $jobId): array
 	{
-		return array_values($this->entities->getRepository(Turn::class)->findBy(['itemId' => $itemId], ['queuedAt' => 'ASC']));
+		return array_values($this->entities->getRepository(Turn::class)->findBy(['jobId' => $jobId], ['queuedAt' => 'ASC']));
+	}
+
+	public function removeOfJob(ProjectId $projectId, string $jobId): void
+	{
+		$this->entities->createQueryBuilder()
+			->delete(Turn::class, 'turn')
+			->where('turn.projectId = :project')
+			->andWhere('turn.jobId = :job')
+			->setParameter('project', $projectId, 'project_id')
+			->setParameter('job', $jobId)
+			->getQuery()
+			->execute();
 	}
 }

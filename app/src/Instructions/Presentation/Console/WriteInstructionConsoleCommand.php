@@ -14,10 +14,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Instructions, Presentation: `lenny:instructions:write <scope> <kind> <name> [--description]`,
+ * Instructions, Presentation: `barney:instructions:write <scope> <kind> <name> [--description]`,
  * with the text on standard input. Until the Settings screen edits them.
  */
-#[AsCommand(name: 'lenny:instructions:write', description: 'Write a guide, rule or skill for every project or for one (text on standard input)')]
+#[AsCommand(name: 'barney:instructions:write', description: 'Write a guide, rule or skill for every project or for one (text on standard input)')]
 final readonly class WriteInstructionConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

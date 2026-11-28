@@ -2,4 +2,4 @@
  * Component Log (templates/components/Log.html.twig): a step's output, at most half a window
  * tall, scrolling on its own.
  */
-.lennyLog { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+.barneyLog { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }

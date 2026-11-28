@@ -15,11 +15,11 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Providers, Presentation: `lenny:providers:credential <key> [--kind]`. Asks for the credential
+ * Providers, Presentation: `barney:providers:credential <key> [--kind]`. Asks for the credential
  * without showing it (or reads it from standard input when piped), so it never appears in a
  * command line or the shell's history.
  */
-#[AsCommand(name: 'lenny:providers:credential', description: 'Give a provider its token or key')]
+#[AsCommand(name: 'barney:providers:credential', description: 'Give a provider its token or key')]
 final readonly class SetCredentialConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

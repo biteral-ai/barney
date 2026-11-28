@@ -1,9 +1,10 @@
 # Development environment, driven exclusively through the Taskfile (`task up`).
 #
-# Two services from one image: the Symfony application on FrankenPHP, and the worker that does
-# long work in the background (building environments, cloning, setups; later the agents' turns).
+# Three services from one image: the Symfony application on FrankenPHP, the worker that does
+# long work in the background (building environments, cloning, setups, the agents' turns), and a
+# second worker for short work that must not wait behind it (naming jobs).
 # Their one SQLite database lives in app/var/data, so there is no database container.
-name: lenny
+name: barney
 
 services:
   app:
@@ -13,8 +14,8 @@ services:
       args:
         UID: ${UID:-1000}
         GID: ${GID:-1000}
-    image: lenny/php-dev
-    container_name: lenny-app
+    image: barney/php-dev
+    container_name: barney-app
     user: "${UID:-1000}:${GID:-1000}"
     environment:
       APP_ENV: dev
@@ -26,8 +27,8 @@ services:
       - "${PORT_WEB:-8490}:80"
 
   worker:
-    image: lenny/php-dev
-    container_name: lenny-worker
+    image: barney/php-dev
+    container_name: barney-worker
     user: "${UID:-1000}:${GID:-1000}"
     environment:
       APP_ENV: dev
@@ -44,5 +45,26 @@ services:
       disable: true
     # Stopping waits for the step in progress to end (a project's setup can take minutes).
     stop_grace_period: 10m
+    depends_on:
+      - app
+
+  # The second worker: short background work that must not wait behind the first one's (naming a
+  # job while its first turn runs), from the `quick` transport.
+  worker-quick:
+    image: barney/php-dev
+    container_name: barney-worker-quick
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      APP_ENV: dev
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./app:/app
+    working_dir: /app
+    command: ["php", "bin/console", "messenger:consume", "quick", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    stop_grace_period: 2m
     depends_on:
       - app

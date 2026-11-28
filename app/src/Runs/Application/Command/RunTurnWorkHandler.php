@@ -29,7 +29,7 @@ use App\Shared\Domain\Time\Clock;
  *
  * It starts the turn (unless a worker that stopped already had), then reads its journal from the
  * turn's cursor every second, keeping a line per action the agent takes, saved at most every two
- * seconds so the item's page follows it. When the program ends it reads the outcome, keeps the
+ * seconds so the job's page follows it. When the program ends it reads the outcome, keeps the
  * tokens and the limits, cleans the turn's folder, and announces TurnEnded. A turn longer than
  * thirty minutes is ended as failed.
  */
@@ -60,7 +60,7 @@ final readonly class RunTurnWorkHandler
 		try {
 			$target = $this->preparation->target($turn->projectKey());
 			if (TurnStatus::Queued === $turn->status()) {
-				$prepared = $this->preparation->prepare($target, $turn->projectKey(), $this->runId($turn), $turn->message(), $turn->resumedSessionId(), $this->briefing($work->itemTitle));
+				$prepared = $this->preparation->prepare($target, $turn->projectKey(), $this->runId($turn), $turn->message(), $turn->resumedSessionId(), $this->briefing($work->jobTitle));
 				$this->runner->start($target, $this->runId($turn), $prepared['files'], $prepared['turn']);
 				$turn->start($this->clock->now());
 				$this->turns->save($turn);
@@ -90,7 +90,7 @@ final readonly class RunTurnWorkHandler
 		$this->events->publish(new TurnEnded(
 			$turn->id()->toString(),
 			$turn->projectId()->toString(),
-			$turn->itemId(),
+			$turn->jobId(),
 			TurnStatus::Failed === $turn->status(),
 			TurnStatus::Failed === $turn->status() ? (string) $turn->failure() : (string) $turn->reply(),
 			$turn->totalTokens(),
@@ -133,13 +133,13 @@ final readonly class RunTurnWorkHandler
 	/**
 	 * What the agent is told about its situation, before the owner's guidance.
 	 */
-	private function briefing(string $itemTitle): string
+	private function briefing(?string $jobTitle): string
 	{
 		return implode("\n", [
-			'# Working with Lenny',
+			'# Working with Barney',
 			'',
-			'You are working on one item of this project, through Lenny, the owner\'s interface to its agents.',
-			'The item: "'.$itemTitle.'".',
+			'You are working on one job of this project, through Barney, the owner\'s interface to its agents.',
+			null === $jobTitle ? 'The job has no title yet: it starts with the message below.' : 'The job: "'.$jobTitle.'".',
 			'In this phase you may read and search the repository; you cannot change anything.',
 			'When something needs the owner\'s decision, end your reply with that question, plainly.',
 		]);

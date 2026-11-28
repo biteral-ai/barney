@@ -1,0 +1,23 @@
+/*
+ * Settings, Appearance: the choices as cards, the chosen one ringed in the accent. A theme's
+ * preview is drawn by its own variables (it carries data-barney-theme and data-bs-theme): a strip
+ * of sidebar and a sheet with a bubble, two lines of text and an amber mark.
+ */
+.appearanceChoices { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem; }
+.appearanceChoices.isThree { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.appearanceChoice { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .75rem; text-align: start; border: 1px solid var(--tblr-border-color); border-radius: 12px; background: var(--tblr-bg-surface); color: var(--tblr-body-color); }
+.appearanceChoice:hover { border-color: var(--tblr-primary); }
+.appearanceChoice.isChosen { border-color: var(--tblr-primary); box-shadow: 0 0 0 3px var(--barney-accent-soft); }
+.appearanceChoice:disabled { opacity: .45; cursor: not-allowed; }
+.appearanceChoice small { color: var(--tblr-secondary-color); }
+.appearancePreviews { display: flex; gap: .4rem; width: 100%; margin-bottom: .5rem; }
+.appearancePreview { flex: 1; display: grid; grid-template-columns: 28% 1fr; height: 4.5rem; padding: .3rem; gap: .3rem; border-radius: 8px; background: var(--tblr-body-bg); border: 1px solid var(--tblr-border-color); }
+.appearancePreview i { display: flex; flex-direction: column; gap: .2rem; padding: .25rem; border-radius: 5px; }
+.appearancePreview b { display: block; height: .3rem; border-radius: 3px; background: var(--barney-faint); opacity: .6; }
+.appearancePreviewSide b:first-child { background: var(--tblr-primary); opacity: 1; }
+.appearancePreviewSheet { background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); }
+.appearancePreviewSheet b.isMine { align-self: flex-end; width: 55%; height: .55rem; background: var(--barney-accent-soft); opacity: 1; }
+.appearancePreviewSheet b.isText { background: var(--tblr-body-color); opacity: .5; }
+.appearancePreviewSheet b.isShort { width: 60%; }
+.appearancePreviewSheet b.isNeeds { width: .45rem; height: .45rem; border-radius: 50%; background: var(--barney-waiting); opacity: 1; margin-top: auto; }
+@media (max-width: 575.98px) { .appearanceChoices.isThree { grid-template-columns: 1fr; } }

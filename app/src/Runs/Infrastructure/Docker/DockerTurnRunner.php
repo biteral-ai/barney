@@ -14,7 +14,7 @@ use App\Runs\Application\Port\TurnRunner;
 /**
  * Runs, Infrastructure: turns in a project's container, through Hosts' WorkHosts.
  *
- * A turn's folder is `/lenny/turns/<turn>/`, made by root: the files Lenny gives the turn are only
+ * A turn's folder is `/barney/turns/<turn>/`, made by root: the files Barney gives the turn are only
  * readable by the agent, so it cannot change the instructions it is given. Only the journal
  * (`journal.jsonl`), the program's error output and its exit code are the agent's to write. The
  * program starts detached (`docker exec --detach`), as `agent`, in the clone; the credential
@@ -23,7 +23,7 @@ use App\Runs\Application\Port\TurnRunner;
  */
 final readonly class DockerTurnRunner implements TurnRunner
 {
-	private const string ROOT = '/lenny/turns';
+	private const string ROOT = '/barney/turns';
 
 	public function __construct(private WorkHosts $hosts)
 	{

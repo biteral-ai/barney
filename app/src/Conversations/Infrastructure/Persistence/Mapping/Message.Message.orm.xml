@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Conversations: the Message aggregate. Read by item, within its project. -->
+<!-- Conversations: the Message aggregate. Read by job, within its project. -->
 <doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                   xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
     <entity name="App\Conversations\Domain\Message\Message" table="conversations_message">
         <indexes>
-            <index name="conversations_message_item" columns="project_id,item_id,created_at"/>
+            <index name="conversations_message_job" columns="project_id,job_id,created_at"/>
         </indexes>
         <id name="id" type="message_id"/>
         <field name="projectId" type="project_id"/>
-        <field name="itemId" type="string" length="36"/>
+        <field name="jobId" type="string" length="36"/>
         <field name="author" type="string" length="10"/>
         <field name="authorName" type="string" length="200"/>
         <field name="body" type="text"/>

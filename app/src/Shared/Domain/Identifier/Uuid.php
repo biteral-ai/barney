@@ -8,7 +8,7 @@ namespace App\Shared\Domain\Identifier;
  * Shared kernel, Domain: the base of every aggregate's typed id.
  *
  * Every aggregate is identified by a UUID v7 (time-ordered, so ids sort by creation and index
- * well), wrapped in a class of its own (`ItemId`, `ProjectId`) so that an item's id can never be
+ * well), wrapped in a class of its own (`JobId`, `ProjectId`) so that a job's id can never be
  * passed where a project's is expected. Pure PHP: generation and validation are done here, not
  * by a framework component, to keep the Domain framework-free.
  */

@@ -7,13 +7,13 @@ namespace App\Conversations\Presentation\Twig;
 use App\Conversations\Application\Query\ThreadQuery;
 use App\Conversations\Application\Query\ThreadView;
 use App\Conversations\Presentation\Http\PostMessageController;
-use App\Runs\Application\Query\ItemTurnsQuery;
-use App\Runs\Application\Query\ItemTurnsView;
+use App\Runs\Application\Query\JobTurnsQuery;
+use App\Runs\Application\Query\JobTurnsView;
 use App\Shared\Application\Bus\QueryBus;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
- * Conversations, Presentation: an item's conversation: the messages, the agent's turn while it
+ * Conversations, Presentation: a job's conversation: the messages, the agent's turn while it
  * runs (refreshing itself until it ends), and the box to write in.
  */
 #[AsTwigComponent('Conversations:Thread', template: 'components/Conversations/Thread.html.twig')]
@@ -23,11 +23,11 @@ final class Thread
 
 	public string $projectId = '';
 
-	public string $itemId = '';
+	public string $jobId = '';
 
 	private ?ThreadView $thread = null;
 
-	private ?ItemTurnsView $turns = null;
+	private ?JobTurnsView $turns = null;
 
 	public function __construct(private readonly QueryBus $queries)
 	{
@@ -35,11 +35,11 @@ final class Thread
 
 	public function thread(): ThreadView
 	{
-		return $this->thread ??= $this->queries->ask(new ThreadQuery($this->projectId, $this->itemId), ThreadView::class);
+		return $this->thread ??= $this->queries->ask(new ThreadQuery($this->projectId, $this->jobId), ThreadView::class);
 	}
 
-	public function turns(): ItemTurnsView
+	public function turns(): JobTurnsView
 	{
-		return $this->turns ??= $this->queries->ask(new ItemTurnsQuery($this->projectId, $this->itemId), ItemTurnsView::class);
+		return $this->turns ??= $this->queries->ask(new JobTurnsQuery($this->projectId, $this->jobId), JobTurnsView::class);
 	}
 }

@@ -14,10 +14,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Hosts, Presentation: `lenny:hosts:check <key>`. Connects and says whether the host can run
+ * Hosts, Presentation: `barney:hosts:check <key>`. Connects and says whether the host can run
  * environments.
  */
-#[AsCommand(name: 'lenny:hosts:check', description: 'Check that a work host can run environments')]
+#[AsCommand(name: 'barney:hosts:check', description: 'Check that a work host can run environments')]
 final readonly class CheckHostConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

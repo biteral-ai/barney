@@ -1,9 +1,0 @@
-{#
- # Nav:Link: one entry of the navigation, with an optional count of what needs the person there.
- #}
-{% props route, icon, label, active = false, count = 0 %}
-<a class="nav-link{{ active ? ' active' }}" href="{{ path(route) }}" title="{{ label }}"{% if active %} aria-current="page"{% endif %}>
-	{{ ux_icon(icon, {class: 'icon'}) }}
-	<span class="ms-2 flex-fill whenOpen">{{ label }}</span>
-	{% if count > 0 %}<span class="badge bg-yellow text-yellow-fg whenOpen">{{ count }}</span>{% endif %}
-</a>

@@ -1,4 +1,4 @@
-# Persistence: one SQLite file per environment (var/data/lenny_<env>.db), see
+# Persistence: one SQLite file per environment (var/data/barney_<env>.db), see
 # docs/decisions/2026-11-27-stack.md.
 #
 # Architecture rule: the Domain stays framework-free, so ORM mappings are XML files under each
@@ -11,7 +11,8 @@ doctrine:
         types:
             # Typed UUID v7 ids of every aggregate
             project_id: App\Shared\Infrastructure\Doctrine\ProjectIdType
-            item_id: App\Items\Infrastructure\Persistence\ItemIdType
+            job_id: App\Jobs\Infrastructure\Persistence\JobIdType
+            folder_id: App\Jobs\Infrastructure\Persistence\FolderIdType
             person_id: App\Access\Infrastructure\Persistence\PersonIdType
             host_id: App\Hosts\Infrastructure\Persistence\HostIdType
             environment_id: App\Environments\Infrastructure\Persistence\EnvironmentIdType
@@ -29,11 +30,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Projects/Infrastructure/Persistence/Mapping'
                 prefix: 'App\Projects\Domain'
-            Items:
+            Jobs:
                 type: xml
                 is_bundle: false
-                dir: '%kernel.project_dir%/src/Items/Infrastructure/Persistence/Mapping'
-                prefix: 'App\Items\Domain'
+                dir: '%kernel.project_dir%/src/Jobs/Infrastructure/Persistence/Mapping'
+                prefix: 'App\Jobs\Domain'
             Access:
                 type: xml
                 is_bundle: false

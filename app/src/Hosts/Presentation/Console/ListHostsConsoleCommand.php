@@ -12,9 +12,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Hosts, Presentation: `lenny:hosts:list`.
+ * Hosts, Presentation: `barney:hosts:list`.
  */
-#[AsCommand(name: 'lenny:hosts:list', description: 'List the work hosts')]
+#[AsCommand(name: 'barney:hosts:list', description: 'List the work hosts')]
 final readonly class ListHostsConsoleCommand
 {
 	public function __construct(private QueryBus $queries)

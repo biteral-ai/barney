@@ -7,8 +7,8 @@ namespace App\Providers\Application\Port;
 use App\Providers\Domain\Provider\CredentialKind;
 
 /**
- * Providers, Application port: one AI program Lenny drives (Claude Code first). Adding a provider
- * is adding one implementation; nothing else in Lenny knows which program runs a turn.
+ * Providers, Application port: one AI program Barney drives (Claude Code first). Adding a provider
+ * is adding one implementation; nothing else in Barney knows which program runs a turn.
  */
 interface AgentProgram
 {
@@ -35,6 +35,11 @@ interface AgentProgram
 	 * @return list<string>
 	 */
 	public function turnCommand(TurnRequest $request, ?string $model): array;
+
+	/**
+	 * The program's lightest, quickest model, for small tasks such as naming a job.
+	 */
+	public function lightModel(): string;
 
 	/**
 	 * One short line per thing the agent did in this part of a turn's output (whole lines only):

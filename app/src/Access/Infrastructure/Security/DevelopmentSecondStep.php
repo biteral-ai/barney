@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * convenience (owner, 2026-11-27).
  *
  * Two keys must both be turned: the application runs in the `dev` environment, and the
- * installation's own `.env.local` says `LENNY_DEV_PASSWORD_ONLY=1`. Anywhere else, or by default,
+ * installation's own `.env.local` says `BARNEY_DEV_PASSWORD_ONLY=1`. Anywhere else, or by default,
  * the second step is always asked. Every page shows a "dev" badge in development, so the weaker
  * door is never mistaken for the real one.
  */
@@ -22,7 +22,7 @@ final readonly class DevelopmentSecondStep implements TwoFactorConditionInterfac
 	public function __construct(
 		#[Autowire('%kernel.environment%')]
 		private string $environment,
-		#[Autowire(env: 'bool:default::LENNY_DEV_PASSWORD_ONLY')]
+		#[Autowire(env: 'bool:default::BARNEY_DEV_PASSWORD_ONLY')]
 		private ?bool $passwordOnly,
 	) {
 	}

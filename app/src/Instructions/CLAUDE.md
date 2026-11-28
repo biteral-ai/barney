@@ -1,6 +1,6 @@
 # Instructions
 
-The guides, rules and skills written in Lenny and given to the agents, for every project (global)
+The guides, rules and skills written in Barney and given to the agents, for every project (global)
 or for one (owner, 2026-11-27). They come on top of what each repository holds itself (its
 `CLAUDE.md` and `.claude/`, which the agent reads as a person working there would).
 
@@ -23,8 +23,8 @@ or for one (owner, 2026-11-27). They come on top of what each repository holds i
   `InstructionSetQuery` (answers `InstructionSetView`: guidance and `SkillView`s, each able to
   render its `SKILL.md`), `ListInstructionsQuery`. `Scopes` turns `global` or a project's key into
   the project.
-- **Console**: `lenny:instructions:write <scope> <kind> <name> [--description]` (text on standard
-  input), `lenny:instructions:list <scope>`, `lenny:instructions:remove <scope> <kind> <name>`.
+- **Console**: `barney:instructions:write <scope> <kind> <name> [--description]` (text on standard
+  input), `barney:instructions:list <scope>`, `barney:instructions:remove <scope> <kind> <name>`.
 - Table `instructions_instruction`. SQLite treats two nulls as different in a unique index, so
   the one-name rule for globals is kept by looking the file up before adding it.
 - **Settings, Instructions** (`Presentation/Http/InstructionsController`): choose every project or
@@ -32,7 +32,7 @@ or for one (owner, 2026-11-27). They come on top of what each repository holds i
 
 ## Not here yet
 
-Plugins as whole folders (from a marketplace or written in Lenny): only skills travel as Lenny's
+Plugins as whole folders (from a marketplace or written in Barney): only skills travel as Barney's
 one generated plugin for now.
 
 ## Tests

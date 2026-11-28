@@ -14,12 +14,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Access, Presentation: `lenny:access:invite <email> [name]`. Prints a one-time setup link for a
+ * Access, Presentation: `barney:access:invite <email> [name]`. Prints a one-time setup link for a
  * new person, or for someone who lost their password or their phone (their old access stops
  * working at once). Whoever can run this command on the machine can let someone in, which is the
  * intended way in until people are managed from the Settings screen.
  */
-#[AsCommand(name: 'lenny:access:invite', description: 'Print a one-time setup link for a person')]
+#[AsCommand(name: 'barney:access:invite', description: 'Print a one-time setup link for a person')]
 final readonly class InvitePersonConsoleCommand
 {
 	public function __construct(

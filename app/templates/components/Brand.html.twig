@@ -1,16 +1,14 @@
 {#
- # Brand: Lenny's mark and name. In the navigation the name takes the rest of the row and hides
- # when the navigation is minimized; on a page outside the window (`standalone`) mark and name sit
- # together in the middle. A development installation says so with a "dev" badge on every page.
+ # Brand: Barney's logo (the name in Sora with the comb after it, assets/icons/barney/logo.svg),
+ # inline so the name takes the text's colour and the comb the theme's accent (brand.css). On a
+ # page outside Barney's frame (`standalone`: signing in, setting up access) it is larger and says
+ # whose project it is. A development installation says so with a "dev" badge on every page.
  #}
 {% props standalone = false %}
-<div class="d-flex align-items-center justify-content-center gap-2 px-2 pt-2">
-	<svg width="36" height="22" viewBox="0 0 40 24" fill="none" aria-hidden="true" class="text-primary">
-		<circle cx="11" cy="12" r="9" stroke="currentColor" stroke-width="3"/>
-		<circle cx="29" cy="12" r="9" stroke="currentColor" stroke-width="3"/>
-		<circle cx="14.8" cy="8.9" r="3.4" fill="currentColor"/>
-		<circle cx="32.8" cy="8.9" r="3.4" fill="currentColor"/>
-	</svg>
-	<span class="h2 m-0{{ standalone ? '' : ' flex-fill whenOpen' }}">{{ 'app.name'|trans }}</span>
-	{% if app.environment == 'dev' %}<span class="badge bg-orange text-orange-fg{{ standalone ? '' : ' whenOpen' }}" title="{{ 'app.dev_title'|trans }}">{{ 'app.dev'|trans }}</span>{% endif %}
-</div>
+<span class="brand{{ standalone ? ' isStandalone' }}">
+	<span class="brandRow">
+		{{ ux_icon('barney:logo', {class: 'brandLogo', width: 95, height: 24, 'aria-label': 'app.name'|trans}) }}
+		{% if app.environment == 'dev' %}<span class="badge badge-sm bg-orange text-orange-fg" title="{{ 'app.dev_title'|trans }}">{{ 'app.dev'|trans }}</span>{% endif %}
+	</span>
+	{% if standalone %}<span class="brandBy">{{ 'app.by'|trans }}</span>{% endif %}
+</span>

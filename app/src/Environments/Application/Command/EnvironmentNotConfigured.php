@@ -13,6 +13,6 @@ final class EnvironmentNotConfigured extends DomainException
 {
 	public static function of(string $project): self
 	{
-		return new self('The project "'.$project.'" has no environment yet. Describe it with lenny:environments:configure.');
+		return new self('The project "'.$project.'" has no environment yet. Describe it with barney:environments:configure.');
 	}
 }

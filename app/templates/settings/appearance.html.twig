@@ -1,0 +1,51 @@
+{#
+ # Settings, Appearance (App\Shared\Presentation\Http\AppearanceController): the theme and the light
+ # or dark side, chosen per browser (appearance_controller.js). Each theme's card is a small
+ # picture of Barney drawn in that theme's own colours (appearance.css).
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'settings.section.appearance'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+
+{% block body %}
+	<twig:Page active="settings.appearance" title="{{ 'settings.section.appearance'|trans }}">
+
+		<div class="card-body workspaceScroll px-4" data-controller="appearance">
+			<div class="workspaceReading">
+				<h2 class="h3 mb-1">{{ 'settings.appearance.mode.title'|trans }}</h2>
+				<p class="text-secondary">{{ 'settings.appearance.mode.lead'|trans }}</p>
+				<div class="appearanceChoices isThree">
+					{% for mode, icon in {system: 'tabler:device-desktop', light: 'tabler:sun', dark: 'tabler:moon'} %}
+						<button type="button" class="appearanceChoice" data-appearance-target="mode" data-action="appearance#choose" data-appearance-kind-param="mode" data-appearance-value-param="{{ mode }}" aria-pressed="false">
+							{{ ux_icon(icon, {class: 'icon mb-2'}) }}
+							<strong>{{ ('settings.appearance.mode.' ~ mode)|trans }}</strong>
+							<small>{{ ('settings.appearance.mode.' ~ mode ~ '_help')|trans }}</small>
+						</button>
+					{% endfor %}
+				</div>
+				<p class="text-secondary small mt-2" data-appearance-target="darkOnly" hidden>{{ 'settings.appearance.mode.dark_only'|trans }}</p>
+
+				<h2 class="h3 mb-1 mt-5">{{ 'settings.appearance.theme.title'|trans }}</h2>
+				<p class="text-secondary">{{ 'settings.appearance.theme.lead'|trans }}</p>
+				<div class="appearanceChoices">
+					{% for theme, sides in themes %}
+						<button type="button" class="appearanceChoice" data-appearance-target="theme" data-action="appearance#choose" data-appearance-kind-param="theme" data-appearance-value-param="{{ theme }}" data-dark-only="{{ sides == ['dark'] ? 'yes' : 'no' }}" aria-pressed="false">
+							<span class="appearancePreviews">
+								{% for side in sides %}
+									<span class="appearancePreview" data-barney-theme="{{ theme }}" data-bs-theme="{{ side }}" aria-hidden="true">
+										<i class="appearancePreviewSide"><b></b><b></b><b></b></i>
+										<i class="appearancePreviewSheet"><b class="isMine"></b><b class="isText"></b><b class="isText isShort"></b><b class="isNeeds"></b></i>
+									</span>
+								{% endfor %}
+							</span>
+							<strong>{{ ('settings.appearance.theme.' ~ theme)|trans }}</strong>
+							<small>{{ ('settings.appearance.theme.' ~ theme ~ '_help')|trans }}</small>
+						</button>
+					{% endfor %}
+				</div>
+				<p class="text-secondary small mt-4">{{ 'settings.appearance.help'|trans }}</p>
+			</div>
+		</div>
+
+	</twig:Page>
+{% endblock %}

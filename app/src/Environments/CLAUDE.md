@@ -13,9 +13,9 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   deploy key made), cloned, ready (setup succeeded). Stages are reached in order; changing host,
   provider, packages or limits goes back to configured (the container must be recreated), another
   repository back to created (a new clone).
-- **Names on the host** come from the project's key: container `lenny-<key>`, image
-  `lenny-project-<key>`, volumes `lenny-<key>-docker` (the inner Docker, `/var/lib/docker`),
-  `lenny-<key>-work` (`/work`, the clone is `/work/<key>`) and `lenny-<key>-home` (the agent's
+- **Names on the host** come from the project's key: container `barney-<key>`, image
+  `barney-project-<key>`, volumes `barney-<key>-docker` (the inner Docker, `/var/lib/docker`),
+  `barney-<key>-work` (`/work`, the clone is `/work/<key>`) and `barney-<key>-home` (the agent's
   home: the deploy key, later the provider's session files). The volumes outlive the container.
 
 ## Steps and the worker
@@ -43,16 +43,16 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   `ProjectContainers`; every step is safe to repeat, and a failure is kept on the environment.
 - **`Infrastructure/Docker`**: `DockerProjectContainers` (through Hosts' `WorkHosts`): builds the
   image from `ProjectImage`'s recipe sent as text (no files), makes the volumes and the
-  `lenny-projects` network, recreates the container (`sysbox-runc`, restart unless stopped, the
+  `barney-projects` network, recreates the container (`sysbox-runc`, restart unless stopped, the
   limits), waits for its Docker, makes the deploy key as `agent` and trusts GitHub's SSH key only
   when its fingerprint is the one GitHub publishes, clones or fetches as `agent`, runs commands as
   `agent` in the clone.
 - **`ProjectImage`**: Debian trixie, Docker with Compose (also as `docker-compose`), git, make,
   SSH client, user `agent` in the `docker` group; the first process is the inner `dockerd`.
-- **`Presentation/Console`**: `lenny:environments:configure <project> <host> <repository>
-  [--package=]... [--limit=]... [--setup=] [--start=]`, `lenny:environments:create <project>`,
-  `lenny:environments:clone <project>`, `lenny:environments:run <project> setup|start`,
-  `lenny:environments:show <project>`.
+- **`Presentation/Console`**: `barney:environments:configure <project> <host> <repository>
+  [--package=]... [--limit=]... [--setup=] [--start=]`, `barney:environments:create <project>`,
+  `barney:environments:clone <project>`, `barney:environments:run <project> setup|start`,
+  `barney:environments:show <project>`.
 - Table `environments_environment`.
 
 ## Not here yet

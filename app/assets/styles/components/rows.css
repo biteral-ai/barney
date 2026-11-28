@@ -1,0 +1,63 @@
+/*
+ * Components Settings:ListItem (rows inside a column, rounded and inset, a title on up to two
+ * lines and one line of status under it), Jobs:Row and Jobs:List (one line per job, as a desktop
+ * app's sidebar: the title fading out at its end, a status dot, and "..." over the end on hover, on
+ * focus and while open). The open row takes the accent's soft tint. Jobs:Title's placeholder is a
+ * shimmering bar while a job is being named.
+ */
+.barneyRows { display: grid; gap: 2px; padding: 0 .5rem .5rem; }
+.barneyRowsGroup { display: flex; justify-content: space-between; padding: .75rem 1rem .25rem; font-size: .75rem; font-weight: var(--tblr-font-weight-semibold); color: var(--barney-faint); }
+.barneyRow { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .2rem .65rem; padding: .6rem .5rem; border-radius: 9px; color: var(--tblr-body-color); text-decoration: none; }
+.barneyRow:hover { background: var(--barney-hover); color: var(--tblr-body-color); text-decoration: none; }
+.barneyRow.isOpen { background: var(--barney-accent-soft); }
+.barneyRowMark { margin-top: .2rem; color: var(--barney-faint); }
+.barneyRowMark .icon { width: 1rem; height: 1rem; }
+.barneyRowTitle { font-weight: var(--tblr-font-weight-medium); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.barneyRowMeta { grid-column: 2; display: flex; align-items: center; gap: .4rem; font-size: .8125rem; color: var(--tblr-secondary-color); min-width: 0; }
+.barneyRowMeta time { margin-inline-start: auto; color: var(--barney-faint); white-space: nowrap; }
+.barneyDot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--barney-faint); }
+.barneyDot.isNeeds { background: var(--barney-waiting); }
+.barneyDot.isBarney { background: var(--tblr-primary); }
+.barneyDot.isOk { background: var(--tblr-green); }
+.barneyDot.isProblem { background: var(--tblr-red); }
+.barneyRowMeta .isNeeds { color: var(--barney-waiting); font-weight: var(--tblr-font-weight-medium); }
+
+.barneyJobRow { position: relative; display: flex; align-items: center; border-radius: 8px; }
+.barneyJobRow:hover { background: var(--barney-hover); }
+.barneyJobRow.isOpen { background: var(--barney-accent-soft); }
+.barneyJobRow:has(.barneyRowMenu .show), .jobFolderName:has(.barneyRowMenu .show) { z-index: 10; }
+.barneyJobRowLink { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; height: 2.125rem; padding: 0 .6rem; color: var(--tblr-body-color); text-decoration: none; border-radius: 8px; }
+.barneyJobRowLink:hover { color: var(--tblr-body-color); text-decoration: none; }
+.barneyJobRowTitle { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
+.barneyJobRow:hover .barneyJobRowTitle,
+.barneyJobRow:focus-within .barneyJobRowTitle,
+.barneyJobRow:has(.barneyRowMenu .show) .barneyJobRowTitle { mask-image: linear-gradient(to right, #000 calc(100% - 3.25rem), transparent calc(100% - 1.5rem)); }
+.barneyJobRow.isOpen .barneyJobRowTitle { font-weight: var(--tblr-font-weight-medium); }
+.barneyJobRowDot { flex: none; }
+.barneyDot.isBarney.barneyJobRowDot { animation: barneyRowPulse 1.6s ease-in-out infinite; }
+@keyframes barneyRowPulse { 50% { opacity: .35; } }
+
+.barneyRowMenu { position: absolute; inset-inline-end: .25rem; top: 50%; transform: translateY(-50%); display: flex; opacity: 0; }
+.barneyJobRow:hover .barneyRowMenu,
+.barneyJobRow:focus-within .barneyRowMenu,
+.barneyRowMenu:has(.show) { opacity: 1; }
+.barneyJobRow:hover .barneyJobRowDot,
+.barneyJobRow:focus-within .barneyJobRowDot,
+.barneyJobRow:has(.barneyRowMenu .show) .barneyJobRowDot { visibility: hidden; }
+.jobFolderName .barneyRowMenu { position: static; transform: none; display: flex; }
+.jobFolderName:hover .barneyRowMenu, .jobFolderName:focus-within .barneyRowMenu { opacity: 1; }
+@media (hover: none) { .barneyRowMenu { opacity: 1; } .barneyJobRowDot { visibility: hidden; } }
+
+.barneyTitlePending {
+	display: inline-block;
+	width: 11rem;
+	max-width: 100%;
+	height: .8em;
+	vertical-align: middle;
+	border-radius: 6px;
+	background: linear-gradient(90deg, var(--barney-hover) 0%, var(--barney-accent-soft) 40%, var(--barney-hover) 80%);
+	background-size: 300% 100%;
+	animation: barneyTitlePending 1.4s ease-in-out infinite;
+}
+@keyframes barneyTitlePending { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .barneyTitlePending, .barneyDot.isBarney.barneyJobRowDot { animation: none; } }

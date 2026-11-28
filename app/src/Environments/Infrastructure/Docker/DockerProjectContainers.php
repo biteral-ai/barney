@@ -25,7 +25,7 @@ use App\Hosts\Application\Port\WorkHosts;
  */
 final readonly class DockerProjectContainers implements ProjectContainers
 {
-	public const string NETWORK = 'lenny-projects';
+	public const string NETWORK = 'barney-projects';
 	public const string RUNTIME = 'sysbox-runc';
 	private const string GITHUB_FINGERPRINT = 'SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU';
 
@@ -37,7 +37,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	{
 		$this->must($spec, ['build', '--quiet', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages, $spec->providerImage), 1800, 'The image could not be built');
 		foreach ($spec->volumes as $volume) {
-			$this->must($spec, ['volume', 'create', '--label', 'lenny.project='.$spec->projectKey, $volume], null, 60, 'A volume could not be made');
+			$this->must($spec, ['volume', 'create', '--label', 'barney.project='.$spec->projectKey, $volume], null, 60, 'A volume could not be made');
 		}
 		if (!$this->docker($spec, ['network', 'inspect', self::NETWORK], null, 30)->succeeded()) {
 			$this->must($spec, ['network', 'create', self::NETWORK], null, 30, 'The network could not be made');
@@ -46,7 +46,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 
 		$run = ['run', '--detach', '--name', $spec->containerName, '--hostname', $spec->projectKey,
 			'--runtime', self::RUNTIME, '--restart', 'unless-stopped', '--network', self::NETWORK,
-			'--label', 'lenny.project='.$spec->projectKey,
+			'--label', 'barney.project='.$spec->projectKey,
 			'--volume', $spec->volumes['docker'].':/var/lib/docker',
 			'--volume', $spec->volumes['work'].':/work',
 			'--volume', $spec->volumes['home'].':/home/agent'];
@@ -72,7 +72,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		$script = <<<'SH'
 			set -e
 			mkdir -p ~/.ssh && chmod 700 ~/.ssh
-			test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -C "lenny-$(hostname)" -f ~/.ssh/id_ed25519
+			test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -C "barney-$(hostname)" -f ~/.ssh/id_ed25519
 			ssh-keyscan -T 10 -t ed25519 github.com 2>/dev/null > ~/.ssh/github.candidate
 			ssh-keygen -l -E sha256 -f ~/.ssh/github.candidate | awk '{print $2}'
 			SH;

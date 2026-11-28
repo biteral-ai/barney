@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Access\Domain\Person;
 
 /**
- * Access, Domain: the aggregate for one person who may sign in to Lenny.
+ * Access, Domain: the aggregate for one person who may sign in to Barney.
  *
  * A person is invited with a one-time setup link. Following it, they choose a password and add
- * an authenticator app; only then can they sign in, and every sign-in asks for both. Lenny never
+ * an authenticator app; only then can they sign in, and every sign-in asks for both. Barney never
  * stores anything it could sign in with: the password is a hash, the authenticator secret is
  * encrypted, and the invitation and the recovery codes are fingerprints.
  *

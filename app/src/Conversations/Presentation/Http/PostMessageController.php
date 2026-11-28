@@ -22,8 +22,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Conversations, Presentation: a person writes on an item of the current project. Back to the
- * item, where the agent's turn then shows as it runs.
+ * Conversations, Presentation: a person writes on a job of the current project. Back to the
+ * job, where the agent's turn then shows as it runs.
  */
 final readonly class PostMessageController
 {
@@ -39,7 +39,7 @@ final readonly class PostMessageController
 	) {
 	}
 
-	#[Route('/items/{id}/messages', name: 'conversations_post', methods: ['POST'])]
+	#[Route('/jobs/{id}/messages', name: 'conversations_post', methods: ['POST'])]
 	public function __invoke(Request $request, string $id): RedirectResponse
 	{
 		$this->guard->check($request, self::CSRF_ID);
@@ -49,7 +49,7 @@ final readonly class PostMessageController
 		try {
 			$this->commands->dispatch(new PostMessageCommand($project->id, $project->key, $id, $name, $request->request->getString('body')));
 		} catch (NotFound) {
-			throw new NotFoundHttpException('No such item in this project.');
+			throw new NotFoundHttpException('No such job in this project.');
 		} catch (DomainException|\InvalidArgumentException $refused) {
 			$session = $request->getSession();
 			if ($session instanceof FlashBagAwareSessionInterface) {
@@ -57,6 +57,6 @@ final readonly class PostMessageController
 			}
 		}
 
-		return new RedirectResponse($this->urls->generate('items_show', ['id' => $id]).'#composer');
+		return new RedirectResponse($this->urls->generate('jobs_show', ['id' => $id]).'#composer');
 	}
 }

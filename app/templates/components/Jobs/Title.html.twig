@@ -1,0 +1,8 @@
+{#
+ # Jobs:Title: a job's title, or, while it is being named from its first message, an animated
+ # placeholder (rows.css `barneyTitlePending`, still under prefers-reduced-motion).
+ #}
+{% props title %}
+{% if title is null %}
+	<span class="barneyTitlePending" role="status"><span class="visually-hidden">{{ 'job.naming'|trans }}</span></span>
+{% else %}{{ title }}{% endif %}

@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class TotpAuthenticator implements Authenticator
 {
-	public const string ISSUER = 'Lenny';
+	public const string ISSUER = 'Barney';
 	private const int LEEWAY_SECONDS = 29;
 
 	public function __construct(private ClockInterface $clock)

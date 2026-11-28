@@ -15,7 +15,7 @@
 			<input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 			<twig:Field label="{{ 'access.field.email'|trans }}" name="_username" type="email" value="{{ email }}" autocomplete="username" autofocus />
 			<twig:Field label="{{ 'access.field.password'|trans }}" name="_password" type="password" autocomplete="current-password" />
-			<twig:Button label="{{ 'access.sign_in.action'|trans }}" wide />
+			<div class="form-footer"><twig:Button label="{{ 'access.sign_in.action'|trans }}" wide /></div>
 		</form>
 	</twig:Door>
 {% endblock %}

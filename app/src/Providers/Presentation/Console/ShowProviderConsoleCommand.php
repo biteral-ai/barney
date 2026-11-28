@@ -14,9 +14,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Providers, Presentation: `lenny:providers:show <key>`.
+ * Providers, Presentation: `barney:providers:show <key>`.
  */
-#[AsCommand(name: 'lenny:providers:show', description: 'Show an AI provider and its last reported limits')]
+#[AsCommand(name: 'barney:providers:show', description: 'Show an AI provider and its last reported limits')]
 final readonly class ShowProviderConsoleCommand
 {
 	public function __construct(private QueryBus $queries)

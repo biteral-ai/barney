@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 
 /**
- * Protects how Lenny drives Claude Code: a turn gets exactly the tools it allows and nothing from
+ * Protects how Barney drives Claude Code: a turn gets exactly the tools it allows and nothing from
  * the host user's own setup, the image refuses a binary that is not the pinned release, and the
  * tokens and limits of a turn are read correctly (they are the ledger).
  */
@@ -25,15 +25,28 @@ final class ClaudeCodeProgramTest extends TestCase
 
 	public function testATurnGetsOnlyItsToolsAndTheRepositorysOwnSettings(): void
 	{
-		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'session-1', ['Read', 'Grep'], '/lenny/turns/t/instructions.md', ['/lenny/turns/t/plugin']), null);
+		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'session-1', ['Read', 'Grep'], '/barney/turns/t/instructions.md', ['/barney/turns/t/plugin']), null);
 
 		self::assertSame('claude', $command[0]);
-		foreach ([['--tools', 'Read,Grep'], ['--allowed-tools', 'Read,Grep'], ['--permission-mode', 'dontAsk'], ['--setting-sources', 'project'], ['--resume', 'session-1'], ['--append-system-prompt-file', '/lenny/turns/t/instructions.md'], ['--plugin-dir', '/lenny/turns/t/plugin']] as [$flag, $value]) {
+		foreach ([['--tools', 'Read,Grep'], ['--allowed-tools', 'Read,Grep'], ['--permission-mode', 'dontAsk'], ['--setting-sources', 'project'], ['--resume', 'session-1'], ['--append-system-prompt-file', '/barney/turns/t/instructions.md'], ['--plugin-dir', '/barney/turns/t/plugin']] as [$flag, $value]) {
 			$at = array_search($flag, $command, true);
 			self::assertIsInt($at, $flag.' must be given');
 			self::assertSame($value, $command[$at + 1], $flag);
 		}
 		self::assertContains('--strict-mcp-config', $command);
+		self::assertNotContains('--system-prompt', $command, 'A turn keeps the program\'s own system prompt');
+	}
+
+	public function testAJobIsNamedWithTheLightestModelAndNoToolsAndAOneLinePrompt(): void
+	{
+		$command = $this->program->turnCommand(new TurnRequest('Name this job', null, [], null, [], true), $this->program->lightModel());
+
+		foreach ([['--model', 'haiku'], ['--tools', ''], ['--system-prompt', 'You do one small task and answer with its result only.']] as [$flag, $value]) {
+			$at = array_search($flag, $command, true);
+			self::assertIsInt($at, $flag.' must be given');
+			self::assertSame($value, $command[$at + 1], $flag);
+		}
+		self::assertNotContains('--resume', $command);
 	}
 
 	public function testTheImageChecksTheBinaryAgainstThePinnedChecksum(): void

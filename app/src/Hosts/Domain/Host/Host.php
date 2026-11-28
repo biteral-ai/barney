@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Hosts\Domain\Host;
 
 /**
- * Hosts, Domain: the aggregate for one work host, a machine whose Docker Lenny drives over SSH to
+ * Hosts, Domain: the aggregate for one work host, a machine whose Docker Barney drives over SSH to
  * run the projects' environments.
  *
- * Lenny makes a key pair for each host and keeps the private half encrypted. On the host, the
+ * Barney makes a key pair for each host and keeps the private half encrypted. On the host, the
  * public half is allowed one thing only, `docker system dial-stdio` (authorizedKeysLine): it can
  * talk to Docker and cannot open a shell or forward anything. Using a host's Docker still equals
  * root on that host, which is why a work host should hold nothing but projects.
@@ -16,7 +16,7 @@ namespace App\Hosts\Domain\Host;
  * Invariants:
  * - the key never changes;
  * - the host's own SSH key is trusted once (pinHostKey), by the owner after comparing its
- *   fingerprint; Lenny never connects to a host whose key is not pinned, and never re-pins;
+ *   fingerprint; Barney never connects to a host whose key is not pinned, and never re-pins;
  * - the last check is replaced by each new one.
  */
 class Host
@@ -118,7 +118,7 @@ class Host
 	 */
 	public function authorizedKeysLine(): string
 	{
-		return 'restrict,command="'.self::ALLOWED_COMMAND.'" '.$this->publicKey.' lenny@'.$this->key;
+		return 'restrict,command="'.self::ALLOWED_COMMAND.'" '.$this->publicKey.' barney@'.$this->key;
 	}
 
 	public function id(): HostId

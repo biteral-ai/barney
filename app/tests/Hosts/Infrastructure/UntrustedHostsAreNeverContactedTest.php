@@ -14,7 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Protects the rule that Lenny connects to a work host only after the owner trusted its own SSH
+ * Protects the rule that Barney connects to a work host only after the owner trusted its own SSH
  * key: before that, no SSH connection is even attempted.
  */
 final class UntrustedHostsAreNeverContactedTest extends KernelTestCase

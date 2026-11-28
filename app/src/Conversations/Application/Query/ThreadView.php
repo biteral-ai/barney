@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Conversations\Application\Query;
 
 /**
- * Conversations, Application read model: an item's conversation, oldest first.
+ * Conversations, Application read model: a job's conversation, oldest first.
  */
 final readonly class ThreadView
 {

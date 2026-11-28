@@ -7,3 +7,5 @@ twig_component:
         App\Projects\Presentation\Twig\: 'components/Projects/'
         App\Conversations\Presentation\Twig\: 'components/Conversations/'
         App\Providers\Presentation\Twig\: 'components/Providers/'
+        App\Runs\Presentation\Twig\: 'components/Runs/'
+        App\Jobs\Presentation\Twig\: 'components/Jobs/'

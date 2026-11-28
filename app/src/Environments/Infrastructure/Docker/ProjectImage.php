@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Environments\Infrastructure\Docker;
 
 /**
- * Environments, Infrastructure: the recipe of a project's image: Lenny's base plus the project's
+ * Environments, Infrastructure: the recipe of a project's image: Barney's base plus the project's
  * extra Debian packages. Built on the work host from this text alone (no files are sent).
  *
  * The base holds what any project's own tooling is expected to find: Docker with Compose (also
@@ -24,7 +24,7 @@ final class ProjectImage
 		$extra = [] === $packages ? '' : 'RUN apt-get update && apt-get install -y --no-install-recommends '.implode(' ', $packages)." && rm -rf /var/lib/apt/lists/*\n";
 
 		return <<<DOCKERFILE
-			# Lenny project environment (App\\Environments\\Infrastructure\\Docker\\ProjectImage).
+			# Barney project environment (App\\Environments\\Infrastructure\\Docker\\ProjectImage).
 			FROM debian:trixie-slim
 			RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git make openssh-client procps iproute2 less \\
 			 && install -m 0755 -d /etc/apt/keyrings \\
@@ -34,9 +34,9 @@ final class ProjectImage
 			 && rm -rf /var/lib/apt/lists/*
 			RUN printf '#!/bin/sh\\nexec docker compose "\$@"\\n' > /usr/local/bin/docker-compose && chmod 755 /usr/local/bin/docker-compose
 			RUN useradd --create-home --shell /bin/bash agent && usermod -aG docker agent
-			RUN printf '#!/bin/sh\\nchown agent:agent /work /home/agent\\nexec dockerd\\n' > /usr/local/bin/lenny-environment && chmod 755 /usr/local/bin/lenny-environment
+			RUN printf '#!/bin/sh\\nchown agent:agent /work /home/agent\\nexec dockerd\\n' > /usr/local/bin/barney-environment && chmod 755 /usr/local/bin/barney-environment
 			{$extra}{$providerImage}WORKDIR /work
-			ENTRYPOINT ["/usr/local/bin/lenny-environment"]
+			ENTRYPOINT ["/usr/local/bin/barney-environment"]
 
 			DOCKERFILE;
 	}

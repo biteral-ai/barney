@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Jobs: the Job aggregate. Indexed by project, then by the latest activity: the list's query. -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="App\Jobs\Domain\Job\Job" table="jobs_job">
+        <indexes>
+            <index name="jobs_job_list" columns="project_id,last_activity_at"/>
+        </indexes>
+        <id name="id" type="job_id"/>
+        <field name="projectId" type="project_id"/>
+        <field name="title" type="string" length="200" nullable="true"/>
+        <field name="titleByPerson" type="boolean"/>
+        <field name="source" type="string" length="20" enum-type="App\Jobs\Domain\Job\Source"/>
+        <field name="phase" type="string" length="20" enum-type="App\Jobs\Domain\Job\Phase"/>
+        <field name="turn" type="string" length="10" enum-type="App\Jobs\Domain\Job\Turn"/>
+        <field name="openedAt" type="datetime_immutable"/>
+        <field name="waitingSince" type="datetime_immutable"/>
+        <field name="lastActivityAt" type="datetime_immutable"/>
+        <field name="folderId" type="folder_id" nullable="true"/>
+        <field name="archivedAt" type="datetime_immutable" nullable="true"/>
+    </entity>
+</doctrine-mapping>

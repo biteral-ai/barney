@@ -1,7 +1,0 @@
-{#
- # Window:Toggle: the button that minimizes or restores a panel of the Window.
- #}
-{% props panel, icon, label %}
-<button type="button" class="btn btn-icon btn-ghost-secondary" data-action="window#toggle" data-window-panel-param="{{ panel }}" title="{{ label }}" aria-label="{{ label }}">
-	{{ ux_icon(icon, {class: 'icon'}) }}
-</button>

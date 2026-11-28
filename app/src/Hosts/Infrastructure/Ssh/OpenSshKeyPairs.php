@@ -16,7 +16,7 @@ final readonly class OpenSshKeyPairs implements KeyPairs
 {
 	public function generate(string $comment): KeyPair
 	{
-		$folder = sys_get_temp_dir().'/lenny-key-'.bin2hex(random_bytes(8));
+		$folder = sys_get_temp_dir().'/barney-key-'.bin2hex(random_bytes(8));
 		if (!mkdir($folder, 0o700)) {
 			throw new \RuntimeException('Could not make a private folder for a new key.');
 		}

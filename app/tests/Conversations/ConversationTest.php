@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Conversations;
 
 use App\Conversations\Application\Command\AgentBusy;
+use App\Conversations\Application\Command\DiscardJobCommand;
 use App\Conversations\Application\Command\PostMessageCommand;
+use App\Conversations\Application\Command\StartConversationCommand;
 use App\Conversations\Application\Query\ThreadQuery;
 use App\Conversations\Application\Query\ThreadView;
 use App\Environments\Application\Command\CloneRepositoryCommand;
@@ -13,9 +15,9 @@ use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Command\AddHostCommand;
-use App\Items\Application\Command\OpenItemCommand;
-use App\Items\Application\Query\ItemView;
-use App\Items\Application\Query\ShowItemQuery;
+use App\Jobs\Application\Command\OpenJobCommand;
+use App\Jobs\Application\Query\JobView;
+use App\Jobs\Application\Query\ShowJobQuery;
 use App\Projects\Application\Command\AddProjectCommand;
 use App\Providers\Application\Command\ConfigureProviderCommand;
 use App\Providers\Application\Command\SetProviderCredentialCommand;
@@ -24,8 +26,8 @@ use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Domain\Provider\ProviderKind;
 use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use App\Runs\Application\Port\TurnRunner;
-use App\Runs\Application\Query\ItemTurnsQuery;
-use App\Runs\Application\Query\ItemTurnsView;
+use App\Runs\Application\Query\JobTurnsQuery;
+use App\Runs\Application\Query\JobTurnsView;
 use App\Runs\Domain\Turn\Turn;
 use App\Runs\Domain\Turn\TurnId;
 use App\Runs\Domain\Turn\TurnRepository;
@@ -42,10 +44,14 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Protects an item's conversation, with the container replaced by a stand-in (and the worker's
+ * Protects a job's conversation, with the container replaced by a stand-in (and the worker's
  * work done at once, as in every test): the person's message starts a turn and the reply joins
- * the conversation, with its tokens kept and the item back with the owner; a conversation stays in
- * its project; one turn at a time per item; a turn that cannot start says why, in the conversation.
+ * the conversation, with its tokens kept and the job back with the owner; a conversation stays in
+ * its project; one turn at a time per job; a turn that cannot start says why, in the conversation.
+ * Starting a job by writing: it is named by the program's lightest model, with no tools and no
+ * session of its own, the naming's tokens counted in the job's cost; when it cannot be named, the
+ * message's first words stand in. Deleting a job takes its conversation and turns with it, and is
+ * refused while Barney works on it.
  */
 final class ConversationTest extends KernelTestCase
 {
@@ -59,7 +65,7 @@ final class ConversationTest extends KernelTestCase
 
 	private string $litmind;
 
-	private string $item;
+	private string $job;
 
 	protected function setUp(): void
 	{
@@ -92,32 +98,32 @@ final class ConversationTest extends KernelTestCase
 		$this->commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
 		$this->commands->dispatch(new CreateEnvironmentCommand('litmind'));
 		$this->commands->dispatch(new CloneRepositoryCommand('litmind'));
-		$item = $this->commands->dispatch(new OpenItemCommand($this->litmind, 'Scene feed fails for authors without a city', 'sentry'));
-		self::assertInstanceOf(\Stringable::class, $item);
-		$this->item = (string) $item;
+		$job = $this->commands->dispatch(new OpenJobCommand($this->litmind, 'Scene feed fails for authors without a city', 'sentry'));
+		self::assertInstanceOf(\Stringable::class, $job);
+		$this->job = (string) $job;
 	}
 
-	public function testAMessageGetsLennysReplyAndTheItemComesBack(): void
+	public function testAMessageGetsBarneysReplyAndTheJobComesBack(): void
 	{
-		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->item, 'Ada', 'Why does the feed fail?'));
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
 
 		$messages = $this->thread()->messages;
 		self::assertCount(2, $messages);
-		self::assertSame(['person', 'lenny'], [$messages[0]->author, $messages[1]->author]);
+		self::assertSame(['person', 'barney'], [$messages[0]->author, $messages[1]->author]);
 		self::assertSame('Because.', $messages[1]->body);
-		self::assertSame('owner', $this->queries->ask(new ShowItemQuery($this->litmind, $this->item), ItemView::class)->turn);
+		self::assertSame('owner', $this->queries->ask(new ShowJobQuery($this->litmind, $this->job), JobView::class)->turn);
 
-		$turns = $this->queries->ask(new ItemTurnsQuery($this->litmind, $this->item), ItemTurnsView::class);
+		$turns = $this->queries->ask(new JobTurnsQuery($this->litmind, $this->job), JobTurnsView::class);
 		self::assertSame(100, $turns->totalTokens, 'The turn\'s tokens are in the ledger');
 		self::assertSame(['Read README.md'], $turns->turns[0]->progress);
 		self::assertNotEmpty($this->runner->cleaned, 'The turn\'s folder is removed');
-		self::assertStringContainsString('Scene feed fails for authors without a city', $this->runner->files?->files['instructions.md'] ?? '', 'The agent is told which item it works on');
+		self::assertStringContainsString('Scene feed fails for authors without a city', $this->runner->files?->files['instructions.md'] ?? '', 'The agent is told which job it works on');
 	}
 
 	public function testTheNextMessageResumesTheConversation(): void
 	{
-		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->item, 'Ada', 'Why does the feed fail?'));
-		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->item, 'Ada', 'And how do we fix it?'));
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'And how do we fix it?'));
 
 		self::assertNotNull($this->runner->turn);
 		$command = $this->runner->turn->command;
@@ -132,36 +138,102 @@ final class ConversationTest extends KernelTestCase
 		self::assertInstanceOf(ProjectId::class, $other);
 
 		$this->expectException(NotFound::class);
-		$this->commands->dispatch(new PostMessageCommand($other->toString(), 'wheeeels', $this->item, 'Ada', 'Hello from another project'));
+		$this->commands->dispatch(new PostMessageCommand($other->toString(), 'wheeeels', $this->job, 'Ada', 'Hello from another project'));
 	}
 
-	public function testOneTurnAtATimePerItem(): void
+	public function testOneTurnAtATimePerJob(): void
 	{
 		// A turn still waiting for the worker.
-		self::getContainer()->get(TurnRepository::class)->add(Turn::queue(TurnId::generate(), ProjectId::fromString($this->litmind), 'litmind', $this->item, 'claude', 'First', null, new \DateTimeImmutable()));
+		self::getContainer()->get(TurnRepository::class)->add(Turn::queue(TurnId::generate(), ProjectId::fromString($this->litmind), 'litmind', $this->job, 'claude', 'First', null, new \DateTimeImmutable()));
 
 		$this->expectException(AgentBusy::class);
-		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->item, 'Ada', 'Second'));
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Second'));
 	}
 
 	public function testATurnThatCannotStartSaysWhy(): void
 	{
 		$wheeeels = $this->commands->dispatch(new AddProjectCommand('wheeeels', 'Wheeeels'));
 		self::assertInstanceOf(ProjectId::class, $wheeeels);
-		$opened = $this->commands->dispatch(new OpenItemCommand($wheeeels->toString(), 'Route export drops the last point', 'backlog'));
+		$opened = $this->commands->dispatch(new OpenJobCommand($wheeeels->toString(), 'Route export drops the last point', 'backlog'));
 		self::assertInstanceOf(\Stringable::class, $opened);
-		$item = (string) $opened;
+		$job = (string) $opened;
 
-		$this->commands->dispatch(new PostMessageCommand($wheeeels->toString(), 'wheeeels', $item, 'Ada', 'Why?'));
+		$this->commands->dispatch(new PostMessageCommand($wheeeels->toString(), 'wheeeels', $job, 'Ada', 'Why?'));
 
-		$messages = $this->queries->ask(new ThreadQuery($wheeeels->toString(), $item), ThreadView::class)->messages;
+		$messages = $this->queries->ask(new ThreadQuery($wheeeels->toString(), $job), ThreadView::class)->messages;
 		self::assertCount(2, $messages);
 		self::assertTrue($messages[1]->failure);
 		self::assertStringContainsString('no environment', $messages[1]->body);
 	}
 
+	public function testWritingStartsAJobThatIsNamedWhileBarneyAnswers(): void
+	{
+		$job = $this->commands->dispatch(new StartConversationCommand($this->litmind, 'litmind', 'Ada', 'The scene feed fails for every author who has no city set. Why?'));
+		self::assertIsString($job);
+
+		$view = $this->queries->ask(new ShowJobQuery($this->litmind, $job), JobView::class);
+		self::assertSame('Feed fails without a city', $view->title);
+		self::assertSame('owner', $view->turn, 'Barney answered and the job is back with the person');
+
+		$naming = $this->runner->started['title-'.$this->turnsOf($job)->turns[0]->id] ?? null;
+		self::assertNotNull($naming, 'The naming ran first, as a turn of the job');
+		$at = array_search('--model', $naming->command, true);
+		self::assertIsInt($at);
+		self::assertSame('haiku', $naming->command[$at + 1], 'It uses the lightest model');
+		$tools = array_search('--tools', $naming->command, true);
+		self::assertIsInt($tools);
+		self::assertSame('', $naming->command[$tools + 1], 'It may use no tool');
+
+		$turns = $this->turnsOf($job);
+		self::assertSame(['title', 'answer'], array_map(static fn ($t): string => $t->purpose, $turns->turns));
+		self::assertSame(108, $turns->totalTokens, 'The naming\'s tokens count in the job\'s cost');
+		self::assertNotNull($this->runner->turn);
+		self::assertNotContains('--resume', $this->runner->turn->command, 'The first answer does not resume the naming\'s session');
+		self::assertCount(2, $this->queries->ask(new ThreadQuery($this->litmind, $job), ThreadView::class)->messages);
+	}
+
+	public function testAJobThatCannotBeNamedTakesItsFirstWords(): void
+	{
+		$wheeeels = $this->commands->dispatch(new AddProjectCommand('wheeeels', 'Wheeeels'));
+		self::assertInstanceOf(ProjectId::class, $wheeeels);
+
+		$job = $this->commands->dispatch(new StartConversationCommand($wheeeels->toString(), 'wheeeels', 'Ada', 'Route export drops the last point of every ride'));
+		self::assertIsString($job);
+
+		self::assertSame('Route export drops the last point...', $this->queries->ask(new ShowJobQuery($wheeeels->toString(), $job), JobView::class)->title);
+	}
+
+	public function testDeletingAJobTakesItsConversationAndTurns(): void
+	{
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+
+		$this->commands->dispatch(new DiscardJobCommand($this->litmind, $this->job));
+
+		self::assertSame([], $this->thread()->messages);
+		self::assertSame([], $this->turnsOf($this->job)->turns);
+		$this->expectException(NotFound::class);
+		$this->queries->ask(new ShowJobQuery($this->litmind, $this->job), JobView::class);
+	}
+
+	public function testAJobIsNotDeletedWhileBarneyWorksOnIt(): void
+	{
+		self::getContainer()->get(TurnRepository::class)->add(Turn::queue(TurnId::generate(), ProjectId::fromString($this->litmind), 'litmind', $this->job, 'claude', 'First', null, new \DateTimeImmutable()));
+
+		try {
+			$this->commands->dispatch(new DiscardJobCommand($this->litmind, $this->job));
+			self::fail('The job was deleted while a turn was open');
+		} catch (AgentBusy) {
+		}
+		self::assertSame($this->job, $this->queries->ask(new ShowJobQuery($this->litmind, $this->job), JobView::class)->id);
+	}
+
+	private function turnsOf(string $job): JobTurnsView
+	{
+		return $this->queries->ask(new JobTurnsQuery($this->litmind, $job), JobTurnsView::class);
+	}
+
 	private function thread(): ThreadView
 	{
-		return $this->queries->ask(new ThreadQuery($this->litmind, $this->item), ThreadView::class);
+		return $this->queries->ask(new ThreadQuery($this->litmind, $this->job), ThreadView::class);
 	}
 }

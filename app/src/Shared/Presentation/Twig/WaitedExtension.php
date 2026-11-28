@@ -10,7 +10,7 @@ use Twig\Attribute\AsTwigFilter;
 
 /**
  * Shared kernel, Presentation: the `waited` Twig filter, how long ago a moment was, in the
- * shortest words that still read at a glance ("38 min", "2 h", "3 d"), as the Inbox shows it.
+ * shortest words that still read at a glance ("38 min", "2 h", "3 d"), as the job list shows it.
  */
 final readonly class WaitedExtension
 {

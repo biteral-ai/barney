@@ -13,6 +13,6 @@ final class NoProvider extends DomainException
 {
 	public static function of(string $project): self
 	{
-		return new self('The environment of "'.$project.'" has no provider. Give it one with lenny:environments:configure ... --provider=claude.');
+		return new self('The environment of "'.$project.'" has no provider. Give it one with barney:environments:configure ... --provider=claude.');
 	}
 }

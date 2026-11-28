@@ -24,7 +24,7 @@ security:
                 login_path: access_sign_in
                 check_path: access_sign_in
                 enable_csrf: true
-                default_target_path: items_inbox
+                default_target_path: jobs_new
             # A few tries per email and address, then a wait (the second step has its own limit,
             # App\Access\Infrastructure\Security\SecondStepThrottle)
             login_throttling:
@@ -34,7 +34,7 @@ security:
                 auth_form_path: access_second_step
                 check_path: access_second_step_check
                 enable_csrf: true
-                default_target_path: items_inbox
+                default_target_path: jobs_new
             logout:
                 path: /sign-out
                 target: access_sign_in

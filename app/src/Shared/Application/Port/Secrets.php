@@ -7,10 +7,10 @@ namespace App\Shared\Application\Port;
 /**
  * Shared kernel, Application port: keeps secrets unreadable in the database.
  *
- * Everything secret Lenny must store (an authenticator secret, later a host's private key or a
+ * Everything secret Barney must store (an authenticator secret, later a host's private key or a
  * provider's credential) goes through encrypt(); everything it only needs to recognise later (a
  * setup link, a recovery code) goes through fingerprint(). Both depend on a key that lives in
- * Lenny's environment, never in the database, so a copy of the database alone gives nothing.
+ * Barney's environment, never in the database, so a copy of the database alone gives nothing.
  */
 interface Secrets
 {

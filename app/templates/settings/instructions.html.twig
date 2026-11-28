@@ -5,23 +5,25 @@
 
 {% block title %}{{ 'settings.section.instructions'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
-{% block body_class %}isWindow{% endblock %}
-
 {% block body %}
 	{% set scope_label = scope == 'global' ? 'settings.instructions.global'|trans : scopes[scope] %}
-	<twig:Settings:Frame section="instructions" title="{{ 'settings.instructions.title'|trans({scope: scope_label}) }}">
+	<twig:Page active="settings.instructions" title="{{ 'settings.instructions.title'|trans({scope: scope_label}) }}" listTitle="{{ 'settings.section.instructions'|trans }}">
+		<twig:block name="actions">
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_instructions', {scope: scope}) }}" title="{{ 'settings.instructions.new'|trans }}" aria-label="{{ 'settings.instructions.new'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+		</twig:block>
 		<twig:block name="list">
 			<form method="get" class="px-3 mb-3">
 				<twig:Field:Choice label="{{ 'settings.instructions.scope'|trans }}" name="scope" :choices="scopes|map((name, key) => key == 'global' ? 'settings.instructions.global'|trans : name)" value="{{ scope }}" data-controller="autosubmit" data-action="autosubmit#submit" />
 				<noscript><button class="btn btn-sm" type="submit">{{ 'settings.show'|trans }}</button></noscript>
 			</form>
-			<div class="list-group list-group-flush">
-				<twig:Settings:ListItem href="{{ path('settings_instructions', {scope: scope}) }}" title="{{ 'settings.instructions.new'|trans }}" :active="editing is null" />
+			<div class="barneyRows pt-1">
 				{% for file in files %}
 					<twig:Settings:ListItem href="{{ path('settings_instructions', {scope: scope, kind: file.kind, name: file.name}) }}" title="{{ file.name }}" line="{{ ('settings.instructions.kind.' ~ file.kind)|trans }}" :active="editing and editing.kind == file.kind and editing.name == file.name" />
 				{% endfor %}
 			</div>
 		</twig:block>
+
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 		<form method="post" action="{{ path('settings_instructions', {scope: scope}) }}">
@@ -31,6 +33,8 @@
 				<input type="hidden" name="name" value="{{ editing.name }}">
 				<p class="text-secondary">{{ ('settings.instructions.kind.' ~ editing.kind)|trans }} · <code>{{ editing.name }}</code></p>
 			{% else %}
+				<p class="text-secondary">{{ 'settings.instructions.help.order'|trans }}</p>
+				<p class="text-secondary">{{ 'settings.instructions.help.kinds'|trans }}</p>
 				<twig:Field:Choice label="{{ 'settings.instructions.kind_label'|trans }}" name="kind" :choices="{guide: 'settings.instructions.kind.guide'|trans, rule: 'settings.instructions.kind.rule'|trans, skill: 'settings.instructions.kind.skill'|trans}" value="{{ draft.kind }}" />
 				<twig:Field label="{{ 'settings.instructions.name'|trans }}" name="name" value="{{ draft.name }}" help="{{ 'settings.instructions.name_help'|trans }}" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
 			{% endif %}
@@ -41,11 +45,7 @@
 				{% if editing %}<button class="btn btn-outline-danger ms-auto" type="submit" name="remove" value="1" formnovalidate>{{ 'settings.remove'|trans }}</button>{% endif %}
 			</div>
 		</form>
+		</div></div>
 
-		<twig:block name="facts">
-			<h4>{{ 'settings.help'|trans }}</h4>
-			<p class="text-secondary">{{ 'settings.instructions.help.order'|trans }}</p>
-			<p class="text-secondary">{{ 'settings.instructions.help.kinds'|trans }}</p>
-		</twig:block>
-	</twig:Settings:Frame>
+	</twig:Page>
 {% endblock %}

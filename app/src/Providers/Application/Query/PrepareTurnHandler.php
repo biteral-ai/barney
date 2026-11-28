@@ -36,6 +36,6 @@ final readonly class PrepareTurnHandler
 		}
 		$program = $this->programs->for($provider->kind());
 
-		return new PreparedTurn($program->turnCommand($query->request, $provider->model()), $program->credentialVariable($kind), $this->secrets->decrypt($encrypted));
+		return new PreparedTurn($program->turnCommand($query->request, $query->request->light ? $program->lightModel() : $provider->model()), $program->credentialVariable($kind), $this->secrets->decrypt($encrypted));
 	}
 }

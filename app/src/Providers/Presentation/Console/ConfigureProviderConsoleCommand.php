@@ -14,10 +14,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Providers, Presentation: `lenny:providers:configure <key> <version> [--kind] [--model]`. Adds a
+ * Providers, Presentation: `barney:providers:configure <key> <version> [--kind] [--model]`. Adds a
  * provider or pins another version of its program.
  */
-#[AsCommand(name: 'lenny:providers:configure', description: 'Add an AI provider or pin its version')]
+#[AsCommand(name: 'barney:providers:configure', description: 'Add an AI provider or pin its version')]
 final readonly class ConfigureProviderConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

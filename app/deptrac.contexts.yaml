@@ -15,8 +15,8 @@ deptrac:
     # each context: its own classes, and the Application surface other contexts may use
     - { name: Projects, collectors: [{ type: classLike, value: '^App\\Projects\\(?!Application\\).*' }] }
     - { name: ProjectsApi, collectors: [{ type: classLike, value: '^App\\Projects\\Application\\.*' }] }
-    - { name: Items, collectors: [{ type: classLike, value: '^App\\Items\\(?!Application\\).*' }] }
-    - { name: ItemsApi, collectors: [{ type: classLike, value: '^App\\Items\\Application\\.*' }] }
+    - { name: Jobs, collectors: [{ type: classLike, value: '^App\\Jobs\\(?!Application\\).*' }] }
+    - { name: JobsApi, collectors: [{ type: classLike, value: '^App\\Jobs\\Application\\.*' }] }
     - { name: Access, collectors: [{ type: classLike, value: '^App\\Access\\(?!Application\\).*' }] }
     - { name: AccessApi, collectors: [{ type: classLike, value: '^App\\Access\\Application\\.*' }] }
     - { name: Hosts, collectors: [{ type: classLike, value: '^App\\Hosts\\(?!Application\\).*' }] }
@@ -35,10 +35,10 @@ deptrac:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi]
     ProjectsApi: [Shared, Vendor, Php, Projects]
-    # Items' pages and commands are scoped to the current project (Projects' CurrentProject port)
+    # Jobs' pages and commands are scoped to the current project (Projects' CurrentProject port)
     # and resolve a project by key (its FindProjectByKey query).
-    Items: [Shared, Vendor, Php, ItemsApi, ProjectsApi]
-    ItemsApi: [Shared, Vendor, Php, Items]
+    Jobs: [Shared, Vendor, Php, JobsApi, ProjectsApi]
+    JobsApi: [Shared, Vendor, Php, Jobs]
     # Access stands alone: the firewall keeps every other context's pages behind it, so none of
     # them names it.
     Access: [Shared, Vendor, Php, AccessApi]
@@ -55,11 +55,11 @@ deptrac:
     # Instructions resolve a project's key through Projects' FindProjectByKey.
     Instructions: [Shared, Vendor, Php, InstructionsApi, ProjectsApi]
     InstructionsApi: [Shared, Vendor, Php, Instructions, ProjectsApi]
-    # A turn brings the others together: where the project runs (Environments), what Lenny gives it
+    # A turn brings the others together: where the project runs (Environments), what Barney gives it
     # (Instructions), the program and credential (Providers), and the host it runs on (Hosts).
     Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
     RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
-    # A conversation lives on an item of the current project (Items, Projects), starts the agent's
+    # A conversation lives on a job of the current project (Jobs, Projects), starts the agent's
     # turns and shows them (Runs), and names who wrote (Access).
-    Conversations: [Shared, Vendor, Php, ConversationsApi, ItemsApi, ProjectsApi, RunsApi, AccessApi]
-    ConversationsApi: [Shared, Vendor, Php, Conversations, ItemsApi, ProjectsApi, RunsApi]
+    Conversations: [Shared, Vendor, Php, ConversationsApi, JobsApi, ProjectsApi, RunsApi, AccessApi]
+    ConversationsApi: [Shared, Vendor, Php, Conversations, JobsApi, ProjectsApi, RunsApi]

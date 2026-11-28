@@ -9,7 +9,7 @@ use App\Shared\Domain\Exception\DomainException;
 /**
  * Hosts, Domain: a work host's own SSH key is trusted once. If the machine answers with another
  * key later, that is either a reinstalled machine or someone in the middle, and only the owner
- * can tell which: Lenny refuses to connect and never replaces the key by itself.
+ * can tell which: Barney refuses to connect and never replaces the key by itself.
  */
 final class HostKeyAlreadyPinned extends DomainException
 {

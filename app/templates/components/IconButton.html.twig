@@ -1,0 +1,9 @@
+{#
+ # IconButton: a button that is only an icon, quiet until hovered, for the small actions that sit
+ # beside something (a row's "...", a folder's "...", the project's switch). Its label is said to
+ # screen readers and shown as a tooltip. Other attributes (data-bs-toggle, data-action...) land on
+ # the button. `size` is `small` (1.75rem, beside a heading) or `tiny` (1.5rem, inside a row).
+ # Styles: icon-button.css, from the theme's colours only, so it reads on any row tint.
+ #}
+{% props icon, label, size = 'small' %}
+<button type="button" {{ attributes.defaults({class: 'barneyIconButton is' ~ size|capitalize, title: label, 'aria-label': label}) }}>{{ ux_icon(icon, {class: 'icon', 'aria-hidden': 'true'}) }}</button>

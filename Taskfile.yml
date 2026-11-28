@@ -29,13 +29,13 @@ tasks:
       - '{{.EXEC}} composer install --no-interaction'
       - '{{.EXEC}} php bin/console importmap:install'
       - task: db:migrate
-      - '{{.COMPOSE}} restart worker'
-      - echo "  Lenny  http://127.0.0.1:{{.PORT_WEB}}"
+      - '{{.COMPOSE}} restart worker worker-quick'
+      - echo "  Barney  http://127.0.0.1:{{.PORT_WEB}}"
   install:
     desc: First run on a new machine (`task install -- you@example.com "Your Name"`): keys, database, your setup link
     cmds:
       - task: up
-      - '{{.EXEC}} php bin/console lenny:install {{.CLI_ARGS}}'
+      - '{{.EXEC}} php bin/console barney:install {{.CLI_ARGS}}'
   down:
     desc: Stop the app (keeps the database)
     cmds:
@@ -55,7 +55,7 @@ tasks:
     cmds:
       - '{{.EXEC}} composer {{.CLI_ARGS}}'
   console:
-    desc: Run bin/console (`task console -- lenny:projects:add litmind Litmind`)
+    desc: Run bin/console (`task console -- barney:projects:add litmind Litmind`)
     cmds:
       - '{{.EXEC}} php bin/console {{.CLI_ARGS}}'
 

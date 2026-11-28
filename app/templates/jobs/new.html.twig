@@ -1,0 +1,30 @@
+{#
+ # Jobs: a new job (App\Jobs\Presentation\Http\JobsController::new), the start page. The person
+ # writes what Barney should work on; sending it starts the job (Conversations'
+ # StartConversationController) and opens it, where its title appears once suggested.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'job.new.title'|trans }} · {{ project.name }}{% endblock %}
+
+{% block body %}
+	<twig:Page active="jobs" title="{{ 'job.new.title'|trans }}" :heading="false">
+		<div class="card-body workspaceScroll d-flex flex-column justify-content-center">
+			<div class="jobStart">
+				<h1 class="jobStartTitle">{{ 'job.new.question'|trans({project: project.name}) }}</h1>
+				{% for problem in app.flashes('conversation') %}<twig:Notice tone="warning" text="{{ problem }}" />{% endfor %}
+				<form id="composer" method="post" action="{{ path('conversations_start') }}" class="conversationCompose px-0" data-controller="composer">
+					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Conversations\\Presentation\\Http\\PostMessageController::CSRF_ID')) }}">
+					<div class="conversationBox">
+						<label class="visually-hidden" for="field-body">{{ 'job.new.question'|trans({project: project.name}) }}</label>
+						<textarea id="field-body" name="body" rows="3" required autofocus placeholder="{{ 'job.new.placeholder'|trans }}" data-composer-target="field" data-action="keydown->composer#key input->composer#grow"></textarea>
+						<div class="conversationBoxEnd">
+							<span class="conversationHint">{{ ux_icon('tabler:eye', {class: 'icon'}) }}{{ 'job.conversation.write_help'|trans }}</span>
+							<button class="btn btn-primary btn-icon conversationSend" type="submit" title="{{ 'job.conversation.send'|trans }}" aria-label="{{ 'job.conversation.send'|trans }}">{{ ux_icon('tabler:arrow-up', {class: 'icon'}) }}</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+	</twig:Page>
+{% endblock %}

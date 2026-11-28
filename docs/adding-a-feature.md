@@ -1,12 +1,12 @@
 # Adding a feature: the loop
 
 Every feature takes the same shape, so that reviews look at the domain rather than the plumbing.
-Read the context's `CLAUDE.md` (via `docs/context-map.md`) first. Reference slice: Items (the
-Inbox).
+Read the context's `CLAUDE.md` (via `docs/context-map.md`) first. Reference slice: Jobs (the job
+list).
 
 1. **Domain** (`src/<Context>/Domain`): aggregate, value objects, enums, domain exceptions,
-   repository interface. Plain PHP. The invariants live here (`Item::moveTo` refuses a phase the
-   item's life does not allow).
+   repository interface. Plain PHP. The invariants live here (`Job::moveTo` refuses a phase the
+   job's life does not allow).
 2. **Application** (`src/<Context>/Application`): commands and handlers (`#[AsCommandHandler]`,
    return nothing or an id); queries and handlers (`#[AsQueryHandler]`) answering with read models
    (`*View`); ports the context offers or needs (`Application/Port`). Another context is used only

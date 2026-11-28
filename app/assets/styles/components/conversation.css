@@ -1,10 +1,53 @@
 /*
- * Component Conversations:Thread (templates/components/Conversations/Thread.html.twig): a
- * person's messages sit to one side and Lenny's to the other, so the turns read at a glance; a
- * person's text keeps its line breaks.
+ * Component Conversations:Thread: a reading column. The person's words in soft accent bubbles on
+ * the right; Barney's as text beside its round mark, like a page of notes. The box to write in is
+ * one rounded field with the send button inside it.
  */
-.conversationMessage.isPerson { margin-left: 3rem; background: var(--tblr-bg-surface-secondary); }
-.conversationMessage.isLenny { margin-right: 3rem; }
-.conversationPlain { white-space: pre-wrap; word-break: break-word; }
-.conversationMessage .markdown > :last-child { margin-bottom: 0; }
-.conversationMessage .markdown pre { white-space: pre-wrap; }
+.conversationThread { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.conversationTalk { padding: 1.5rem 1.5rem .5rem; }
+.conversationReading { max-width: 46rem; margin: 0 auto; display: grid; gap: 1.4rem; }
+
+.conversationPerson { justify-self: end; max-width: 85%; padding: .65rem .9rem; border-radius: 14px 14px 4px 14px; background: var(--barney-accent-soft); white-space: pre-wrap; word-break: break-word; }
+
+.conversationBarney { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .3rem .75rem; }
+.conversationBarney > :not(.conversationMark) { grid-column: 2; }
+.conversationMark { grid-row: 1 / span 2; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--tblr-primary); color: var(--tblr-primary-fg); }
+.conversationMark .icon { width: 1rem; height: 1rem; }
+.conversationBarney header time { margin-inline-start: .35rem; font-size: .8125rem; color: var(--barney-faint); }
+.conversationBarney footer { font-size: .75rem; color: var(--barney-faint); }
+.conversationBarney.isFailure .conversationBody { color: var(--tblr-red); }
+.conversationBody > :last-child { margin-bottom: 0; }
+.conversationBody pre { white-space: pre-wrap; padding: .75rem; border-radius: 8px; background: var(--barney-hover); }
+.conversationBody code { padding: .05rem .3rem; border-radius: 5px; background: var(--barney-hover); font-size: .85em; }
+.conversationBody pre code { padding: 0; background: none; }
+.conversationBody :is(h1, h2, h3, h4) { font-size: inherit; font-weight: var(--tblr-font-weight-bold); margin: 1rem 0 .4rem; }
+
+.conversationDid { font-size: .8125rem; color: var(--tblr-secondary-color); }
+.conversationDid summary { display: inline-flex; align-items: center; gap: .3rem; list-style: none; cursor: pointer; padding: .15rem .45rem; margin-inline-start: -.45rem; border-radius: 6px; }
+.conversationDid summary::-webkit-details-marker { display: none; }
+.conversationDid summary:hover { background: var(--barney-hover); }
+.conversationDid summary .icon { width: .9rem; height: .9rem; transition: transform .15s; }
+.conversationDid[open] summary .icon { transform: rotate(90deg); }
+.conversationDid ul { margin: .35rem 0 .25rem; padding-inline-start: 1.1rem; font-family: var(--tblr-font-monospace); font-size: .75rem; }
+
+.conversationWorking { display: flex; align-items: center; gap: .5rem; color: var(--tblr-secondary-color); min-width: 0; font-size: .875rem; }
+.conversationPulse { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--tblr-primary); animation: conversationPulse 1.4s ease-in-out infinite; }
+@keyframes conversationPulse { 50% { opacity: .3; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .conversationPulse, .conversationDid summary .icon { animation: none; transition: none; } }
+
+.conversationCompose { padding: .5rem 1.5rem 1.25rem; }
+.conversationBox { max-width: 46rem; margin: 0 auto; padding: .65rem .65rem .5rem .9rem; border: 1px solid var(--tblr-border-color); border-radius: 14px; background: var(--tblr-bg-surface-secondary); }
+.conversationBox:focus-within { border-color: var(--tblr-primary); box-shadow: 0 0 0 3px var(--barney-accent-soft); }
+.conversationBox textarea { display: block; width: 100%; min-height: 2.75rem; max-height: 14rem; border: 0; outline: 0; resize: none; background: none; color: var(--tblr-body-color); font: inherit; }
+.conversationBox textarea::placeholder { color: var(--barney-faint); }
+.conversationBoxEnd { display: flex; align-items: center; gap: .65rem; font-size: .75rem; color: var(--barney-faint); }
+.conversationHint { flex: 1; display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.conversationHint .icon { width: .9rem; height: .9rem; flex: none; }
+.conversationSend { border-radius: 10px; }
+
+/* A job's header (jobs/show.html.twig) and the new job's start (jobs/new.html.twig). */
+.jobHeader { flex: none; padding: 1rem 1.5rem .75rem; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
+.jobHeaderTitle { margin: 0; font-size: 1.25rem; font-weight: var(--tblr-font-weight-semibold); line-height: 1.35; min-width: 0; }
+.jobHeaderTitle .barneyTitlePending { width: 16rem; height: 1.1rem; }
+.jobStart { width: 100%; max-width: 46rem; margin: 0 auto; padding-bottom: 10vh; }
+.jobStartTitle { margin: 0 0 1rem; font-size: 1.5rem; font-weight: var(--tblr-font-weight-semibold); text-align: center; }

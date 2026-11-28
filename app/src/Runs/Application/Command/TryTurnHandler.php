@@ -13,7 +13,7 @@ use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 
 /**
- * Runs, Application: handles TryTurnCommand: one read-only turn outside any item, waited for here.
+ * Runs, Application: handles TryTurnCommand: one read-only turn outside any job, waited for here.
  */
 #[AsCommandHandler]
 final readonly class TryTurnHandler

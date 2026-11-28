@@ -1,0 +1,21 @@
+{#
+ # Runs:JobCost (App\Runs\Presentation\Twig\JobCost): what a job has cost so far: its turns
+ # and tokens, then each turn's tokens as a small bar against the largest. The call that named the
+ # job is listed as such and not counted among the turns.
+ #}
+{% set turns = this.turns %}
+{% set answers = turns.turns|filter(t => t.isAnswer) %}
+{% set largest = max(turns.turns|map(t => t.totalTokens)|merge([1])) %}
+<div {{ attributes }}>
+	<div class="subheader mb-1">{{ 'job.facts.cost'|trans }}</div>
+	<twig:Facts :facts="{
+		('job.facts.turns'|trans): answers|length,
+		('job.facts.tokens'|trans): turns.totalTokens|number_format,
+	}" />
+	{% set n = 0 %}
+	{% for turn in turns.turns %}
+		{% if turn.isAnswer %}{% set n = n + 1 %}{% set label = 'job.facts.turn_n'|trans({n: n}) %}{% else %}{% set label = 'job.facts.naming'|trans %}{% endif %}
+		<div class="d-flex small text-secondary mt-2"><span>{{ label }}{% if turn.isOpen %}, {{ 'job.facts.running'|trans }}{% endif %}</span><span class="ms-auto">{{ turn.totalTokens|number_format }}</span></div>
+		<progress class="progress progress-sm" value="{{ turn.totalTokens }}" max="{{ largest }}" aria-label="{{ label }}"></progress>
+	{% endfor %}
+</div>

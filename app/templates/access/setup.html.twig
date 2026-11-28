@@ -23,7 +23,7 @@
 
 			<h2 class="h3 mt-4">{{ 'access.setup.step.code'|trans }}</h2>
 			<twig:Field label="{{ 'access.field.authenticator_code'|trans }}" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9 ]*" />
-			<twig:Button label="{{ 'access.setup.action'|trans }}" wide />
+			<div class="form-footer"><twig:Button label="{{ 'access.setup.action'|trans }}" wide /></div>
 		</form>
 	</twig:Door>
 {% endblock %}

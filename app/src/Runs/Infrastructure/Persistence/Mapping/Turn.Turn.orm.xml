@@ -5,17 +5,18 @@
                   xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
     <entity name="App\Runs\Domain\Turn\Turn" table="runs_turn">
         <indexes>
-            <index name="runs_turn_item" columns="item_id,queued_at"/>
+            <index name="runs_turn_job" columns="job_id,queued_at"/>
             <index name="runs_turn_project" columns="project_id,queued_at"/>
         </indexes>
         <id name="id" type="turn_id"/>
         <field name="projectId" type="project_id"/>
         <field name="projectKey" type="string" length="40"/>
-        <field name="itemId" type="string" length="36"/>
+        <field name="jobId" type="string" length="36"/>
         <field name="provider" type="string" length="40"/>
         <field name="message" type="text"/>
         <field name="resumedSessionId" type="string" length="64" nullable="true"/>
         <field name="status" type="string" length="10"/>
+        <field name="purpose" type="string" length="10" enum-type="App\Runs\Domain\Turn\TurnPurpose"/>
         <field name="queuedAt" type="datetime_immutable"/>
         <field name="startedAt" type="datetime_immutable" nullable="true"/>
         <field name="endedAt" type="datetime_immutable" nullable="true"/>

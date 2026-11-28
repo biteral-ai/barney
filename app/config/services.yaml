@@ -37,8 +37,9 @@ services:
     App\Projects\Domain\Project\ProjectRepository: '@App\Projects\Infrastructure\Persistence\DoctrineProjectRepository'
     App\Projects\Application\Port\CurrentProject: '@App\Projects\Infrastructure\Session\SessionCurrentProject'
 
-    # ── Items ──
-    App\Items\Domain\Item\ItemRepository: '@App\Items\Infrastructure\Persistence\DoctrineItemRepository'
+    # ── Jobs ──
+    App\Jobs\Domain\Job\JobRepository: '@App\Jobs\Infrastructure\Persistence\DoctrineJobRepository'
+    App\Jobs\Domain\Folder\FolderRepository: '@App\Jobs\Infrastructure\Persistence\DoctrineFolderRepository'
 
     # ── Access ──
     App\Access\Domain\Person\PersonRepository: '@App\Access\Infrastructure\Persistence\DoctrinePersonRepository'

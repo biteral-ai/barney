@@ -18,11 +18,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Environments, Presentation: `lenny:environments:run <project> setup|start`. Runs the project's
+ * Environments, Presentation: `barney:environments:run <project> setup|start`. Runs the project's
  * own setup or start command in its environment, showing its output as it comes; with
- * `--background`, the worker runs it and `lenny:environments:show` follows it.
+ * `--background`, the worker runs it and `barney:environments:show` follows it.
  */
-#[AsCommand(name: 'lenny:environments:run', description: 'Run a project\'s setup or start command in its environment')]
+#[AsCommand(name: 'barney:environments:run', description: 'Run a project\'s setup or start command in its environment')]
 final readonly class RunProjectCommandConsoleCommand
 {
 	public function __construct(private CommandBus $commands)
@@ -52,7 +52,7 @@ final readonly class RunProjectCommandConsoleCommand
 
 				return Command::FAILURE;
 			}
-			$io->success('The worker is running it. Follow it with lenny:environments:show '.$project);
+			$io->success('The worker is running it. Follow it with barney:environments:show '.$project);
 
 			return Command::SUCCESS;
 		}

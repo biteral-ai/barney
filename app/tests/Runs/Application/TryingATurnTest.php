@@ -36,7 +36,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Protects a turn's critical path with the container replaced by a stand-in: the agent gets
- * Lenny's instructions and skills as files and may only read; the credential travels as the
+ * Barney's instructions and skills as files and may only read; the credential travels as the
  * value of one environment variable and never in the command; the limits the provider reports
  * are kept.
  */
@@ -112,23 +112,33 @@ final class StandInRunner implements TurnRunner
 
 	public string $answer = '{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"seven_day":{"utilization":0.68,"resetsAt":1795903200}}}}'."\n".'{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"README.md"}}]}}'."\n".'{"type":"result","is_error":false,"result":"Because.","session_id":"s-1","modelUsage":{"claude-opus-5-5":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40}}}'."\n";
 
+	/** What the naming of a job answers (runs whose id starts with `title-`). */
+	public string $titleAnswer = '{"type":"result","is_error":false,"result":"Feed fails without a city","session_id":"s-title","modelUsage":{"claude-haiku-4-5":{"inputTokens":5,"outputTokens":3,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}}}'."\n";
+
+	/** @var array<string, PreparedTurn> every run started, by its id */
+	public array $started = [];
+
 	/** @var list<string> */
 	public array $cleaned = [];
 
 	public function folder(string $turnId): string
 	{
-		return '/lenny/turns/'.$turnId;
+		return '/barney/turns/'.$turnId;
 	}
 
 	public function start(EnvironmentTarget $target, string $turnId, TurnFiles $files, PreparedTurn $turn): void
 	{
+		$this->started[$turnId] = $turn;
+		if (str_starts_with($turnId, 'title-')) {
+			return;
+		}
 		$this->files = $files;
 		$this->turn = $turn;
 	}
 
 	public function read(EnvironmentTarget $target, string $turnId, int $from): JournalRead
 	{
-		return new JournalRead(substr($this->answer, $from), 0);
+		return new JournalRead(substr(str_starts_with($turnId, 'title-') ? $this->titleAnswer : $this->answer, $from), 0);
 	}
 
 	public function clean(EnvironmentTarget $target, string $turnId): void

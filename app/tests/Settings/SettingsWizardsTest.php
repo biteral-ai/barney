@@ -69,7 +69,7 @@ final class SettingsWizardsTest extends WebTestCase
 		self::signIn($this->browser);
 		self::getContainer()->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 
-		$form = $this->browser->request('GET', '/settings/projects')->filter('form[method=post]')->last()->form([
+		$form = $this->browser->request('GET', '/settings/projects')->filter('.workspaceMain form[method=post]')->last()->form([
 			'name' => 'Litmind',
 			'key' => 'litmind',
 			'repository' => 'git@github.com:litmind/litmind-web.git',
@@ -80,7 +80,7 @@ final class SettingsWizardsTest extends WebTestCase
 
 		$this->browser->followRedirect();
 		self::assertResponseIsSuccessful();
-		self::assertSelectorTextContains('pre', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-litmind');
+		self::assertSelectorTextContains('pre', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
 		self::assertSelectorExists('a[href="https://github.com/litmind/litmind-web/settings/keys/new"]');
 	}
 }

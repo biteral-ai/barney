@@ -16,4 +16,7 @@ contexts need the very same concept.
   caller catches the domain exception itself.
 - **`Infrastructure/Doctrine/UuidType`**: base of every id column type (36-character text).
 - **`Presentation/Http/HealthController`**: `GET /health`, 200 only when the database answers.
+- **`Presentation/Http/AppearanceController`**: `GET /settings/appearance`, the themes and light or
+  dark. It stores nothing: the choice lives in the browser for now. Its `THEMES` list, the inline
+  script of `base.html.twig` and `assets/styles/themes.css` must name the same themes.
 - **`Presentation/Twig/WaitedExtension`**: the `waited` filter ("38 min", "2 h", "3 d").

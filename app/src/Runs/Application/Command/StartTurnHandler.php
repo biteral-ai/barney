@@ -6,6 +6,7 @@ namespace App\Runs\Application\Command;
 
 use App\Runs\Domain\Turn\Turn;
 use App\Runs\Domain\Turn\TurnId;
+use App\Runs\Domain\Turn\TurnPurpose;
 use App\Runs\Domain\Turn\TurnRepository;
 use App\Runs\Domain\Turn\TurnStatus;
 use App\Shared\Application\Bus\AsCommandHandler;
@@ -15,7 +16,7 @@ use App\Shared\Domain\Time\Clock;
 
 /**
  * Runs, Application: handles StartTurnCommand. The turn is recorded, then queued for the worker
- * (RunTurnWork); the item's title travels with it for the agent's briefing.
+ * (RunTurnWork); the job's title travels with it for the agent's briefing.
  */
 #[AsCommandHandler]
 final readonly class StartTurnHandler
@@ -35,15 +36,15 @@ final readonly class StartTurnHandler
 	{
 		$target = $this->preparation->target($command->projectKey);
 		$session = null;
-		foreach (array_reverse($this->turns->ofItem($command->itemId)) as $earlier) {
-			if (TurnStatus::Finished === $earlier->status() && null !== $earlier->nextSessionId()) {
+		foreach (array_reverse($this->turns->ofJob($command->jobId)) as $earlier) {
+			if (TurnPurpose::Answer === $earlier->purpose() && TurnStatus::Finished === $earlier->status() && null !== $earlier->nextSessionId()) {
 				$session = $earlier->nextSessionId();
 				break;
 			}
 		}
-		$turn = Turn::queue(TurnId::generate(), ProjectId::fromString($command->projectId), $command->projectKey, $command->itemId, (string) $target->provider, $command->message, $session, $this->clock->now());
+		$turn = Turn::queue(TurnId::generate(), ProjectId::fromString($command->projectId), $command->projectKey, $command->jobId, (string) $target->provider, $command->message, $session, $this->clock->now());
 		$this->turns->add($turn);
-		$this->work->queue(new RunTurnWork($turn->id()->toString(), $command->itemTitle));
+		$this->work->queue(new RunTurnWork($turn->id()->toString(), $command->jobTitle));
 
 		return $turn->id();
 	}

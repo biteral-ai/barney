@@ -1,0 +1,77 @@
+/*
+ * Component Sidebar and its parts (Projects:Header, Jobs:List): the left column holds the project
+ * at the top, its jobs in the middle scrolling on their own, and Settings, the week's use and who
+ * is signed in at the bottom. Wider than Tabler's default, since job titles live there.
+ * "Needs you" uses amber, which in every theme means only that.
+ */
+.isWorkspacePage { --tblr-sidebar-width: 18.5rem; }
+@media (min-width: 992px) {
+	.barneySidebar .navbar-collapse { display: flex; flex-direction: column; min-height: 0; }
+	.barneySidebar > .container-fluid { height: 100%; min-height: 0; }
+}
+
+.projectHeader { display: flex; align-items: center; gap: .5rem; padding: .25rem .25rem .25rem .5rem; }
+.projectHeaderName { flex: 1; min-width: 0; font-size: 1rem; font-weight: var(--tblr-font-weight-semibold); }
+
+.sidebarJobs { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 0 .5rem .5rem; }
+.sidebarBottom { flex: none; border-top: var(--tblr-border-width) solid var(--tblr-border-color); padding-top: .25rem; }
+
+.jobListNew { display: flex; justify-content: flex-start; gap: .5rem; margin-bottom: .5rem; background: var(--tblr-bg-surface); border-color: var(--tblr-border-color); }
+.jobListNew.isOpen { border-color: var(--tblr-primary); }
+.jobListHeader { display: flex; align-items: center; justify-content: space-between; padding: .5rem .25rem .25rem .5rem; font-size: .75rem; font-weight: var(--tblr-font-weight-semibold); color: var(--barney-faint); }
+.jobListEmpty { padding: .5rem; font-size: .8125rem; color: var(--tblr-secondary-color); }
+.jobList .barneyRows { padding: 0; gap: 1px; grid-template-columns: minmax(0, 1fr); }
+
+.jobFolder { margin-bottom: .25rem; }
+.jobFolderName { position: relative; display: flex; align-items: center; gap: .4rem; padding: .35rem .25rem .35rem .5rem; border-radius: 8px; list-style: none; cursor: pointer; font-weight: var(--tblr-font-weight-medium); }
+.jobFolderName::-webkit-details-marker { display: none; }
+.jobFolderName:hover { background: var(--barney-hover); }
+.jobFolderChevron { width: 1rem; height: 1rem; color: var(--barney-faint); transition: transform .15s; }
+.jobFolder[open] > .jobFolderName .jobFolderChevron { transform: rotate(90deg); }
+.jobFolderCount { margin-inline-start: auto; font-size: .75rem; color: var(--barney-faint); }
+.jobFolder > .barneyRows { padding-inline-start: .75rem; }
+.jobFolder.isArchive > .jobFolderName { color: var(--tblr-secondary-color); }
+
+@media (prefers-reduced-motion: reduce) { .jobFolderChevron { transition: none; } }
+
+/*
+ * Tabler makes every dropdown in the sidebar expand in place (and Bootstrap positions none inside a
+ * navbar), with a rule as specific as Tabler's own. The menus of a job, a folder and the project
+ * float instead, under their "..." button (a row's "..." is already placed absolutely, rows.css).
+ */
+.barneySidebar .projectHeader .dropdown { position: relative; }
+.barneySidebar.navbar-vertical .navbar-collapse .barneyRowMenu .dropdown-menu,
+.barneySidebar.navbar-vertical .navbar-collapse .projectHeader .dropdown-menu {
+	position: absolute;
+	top: 100%;
+	inset-inline: auto 0;
+	z-index: 1000;
+	min-width: 10rem;
+	margin-top: .25rem;
+	padding: .25rem;
+	font-size: .8125rem;
+	background: var(--tblr-bg-surface);
+	border: var(--tblr-border-width) solid var(--tblr-border-color);
+	border-radius: 8px;
+	box-shadow: var(--tblr-box-shadow-dropdown);
+	--tblr-dropdown-item-icon-size: 1rem;
+	--tblr-dropdown-item-icon-color: var(--tblr-secondary-color);
+}
+.barneySidebar.navbar-vertical .navbar-collapse .barneyRowMenu .dropdown-item,
+.barneySidebar.navbar-vertical .navbar-collapse .projectHeader .dropdown-item {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	width: 100%;
+	min-width: 0;
+	padding: .3125rem .5rem;
+	font-size: .8125rem;
+	line-height: 1.25rem;
+	border-radius: 5px;
+	white-space: nowrap;
+}
+.barneySidebar.navbar-vertical .navbar-collapse .barneyRowMenu .dropdown-item:hover,
+.barneySidebar.navbar-vertical .navbar-collapse .projectHeader .dropdown-item:hover { background: var(--barney-hover); }
+.barneySidebar.navbar-vertical .navbar-collapse .barneyRowMenu .dropdown-header { padding: .375rem .5rem .125rem; font-size: .6875rem; }
+.barneySidebar.navbar-vertical .navbar-collapse .barneyRowMenu .dropdown-divider { margin: .25rem 0; }
+.barneySidebar .barneyRowMenu .dropdown-item.text-danger { --tblr-dropdown-item-icon-color: currentColor; }

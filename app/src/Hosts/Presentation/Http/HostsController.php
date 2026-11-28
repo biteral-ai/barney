@@ -53,7 +53,7 @@ final readonly class HostsController
 			$this->guard->check($request, self::CSRF_ID);
 			$key = $request->request->getString('key');
 			try {
-				$this->commands->dispatch(new AddHostCommand($key, $request->request->getString('name'), $request->request->getString('address'), $request->request->getInt('port', 22), $request->request->getString('user', 'lenny')));
+				$this->commands->dispatch(new AddHostCommand($key, $request->request->getString('name'), $request->request->getString('address'), $request->request->getInt('port', 22), $request->request->getString('user', 'barney')));
 
 				return new RedirectResponse($this->urls->generate('settings_host', ['key' => $key]));
 			} catch (DomainException|\InvalidArgumentException $refused) {

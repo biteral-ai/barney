@@ -1,0 +1,46 @@
+{#
+ # Dialogs: the two dialogs every screen inside Barney shares (Tabler's modal), filled by the button
+ # that opens them (dialog_controller.js, on Page's root): one asks for a name (renaming a job, a
+ # new folder, renaming a folder) and one asks to confirm what cannot be undone (deleting a job,
+ # removing a folder). Each posts to the URL its button gave, with the CSRF token of job actions
+ # and the page to come back to.
+ #}
+{% props token %}
+<div class="modal fade" id="nameDialog" tabindex="-1" aria-labelledby="nameDialogTitle" aria-hidden="true" data-dialog-target="nameDialog">
+	<div class="modal-dialog modal-sm modal-dialog-centered">
+		<form method="post" class="modal-content" data-dialog-target="nameForm">
+			<input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="back" value="{{ app.request.pathInfo }}">
+			<div class="modal-header">
+				<h2 class="modal-title" id="nameDialogTitle" data-dialog-target="nameTitle"></h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'dialog.close'|trans }}"></button>
+			</div>
+			<div class="modal-body">
+				<label class="form-label" for="nameDialogInput" data-dialog-target="nameLabel"></label>
+				<input class="form-control" id="nameDialogInput" name="name" required maxlength="200" autocomplete="off" data-dialog-target="nameInput">
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn" data-bs-dismiss="modal">{{ 'dialog.cancel'|trans }}</button>
+				<button type="submit" class="btn btn-primary" data-dialog-target="nameAction"></button>
+			</div>
+		</form>
+	</div>
+</div>
+<div class="modal fade" id="confirmDialog" tabindex="-1" aria-labelledby="confirmDialogTitle" aria-hidden="true" data-dialog-target="confirmDialog">
+	<div class="modal-dialog modal-sm modal-dialog-centered">
+		<form method="post" class="modal-content" data-dialog-target="confirmForm">
+			<input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="back" value="{{ app.request.pathInfo }}">
+			<div class="modal-status bg-danger"></div>
+			<div class="modal-body text-center py-4">
+				{{ ux_icon('tabler:alert-triangle', {class: 'icon mb-2 text-danger icon-lg'}) }}
+				<h2 class="h3" id="confirmDialogTitle" data-dialog-target="confirmTitle"></h2>
+				<p class="text-secondary mb-0" data-dialog-target="confirmText"></p>
+			</div>
+			<div class="modal-footer">
+				<div class="w-100 d-flex gap-2">
+					<button type="button" class="btn w-100" data-bs-dismiss="modal">{{ 'dialog.cancel'|trans }}</button>
+					<button type="submit" class="btn btn-danger w-100" data-dialog-target="confirmAction"></button>
+				</div>
+			</div>
+		</form>
+	</div>
+</div>

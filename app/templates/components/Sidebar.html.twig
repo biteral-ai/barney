@@ -1,0 +1,46 @@
+{#
+ # Sidebar: Barney's left column, Tabler's vertical sidebar on the page's own tone, always open.
+ # At the top, the brand and the current project (Projects:Header: switch to another, its own
+ # settings). Then its jobs (Jobs:List, `openJob` is the open one's id). At the bottom, Settings
+ # opening in place to the sections shared by every project, the week's use of each AI provider,
+ # and who is signed in. `active` is `jobs` or `settings.<section>`.
+ #}
+{% props active, openJob = null %}
+{% set in_settings = active starts with 'settings' %}
+<aside class="navbar navbar-vertical navbar-expand-lg barneySidebar" aria-label="{{ 'nav.label'|trans }}">
+	<div class="container-fluid">
+		<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="{{ 'nav.open'|trans }}">
+			<span class="navbar-toggler-icon"></span>
+		</button>
+		<div class="navbar-brand navbar-brand-autodark">
+			<a href="{{ path('jobs_new') }}" class="text-reset text-decoration-none"><twig:Brand /></a>
+		</div>
+		<div class="collapse navbar-collapse" id="sidebar-menu">
+			<twig:Projects:Header class="mx-3 mb-2" />
+			<twig:Jobs:List class="sidebarJobs" :current="openJob" />
+			<div class="sidebarBottom">
+				<ul class="navbar-nav">
+					<li class="nav-item dropdown{{ in_settings ? ' active' }}">
+						<a class="nav-link dropdown-toggle{{ in_settings ? ' show' }}" href="#sidebar-settings" data-bs-toggle="dropdown" data-bs-auto-close="false" role="button" aria-expanded="{{ in_settings ? 'true' : 'false' }}">
+							<span class="nav-link-icon">{{ ux_icon('tabler:settings', {class: 'icon'}) }}</span>
+							<span class="nav-link-title">{{ 'nav.settings'|trans }}</span>
+						</a>
+						<div class="dropdown-menu{{ in_settings ? ' show' }}" id="sidebar-settings">
+							<div class="dropdown-menu-columns">
+								<div class="dropdown-menu-column">
+									{% for name in ['projects', 'hosts', 'providers', 'instructions', 'people', 'appearance'] %}
+										<a class="dropdown-item{{ active == 'settings.' ~ name ? ' active' }}" href="{{ path('settings_' ~ name) }}"{% if active == 'settings.' ~ name %} aria-current="page"{% endif %}>{{ ('settings.section.' ~ name)|trans }}</a>
+									{% endfor %}
+								</div>
+							</div>
+						</div>
+					</li>
+				</ul>
+				<div class="px-3 pb-3 pt-2 d-grid gap-2">
+					<twig:Providers:WeeklyLimit />
+					<ul class="navbar-nav"><twig:Access:Me /></ul>
+				</div>
+			</div>
+		</div>
+	</div>
+</aside>

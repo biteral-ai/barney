@@ -24,14 +24,14 @@ use Twig\Environment;
 
 /**
  * Providers, Presentation: Settings, Providers. Adding one pins a version of its program (the
- * version Lenny was last tested with is proposed); its page takes the credential, never showing
+ * version Barney was last tested with is proposed); its page takes the credential, never showing
  * it back, and shows the limits it last reported.
  */
 final readonly class ProvidersController
 {
 	public const string CSRF_ID = 'settings.providers';
 
-	/** The version of Claude Code Lenny was last tested with; proposed for a new provider. */
+	/** The version of Claude Code Barney was last tested with; proposed for a new provider. */
 	public const string TESTED_VERSION = '2.1.289';
 
 	public function __construct(

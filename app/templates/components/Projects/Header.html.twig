@@ -1,0 +1,20 @@
+{#
+ # Projects:Header (App\Projects\Presentation\Twig\ProjectHeader): the current project at the top of
+ # the left column. Its name; a button opening the projects manager (Projects:Manager) to switch to
+ # another or add one; and "..." with the project's own settings.
+ #}
+{% set current = this.current %}
+<div {{ attributes.defaults({class: 'projectHeader'}) }}>
+	<span class="avatar avatar-sm bg-primary text-primary-fg">{{ (current.name ?? '?')|first|upper }}</span>
+	<div class="projectHeaderName text-truncate" title="{{ current.name ?? '' }}">{{ current.name ?? 'projects.none.title'|trans }}</div>
+	<twig:IconButton icon="tabler:switch-horizontal" label="{{ 'projects.switch'|trans }}" data-bs-toggle="modal" data-bs-target="#projectsManager" />
+	{% if current %}
+		<div class="dropdown">
+			<twig:IconButton icon="tabler:dots" label="{{ 'projects.menu'|trans }}" data-bs-toggle="dropdown" aria-expanded="false" />
+			<div class="dropdown-menu dropdown-menu-end">
+				<a class="dropdown-item" href="{{ path('settings_project', {key: current.key}) }}">{{ ux_icon('tabler:box', {class: 'icon dropdown-item-icon'}) }}{{ 'projects.settings.environment'|trans }}</a>
+				<a class="dropdown-item" href="{{ path('settings_instructions', {scope: current.key}) }}">{{ ux_icon('tabler:file-text', {class: 'icon dropdown-item-icon'}) }}{{ 'projects.settings.instructions'|trans }}</a>
+			</div>
+		</div>
+	{% endif %}
+</div>

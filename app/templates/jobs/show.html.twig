@@ -1,0 +1,32 @@
+{#
+ # Jobs: one job open (App\Jobs\Presentation\Http\JobsController::show), in the current project.
+ # Its header (the title, or the placeholder while it is being named; renaming it; its phases), its
+ # conversation, and its details: where it stands and what it has cost.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ job.title ?? 'job.untitled'|trans }} · {{ project.name }}{% endblock %}
+
+{% block body %}
+	<twig:Page active="jobs" :openJob="job.id" title="{{ job.title ?? 'job.untitled'|trans }}" :heading="false">
+		<header class="jobHeader" id="job-header-{{ job.id }}"{% if job.title is null %} data-controller="refresh"{% endif %}>
+			<div class="d-flex align-items-start gap-2">
+				<h1 class="jobHeaderTitle"><twig:Jobs:Title :title="job.title" /></h1>
+				<twig:IconButton icon="tabler:pencil" label="{{ 'job.rename.title'|trans }}" class="ms-auto" data-bs-toggle="modal" data-bs-target="#nameDialog" data-action="dialog#name" data-dialog-url-param="{{ path('jobs_rename', {id: job.id}) }}" data-dialog-title-param="{{ 'job.rename.title'|trans }}" data-dialog-label-param="{{ 'job.rename.label'|trans }}" data-dialog-value-param="{{ job.title ?? '' }}" data-dialog-action-param="{{ 'job.rename.action'|trans }}" />
+			</div>
+			<div class="text-secondary small">{{ 'job.opened'|trans({source: ('job.source.' ~ job.source)|trans, when: job.openedAt|waited}) }}{% if job.archived %} · {{ 'job.archived'|trans }}{% endif %}</div>
+			{% for problem in app.flashes('jobs') %}<twig:Notice tone="warning" text="{{ problem }}" class="mt-2 mb-0" />{% endfor %}
+			<twig:Jobs:Track :job="job" :track="track" />
+		</header>
+		<twig:Conversations:Thread :projectId="project.id" :jobId="job.id" />
+
+		<twig:block name="details">
+			<twig:Facts :facts="{
+				('job.facts.turn.' ~ job.turn)|trans: job.waitingSince|waited,
+				('job.facts.phase'|trans): ('job.phase.' ~ job.phase)|trans,
+				('job.facts.source'|trans): ('job.source.' ~ job.source)|trans,
+			}" />
+			<twig:Runs:JobCost :projectId="project.id" :jobId="job.id" class="mt-3" />
+		</twig:block>
+	</twig:Page>
+{% endblock %}

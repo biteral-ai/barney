@@ -12,7 +12,7 @@ use Doctrine\DBAL\Types\Type;
  * Shared kernel, Infrastructure: stores a typed id as its 36-character text.
  *
  * Each context declares one subclass per id (registered in config/packages/doctrine.yaml), so a
- * column hydrates straight into `ItemId` or `ProjectId`, never into a bare string.
+ * column hydrates straight into `JobId` or `ProjectId`, never into a bare string.
  */
 abstract class UuidType extends Type
 {

@@ -1,5 +1,5 @@
 # The second step of signing in (scheb/2fa-bundle): the authenticator app's code, or a recovery
-# code. Lenny's own classes decide what a person's secret and codes are
+# code. Barney's own classes decide what a person's secret and codes are
 # (App\Access\Infrastructure\Security).
 scheb_two_factor:
     # A development installation may skip the second step when its .env.local says so
@@ -10,7 +10,7 @@ scheb_two_factor:
         - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
     totp:
         enabled: true
-        issuer: Lenny
+        issuer: Barney
         # The code before or after the current one also counts, for a clock that is a little off.
         # The same tolerance as App\Access\Infrastructure\Security\TotpAuthenticator.
         leeway: 29

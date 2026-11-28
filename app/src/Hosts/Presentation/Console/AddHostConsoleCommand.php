@@ -18,11 +18,11 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Hosts, Presentation: `lenny:hosts:add <key> <name> <address>`. Adds a work host and prints what
- * to run as root on it, once: create the unix user, let it use Docker, and allow Lenny's key to
+ * Hosts, Presentation: `barney:hosts:add <key> <name> <address>`. Adds a work host and prints what
+ * to run as root on it, once: create the unix user, let it use Docker, and allow Barney's key to
  * talk to Docker and nothing else.
  */
-#[AsCommand(name: 'lenny:hosts:add', description: 'Add a work host and print how to prepare it')]
+#[AsCommand(name: 'barney:hosts:add', description: 'Add a work host and print how to prepare it')]
 final readonly class AddHostConsoleCommand
 {
 	public function __construct(
@@ -37,12 +37,12 @@ final readonly class AddHostConsoleCommand
 		string $key,
 		#[Argument('Name shown in the interface (Sarge)')]
 		string $name,
-		#[Argument('Host name or IP address Lenny connects to')]
+		#[Argument('Host name or IP address Barney connects to')]
 		string $address,
 		#[Option('SSH port')]
 		int $port = 22,
-		#[Option('Unix user Lenny logs in as')]
-		string $user = 'lenny',
+		#[Option('Unix user Barney logs in as')]
+		string $user = 'barney',
 	): int {
 		try {
 			$this->commands->dispatch(new AddHostCommand($key, $name, $address, $port, $user));
@@ -57,7 +57,7 @@ final readonly class AddHostConsoleCommand
 		$io->newLine();
 		$io->writeln(PreparationScript::for($host));
 		$io->newLine();
-		$io->writeln('Then trust the machine\'s own key: lenny:hosts:trust '.$key);
+		$io->writeln('Then trust the machine\'s own key: barney:hosts:trust '.$key);
 
 		return Command::SUCCESS;
 	}

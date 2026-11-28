@@ -1,10 +1,19 @@
 {#
- # Access:Me: who is signed in, and the way out. Shows nothing when nobody is.
+ # Access:Me: who is signed in, the sidebar's last entry, opening upwards to Appearance and to sign
+ # out. Renders nothing when nobody is.
  #}
 {% if app.user %}
-	<div {{ attributes.defaults({class: 'd-flex align-items-center gap-2'}) }}>
-		{{ ux_icon('tabler:user-circle', {class: 'icon text-secondary flex-shrink-0'}) }}
-		<span class="text-truncate flex-fill whenOpen" title="{{ app.user.email }}">{{ app.user.name }}</span>
-		<a class="btn btn-icon btn-ghost-secondary whenOpen" href="{{ logout_path() }}" title="{{ 'access.sign_out'|trans }}" aria-label="{{ 'access.sign_out'|trans }}">{{ ux_icon('tabler:logout', {class: 'icon'}) }}</a>
-	</div>
+	{% set initials = app.user.name|split(' ')|slice(0, 2)|map(word => word|first|upper)|join %}
+	<li class="nav-item dropup">
+		<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false" title="{{ app.user.email }}">
+			<span class="nav-link-icon"><span class="avatar avatar-xs bg-primary-lt">{{ initials }}</span></span>
+			<span class="nav-link-title text-truncate">{{ app.user.name }}</span>
+			{{ ux_icon('tabler:dots', {class: 'icon ms-auto text-secondary'}) }}
+		</a>
+		<div class="dropdown-menu">
+			<span class="dropdown-header text-truncate">{{ app.user.email }}</span>
+			<a class="dropdown-item" href="{{ path('settings_appearance') }}">{{ ux_icon('tabler:palette', {class: 'icon dropdown-item-icon'}) }}{{ 'settings.section.appearance'|trans }}</a>
+			<a class="dropdown-item" href="{{ logout_path() }}">{{ ux_icon('tabler:logout', {class: 'icon dropdown-item-icon'}) }}{{ 'access.sign_out'|trans }}</a>
+		</div>
+	</li>
 {% endif %}

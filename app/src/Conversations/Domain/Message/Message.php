@@ -7,11 +7,11 @@ namespace App\Conversations\Domain\Message;
 use App\Shared\Domain\Identifier\ProjectId;
 
 /**
- * Conversations, Domain: the aggregate for one message of an item's conversation: what a person
- * wrote, or what Lenny's agent answered (or why it could not).
+ * Conversations, Domain: the aggregate for one message of a job's conversation: what a person
+ * wrote, or what Barney's agent answered (or why it could not).
  *
  * Invariants:
- * - a message belongs to one project and one item, and never changes once written;
+ * - a message belongs to one project and one job, and never changes once written;
  * - it has a text, at most 50 000 characters;
  * - an agent's message names the turn that produced it.
  */
@@ -22,7 +22,7 @@ class Message
 	private function __construct(
 		private MessageId $id,
 		private ProjectId $projectId,
-		private string $itemId,
+		private string $jobId,
 		Author $author,
 		private string $authorName,
 		private string $body,
@@ -36,16 +36,16 @@ class Message
 	/**
 	 * @throws \InvalidArgumentException
 	 */
-	public static function fromPerson(MessageId $id, ProjectId $projectId, string $itemId, string $name, string $body, \DateTimeImmutable $now): self
+	public static function fromPerson(MessageId $id, ProjectId $projectId, string $jobId, string $name, string $body, \DateTimeImmutable $now): self
 	{
-		return new self($id, $projectId, $itemId, Author::Person, $name, self::text($body), null, false, $now);
+		return new self($id, $projectId, $jobId, Author::Person, $name, self::text($body), null, false, $now);
 	}
 
-	public static function fromLenny(MessageId $id, ProjectId $projectId, string $itemId, string $turnId, string $body, bool $failure, \DateTimeImmutable $now): self
+	public static function fromBarney(MessageId $id, ProjectId $projectId, string $jobId, string $turnId, string $body, bool $failure, \DateTimeImmutable $now): self
 	{
 		$body = trim($body);
 
-		return new self($id, $projectId, $itemId, Author::Lenny, 'Lenny', '' === $body ? '(no answer)' : mb_substr($body, 0, 50000), $turnId, $failure, $now);
+		return new self($id, $projectId, $jobId, Author::Barney, 'Barney', '' === $body ? '(no answer)' : mb_substr($body, 0, 50000), $turnId, $failure, $now);
 	}
 
 	public function id(): MessageId
@@ -58,9 +58,9 @@ class Message
 		return $this->projectId;
 	}
 
-	public function itemId(): string
+	public function jobId(): string
 	{
-		return $this->itemId;
+		return $this->jobId;
 	}
 
 	public function author(): Author

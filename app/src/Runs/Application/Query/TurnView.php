@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Runs\Application\Query;
 
 /**
- * Runs, Application read model: one turn of an item, for its conversation and the ledger.
+ * Runs, Application read model: one turn of a job, for its conversation and the ledger.
  */
 final readonly class TurnView
 {
@@ -23,7 +23,13 @@ final readonly class TurnView
 		public ?\DateTimeImmutable $startedAt,
 		public ?\DateTimeImmutable $endedAt,
 		public ?string $failure,
+		public string $purpose = 'answer',
 	) {
+	}
+
+	public function isAnswer(): bool
+	{
+		return 'answer' === $this->purpose;
 	}
 
 	public function isOpen(): bool

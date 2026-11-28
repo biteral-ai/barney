@@ -14,10 +14,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Runs, Presentation: `lenny:runs:try <project> <message>`. Asks the project's agent one question,
+ * Runs, Presentation: `barney:runs:try <project> <message>`. Asks the project's agent one question,
  * reading only, and shows the reply, the tokens and the limits.
  */
-#[AsCommand(name: 'lenny:runs:try', description: 'Ask a project\'s agent one read-only question')]
+#[AsCommand(name: 'barney:runs:try', description: 'Ask a project\'s agent one read-only question')]
 final readonly class TryTurnConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

@@ -6,7 +6,7 @@ namespace App\Hosts\Domain\Host;
 
 /**
  * Hosts, Domain: the short name a work host is known by (`sarge`): on the command line, in the
- * SSH settings Lenny writes (`lenny-host-<key>`) and in the names of what Lenny creates there. It
+ * SSH settings Barney writes (`barney-host-<key>`) and in the names of what Barney creates there. It
  * never changes, for those reasons.
  */
 final readonly class HostKey implements \Stringable

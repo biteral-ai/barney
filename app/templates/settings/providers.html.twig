@@ -5,23 +5,26 @@
 
 {% block title %}{{ provider ? provider.key ~ ' · ' }}{{ 'settings.section.providers'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
-{% block body_class %}isWindow{% endblock %}
-
 {% block body %}
-	<twig:Settings:Frame section="providers" title="{{ provider ? provider.key : 'settings.providers.new.title'|trans }}">
+	<twig:Page active="settings.providers" title="{{ provider ? provider.key : 'settings.providers.new.title'|trans }}" listTitle="{{ 'settings.section.providers'|trans }}">
+		<twig:block name="actions">
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_providers') }}" title="{{ 'settings.providers.new.title'|trans }}" aria-label="{{ 'settings.providers.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+		</twig:block>
 		<twig:block name="list">
-			<div class="list-group list-group-flush">
-				<twig:Settings:ListItem href="{{ path('settings_providers') }}" title="{{ 'settings.providers.new.title'|trans }}" :active="provider is null" />
+			<div class="barneyRows pt-1">
 				{% for each in providers %}
 					<twig:Settings:ListItem href="{{ path('settings_provider', {key: each.key}) }}" title="{{ each.key }}" line="{{ each.kind ~ ' ' ~ each.version }}" status="{{ each.credentialKind ? 'ok' : 'waiting' }}" :active="provider and provider.key == each.key" />
 				{% endfor %}
 			</div>
 		</twig:block>
 
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 		{% set token = csrf_token(constant('App\\Providers\\Presentation\\Http\\ProvidersController::CSRF_ID')) %}
 
 		{% if provider is null %}
+			<p class="text-secondary">{{ 'settings.providers.help'|trans }}</p>
 			<p class="text-secondary">{{ 'settings.providers.new.lead'|trans }}</p>
 			<form method="post">
 				<input type="hidden" name="_token" value="{{ token }}">
@@ -56,26 +59,24 @@
 				<twig:Button label="{{ 'settings.save'|trans }}" />
 			</form>
 		{% endif %}
+		</div></div>
 
-		<twig:block name="facts">
-			{% if provider %}
-				<h4>{{ 'settings.providers.limits.title'|trans }}</h4>
-				{% if provider.weeklyUtilization is not null %}
-					<div class="mb-1 d-flex justify-content-between"><span class="text-secondary">{{ 'settings.providers.limits.weekly'|trans }}</span><strong>{{ (provider.weeklyUtilization * 100)|round }}%</strong></div>
-					<progress class="progress progress-sm mb-2" value="{{ (provider.weeklyUtilization * 100)|round }}" max="100" aria-label="{{ 'settings.providers.limits.weekly'|trans }}"></progress>
-					{% if provider.weeklyResetsAt %}<p class="text-secondary small">{{ 'settings.providers.limits.resets'|trans({when: provider.weeklyResetsAt|date('Y-m-d H:i', 'UTC')}) }}</p>{% endif %}
-					<p class="text-secondary small">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|waited}) }}</p>
-				{% else %}
-					<p class="text-secondary">{{ 'settings.providers.limits.none'|trans }}</p>
+		<twig:block name="details">
+				{% if provider %}
+					<div class="subheader mb-2">{{ 'settings.providers.limits.title'|trans }}</div>
+					{% if provider.weeklyUtilization is not null %}
+						<div class="d-flex mb-1"><span class="text-secondary">{{ 'settings.providers.limits.weekly'|trans }}</span><strong class="ms-auto">{{ (provider.weeklyUtilization * 100)|round }}%</strong></div>
+						<progress class="progress progress-sm mb-2" value="{{ (provider.weeklyUtilization * 100)|round }}" max="100" aria-label="{{ 'settings.providers.limits.weekly'|trans }}"></progress>
+						{% if provider.weeklyResetsAt %}<div class="text-secondary small">{{ 'settings.providers.limits.resets'|trans({when: provider.weeklyResetsAt|date('Y-m-d H:i', 'UTC')}) }}</div>{% endif %}
+						<div class="text-secondary small mb-4">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|waited}) }}</div>
+					{% else %}
+						<p class="text-secondary mb-4">{{ 'settings.providers.limits.none'|trans }}</p>
+					{% endif %}
+					<twig:Facts :facts="{
+						('settings.providers.field.version'|trans): provider.kind ~ ' ' ~ provider.version,
+						('settings.providers.checksum'|trans): provider.releaseChecksum,
+					}" />
 				{% endif %}
-				<h4>{{ 'settings.facts'|trans }}</h4>
-				<dl>
-					<dt class="text-secondary fw-normal">{{ 'settings.providers.field.version'|trans }}</dt><dd>{{ provider.kind }} {{ provider.version }}</dd>
-					<dt class="text-secondary fw-normal">{{ 'settings.providers.checksum'|trans }}</dt><dd class="text-break small font-monospace">{{ provider.releaseChecksum }}</dd>
-				</dl>
-			{% endif %}
-			<h4>{{ 'settings.help'|trans }}</h4>
-			<p class="text-secondary">{{ 'settings.providers.help'|trans }}</p>
 		</twig:block>
-	</twig:Settings:Frame>
+	</twig:Page>
 {% endblock %}

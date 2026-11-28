@@ -23,7 +23,7 @@ final readonly class ThreadHandler
 	{
 		return new ThreadView(array_map(
 			static fn (Message $message): MessageView => new MessageView($message->author()->value, $message->authorName(), $message->body(), $message->turnId(), $message->isFailure(), $message->createdAt()),
-			$this->messages->ofItem(ProjectId::fromString($query->projectId), $query->itemId),
+			$this->messages->ofJob(ProjectId::fromString($query->projectId), $query->jobId),
 		));
 	}
 }

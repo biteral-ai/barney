@@ -6,7 +6,7 @@ namespace App\Hosts\Application\Query;
 
 /**
  * Hosts, Application: what the owner runs as root on a new work host, once: create the unix user,
- * let it use Docker, and allow Lenny's key to talk to Docker and nothing else. Safe to run again.
+ * let it use Docker, and allow Barney's key to talk to Docker and nothing else. Safe to run again.
  * Docker and Sysbox are the host's own to install; the script says so when they are missing.
  */
 final class PreparationScript

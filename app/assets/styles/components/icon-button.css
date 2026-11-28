@@ -1,0 +1,29 @@
+/*
+ * Component IconButton: an icon on no background, in the body's text colour softened, so it reads
+ * on the column and on any row tint (hover, open); hovered or open, a faint wash of the text colour
+ * behind it and the full text colour. Keyboard focus shows the accent's ring.
+ */
+.barneyIconButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: color-mix(in srgb, var(--tblr-body-color) 70%, transparent);
+	cursor: pointer;
+}
+.barneyIconButton.isSmall { width: 1.75rem; height: 1.75rem; }
+.barneyIconButton.isSmall .icon { width: 1.125rem; height: 1.125rem; }
+.barneyIconButton.isTiny { width: 1.5rem; height: 1.5rem; }
+.barneyIconButton.isTiny .icon { width: 1rem; height: 1rem; }
+.barneyIconButton .icon { margin: 0; stroke-width: 2; }
+.barneyIconButton:hover,
+.barneyIconButton[aria-expanded="true"] {
+	background: color-mix(in srgb, var(--tblr-body-color) 10%, transparent);
+	color: var(--tblr-body-color);
+}
+.barneyIconButton:focus { outline: none; }
+.barneyIconButton:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 1px; }

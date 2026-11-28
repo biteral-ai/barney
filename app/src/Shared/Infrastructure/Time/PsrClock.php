@@ -8,7 +8,7 @@ use App\Shared\Domain\Time\Clock;
 use Psr\Clock\ClockInterface;
 
 /**
- * Shared kernel, Infrastructure: Lenny's clock, in the shape libraries expect (PSR-20). Libraries
+ * Shared kernel, Infrastructure: Barney's clock, in the shape libraries expect (PSR-20). Libraries
  * that need the time are given this, so that there is one clock and a test that moves it moves
  * it everywhere.
  */

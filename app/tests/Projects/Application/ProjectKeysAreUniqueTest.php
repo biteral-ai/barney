@@ -12,7 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * Protects that a project key names exactly one project: the command line opens items by key,
+ * Protects that a project key names exactly one project: the command line opens jobs by key,
  * so two projects sharing one would send work to the wrong project.
  */
 final class ProjectKeysAreUniqueTest extends KernelTestCase

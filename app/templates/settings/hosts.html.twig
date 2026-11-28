@@ -5,22 +5,25 @@
 
 {% block title %}{{ host ? host.name ~ ' · ' }}{{ 'settings.section.hosts'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
-{% block body_class %}isWindow{% endblock %}
-
 {% block body %}
-	<twig:Settings:Frame section="hosts" title="{{ host ? host.name : 'settings.hosts.new.title'|trans }}">
+	<twig:Page active="settings.hosts" title="{{ host ? host.name : 'settings.hosts.new.title'|trans }}" listTitle="{{ 'settings.section.hosts'|trans }}">
+		<twig:block name="actions">
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_hosts') }}" title="{{ 'settings.hosts.new.title'|trans }}" aria-label="{{ 'settings.hosts.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+		</twig:block>
 		<twig:block name="list">
-			<div class="list-group list-group-flush">
-				<twig:Settings:ListItem href="{{ path('settings_hosts') }}" title="{{ 'settings.hosts.new.title'|trans }}" :active="host is null" />
+			<div class="barneyRows pt-1">
 				{% for each in hosts %}
 					<twig:Settings:ListItem href="{{ path('settings_host', {key: each.key}) }}" title="{{ each.name }}" line="{{ each.user ~ '@' ~ each.address }}" status="{{ each.lastCheckOk ? 'ok' : (each.trustedFingerprint ? 'problem' : 'waiting') }}" :active="host and host.key == each.key" />
 				{% endfor %}
 			</div>
 		</twig:block>
 
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 
 		{% if host is null %}
+			<p class="text-secondary">{{ 'settings.hosts.help'|trans }}</p>
 			<p class="text-secondary">{{ 'settings.hosts.new.lead'|trans }}</p>
 			<form method="post">
 				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
@@ -29,7 +32,7 @@
 				<twig:Field label="{{ 'settings.hosts.field.address'|trans }}" name="address" value="{{ form.address ?? '' }}" help="{{ 'settings.hosts.field.address_help'|trans }}" />
 				<div class="row">
 					<div class="col"><twig:Field label="{{ 'settings.hosts.field.port'|trans }}" name="port" type="number" value="{{ form.port ?? 22 }}" min="1" max="65535" /></div>
-					<div class="col"><twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'lenny' }}" /></div>
+					<div class="col"><twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'barney' }}" /></div>
 				</div>
 				<twig:Button label="{{ 'settings.hosts.new.action'|trans }}" />
 			</form>
@@ -74,18 +77,16 @@
 				</form>
 			{% endif %}
 		{% endif %}
+		</div></div>
 
-		<twig:block name="facts">
-			{% if host %}
-				<h4>{{ 'settings.facts'|trans }}</h4>
-				<dl class="mb-4">
-					<dt class="text-secondary fw-normal">{{ 'settings.hosts.field.address'|trans }}</dt><dd>{{ host.user }}@{{ host.address }}:{{ host.port }}</dd>
-					<dt class="text-secondary fw-normal">{{ 'settings.hosts.its_key'|trans }}</dt><dd class="text-break">{{ host.trustedFingerprint ?? 'settings.hosts.not_trusted'|trans }}</dd>
-					{% if host.lastCheckAt %}<dt class="text-secondary fw-normal">{{ 'settings.hosts.last_check'|trans }}</dt><dd>{{ host.lastCheckAt|waited }}</dd>{% endif %}
-				</dl>
-			{% endif %}
-			<h4>{{ 'settings.help'|trans }}</h4>
-			<p class="text-secondary">{{ 'settings.hosts.help'|trans }}</p>
+		<twig:block name="details">
+				{% if host %}
+					<twig:Facts :facts="{
+						('settings.hosts.field.address'|trans): host.user ~ '@' ~ host.address ~ ':' ~ host.port,
+						('settings.hosts.its_key'|trans): host.trustedFingerprint ?? 'settings.hosts.not_trusted'|trans,
+						('settings.hosts.last_check'|trans): host.lastCheckAt ? host.lastCheckAt|waited : null,
+					}" />
+				{% endif %}
 		</twig:block>
-	</twig:Settings:Frame>
+	</twig:Page>
 {% endblock %}

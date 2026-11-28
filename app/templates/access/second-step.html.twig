@@ -14,10 +14,10 @@
 		<form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}">
 			{% if isCsrfProtectionEnabled %}<input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">{% endif %}
 			<twig:Field label="{{ 'access.field.code'|trans }}" name="{{ authCodeParameterName }}" help="{{ 'access.code.help'|trans }}" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus />
-			<twig:Button label="{{ 'access.code.action'|trans }}" wide />
+			<div class="form-footer"><twig:Button label="{{ 'access.code.action'|trans }}" wide /></div>
 		</form>
 		<twig:block name="below">
-			<p class="text-center text-secondary mt-3"><a href="{{ logoutPath }}">{{ 'access.code.cancel'|trans }}</a></p>
+			<a href="{{ logoutPath }}">{{ 'access.code.cancel'|trans }}</a>
 		</twig:block>
 	</twig:Door>
 {% endblock %}

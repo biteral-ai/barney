@@ -13,7 +13,7 @@ final readonly class RunTurnWork implements Work
 {
 	public function __construct(
 		public string $turnId,
-		public string $itemTitle,
+		public ?string $jobTitle,
 	) {
 	}
 }

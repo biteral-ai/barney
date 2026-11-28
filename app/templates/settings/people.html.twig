@@ -5,17 +5,10 @@
 
 {% block title %}{{ 'settings.section.people'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
-{% block body_class %}isWindow{% endblock %}
-
 {% block body %}
-	<twig:Settings:Frame section="people" title="{{ 'settings.section.people'|trans }}">
-		<twig:block name="list">
-			<div class="list-group list-group-flush">
-				{% for person in people %}
-					<twig:Settings:ListItem href="#person-{{ loop.index }}" title="{{ person.name }}" line="{{ person.email }}" status="{{ person.canSignIn ? 'ok' : 'waiting' }}" />
-				{% endfor %}
-			</div>
-		</twig:block>
+	<twig:Page active="settings.people" title="{{ 'settings.section.people'|trans }}">
+
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if link %}
 			<twig:Notice tone="warning" text="{{ 'settings.people.link_once'|trans({email: invited}) }}" />
@@ -27,7 +20,7 @@
 			<thead><tr><th>{{ 'settings.people.name'|trans }}</th><th>{{ 'access.field.email'|trans }}</th><th>{{ 'settings.people.state'|trans }}</th></tr></thead>
 			<tbody>
 				{% for person in people %}
-					<tr id="person-{{ loop.index }}">
+					<tr>
 						<td>{{ person.name }}</td>
 						<td>{{ person.email }}</td>
 						<td>{{ person.canSignIn ? 'settings.people.can_sign_in'|trans({count: person.recoveryCodesLeft}) : 'settings.people.invited'|trans }}</td>
@@ -37,16 +30,14 @@
 		</table>
 
 		<h3>{{ 'settings.people.invite.title'|trans }}</h3>
+		<p class="text-secondary">{{ 'settings.people.help'|trans }}</p>
 		<form method="post">
 			<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Access\\Presentation\\Http\\PeopleController::CSRF_ID')) }}">
 			<twig:Field label="{{ 'access.field.email'|trans }}" name="email" type="email" />
 			<twig:Field label="{{ 'settings.people.name'|trans }}" name="name" help="{{ 'settings.people.invite.name_help'|trans }}" :required="false" />
 			<twig:Button label="{{ 'settings.people.invite.action'|trans }}" />
 		</form>
+		</div></div>
 
-		<twig:block name="facts">
-			<h4>{{ 'settings.help'|trans }}</h4>
-			<p class="text-secondary">{{ 'settings.people.help'|trans }}</p>
-		</twig:block>
-	</twig:Settings:Frame>
+	</twig:Page>
 {% endblock %}

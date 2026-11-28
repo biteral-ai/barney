@@ -14,10 +14,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Environments, Presentation: `lenny:environments:clone <project>`. Clones the repository into
+ * Environments, Presentation: `barney:environments:clone <project>`. Clones the repository into
  * the environment, or fetches it.
  */
-#[AsCommand(name: 'lenny:environments:clone', description: 'Clone or fetch a project\'s repository in its environment')]
+#[AsCommand(name: 'barney:environments:clone', description: 'Clone or fetch a project\'s repository in its environment')]
 final readonly class CloneRepositoryConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

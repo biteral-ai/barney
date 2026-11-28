@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Bus;
 
+use App\Shared\Application\Bus\QuickWork;
 use App\Shared\Application\Bus\Work;
 use App\Shared\Application\Bus\WorkQueue;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -18,7 +19,7 @@ final readonly class MessengerWorkQueue implements WorkQueue
 	{
 	}
 
-	public function queue(Work $work): void
+	public function queue(Work|QuickWork $work): void
 	{
 		$this->workBus->dispatch($work);
 	}

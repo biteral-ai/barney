@@ -1,4 +1,4 @@
-# The second step of signing in. The page is drawn by the bundle's controller with Lenny's
+# The second step of signing in. The page is drawn by the bundle's controller with Barney's
 # template (config/packages/scheb_2fa.yaml); the check is done by the firewall.
 access_second_step:
     path: /sign-in/code

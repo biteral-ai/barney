@@ -10,7 +10,7 @@ use Twig\Attribute\AsTwigFilter;
 /**
  * Shared kernel, Presentation: `|markdown`, for text an agent wrote. Any HTML in it is escaped,
  * never passed through, and links can only be web or mail links, so an agent (or a page it read)
- * cannot put script or a hidden form into Lenny's pages.
+ * cannot put script or a hidden form into Barney's pages.
  */
 final class MarkdownExtension
 {

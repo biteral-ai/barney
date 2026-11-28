@@ -8,11 +8,11 @@ use App\Shared\Domain\Identifier\ProjectId;
 
 /**
  * Instructions, Domain: the aggregate for one instruction file: a guide, a rule or a skill,
- * written and edited in Lenny, for every project (global) or for one.
+ * written and edited in Barney, for every project (global) or for one.
  *
  * A turn gets the globals, then its project's own, on top of what the repository itself holds
  * (its CLAUDE.md, its .claude/ folder): the owner's requirement that instructions are configured
- * in Lenny, globally and per project (2026-11-27).
+ * in Barney, globally and per project (2026-11-27).
  *
  * Invariants:
  * - the scope and the kind never change, and the name is unique within scope and kind;

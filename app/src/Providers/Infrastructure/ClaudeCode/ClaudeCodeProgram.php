@@ -17,9 +17,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * (docs/decisions/2026-11-27-claude-conversations.md).
  *
  * The image downloads the pinned release from Anthropic's release server and checks it against
- * the checksum Lenny took from that release's manifest when the version was chosen. A turn runs
+ * the checksum Barney took from that release's manifest when the version was chosen. A turn runs
  * `claude -p` with stream-json output, the repository's own settings only
- * (`--setting-sources project`), no MCP servers but those Lenny passes, Lenny's instructions and
+ * (`--setting-sources project`), no MCP servers but those Barney passes, Barney's instructions and
  * plugins by flag, and exactly the tools the turn allows (`--permission-mode dontAsk` refuses the
  * rest). The usage limits come with the turn as a `rate_limit_event`.
  */
@@ -84,6 +84,11 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		if (null !== $request->sessionId) {
 			array_push($command, '--resume', $request->sessionId);
 		}
+		if ($request->light) {
+			// A small task needs none of Claude Code's own system prompt, which would cost thousands
+			// of tokens of cache on every call; this one line replaces it.
+			array_push($command, '--system-prompt', 'You do one small task and answer with its result only.');
+		}
 		if (null !== $request->instructionsFile) {
 			array_push($command, '--append-system-prompt-file', $request->instructionsFile);
 		}
@@ -92,6 +97,11 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		}
 
 		return $command;
+	}
+
+	public function lightModel(): string
+	{
+		return 'haiku';
 	}
 
 	public function describeProgress(string $lines): array

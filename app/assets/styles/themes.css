@@ -1,0 +1,313 @@
+/*
+ * Barney's themes, expressed ONLY as Tabler's own variables plus a few of Barney's (--barney-*) for the
+ * colours Tabler has no name for. The theme is chosen in Settings, Appearance (per browser):
+ * `data-barney-theme` on <html> names the family, Tabler's `data-bs-theme` the light or dark side,
+ * both applied before the first paint by templates/base.html.twig.
+ *
+ * Every theme has the same roles: one accent (and its soft tint), the page, the raised sheet, lines,
+ * text in three strengths, a hover tone, and amber, which only ever means "this needs you".
+ * Iris is Barney's own, in light and dark; GitHub, Solarized, Dracula and Nord follow those palettes.
+ *
+ * Two typefaces, both self-hosted: Schibsted Grotesk for the text, Sora (the logo's) for headings.
+ */
+@font-face { font-family: "Schibsted Grotesk"; font-weight: 400; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-weight: 500; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-weight: 600; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-weight: 700; font-display: swap; src: url("../fonts/schibsted-grotesk-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 600; font-display: swap; src: url("../fonts/sora-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 700; font-display: swap; src: url("../fonts/sora-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+	--tblr-font-sans-serif: "Schibsted Grotesk", system-ui, sans-serif;
+	--barney-font-headings: "Sora", "Schibsted Grotesk", system-ui, sans-serif;
+	--tblr-border-radius: 8px;
+	--tblr-border-radius-lg: 12px;
+	--tblr-shadow-card: none;
+	--barney-radius-sheet: 12px;
+}
+
+/* Headings are set in Sora, the logo's typeface; the text stays in Schibsted Grotesk. */
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .card-title, .modal-title, .projectHeaderName {
+	font-family: var(--barney-font-headings);
+	letter-spacing: -.02em;
+}
+
+html[data-barney-theme="iris"][data-bs-theme="light"], [data-barney-theme="iris"][data-bs-theme="light"] {
+	color-scheme: light;
+	--tblr-primary: #5753c6;
+	--tblr-primary-rgb: 87, 83, 198;
+	--tblr-primary-fg: #ffffff;
+	--tblr-primary-lt: #eeedfb;
+	--tblr-link-color: #5753c6;
+	--tblr-link-color-rgb: 87, 83, 198;
+	--tblr-link-hover-color: #5753c6;
+	--tblr-body-bg: #f4f4f5;
+	--tblr-body-bg-rgb: 244, 244, 245;
+	--tblr-body-color: #17171a;
+	--tblr-body-color-rgb: 23, 23, 26;
+	--tblr-heading-color: #17171a;
+	--tblr-bg-surface: #ffffff;
+	--tblr-bg-surface-secondary: #fafafa;
+	--tblr-bg-surface-tertiary: #f1f1f3;
+	--tblr-bg-forms: #ffffff;
+	--tblr-border-color: #e6e6ea;
+	--tblr-border-color-translucent: #e6e6ea;
+	--tblr-secondary: #6b6b76;
+	--tblr-secondary-color: #6b6b76;
+	--tblr-secondary-rgb: 107, 107, 118;
+	--tblr-muted: #6b6b76;
+	--tblr-active-bg: #eeedfb;
+	--tblr-navbar-bg: #f4f4f5;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #ffffff;
+	--barney-accent-soft: #eeedfb;
+	--barney-faint: #9a9aa6;
+	--barney-hover: #f1f1f3;
+	--barney-waiting: #b7791f;
+	--barney-waiting-soft: #fdf3dc;
+}
+
+html[data-barney-theme="iris"][data-bs-theme="dark"], [data-barney-theme="iris"][data-bs-theme="dark"] {
+	color-scheme: dark;
+	--tblr-primary: #9e9bf5;
+	--tblr-primary-rgb: 158, 155, 245;
+	--tblr-primary-fg: #14132b;
+	--tblr-primary-lt: #26244a;
+	--tblr-link-color: #9e9bf5;
+	--tblr-link-color-rgb: 158, 155, 245;
+	--tblr-link-hover-color: #9e9bf5;
+	--tblr-body-bg: #0e0e10;
+	--tblr-body-bg-rgb: 14, 14, 16;
+	--tblr-body-color: #ededf0;
+	--tblr-body-color-rgb: 237, 237, 240;
+	--tblr-heading-color: #ededf0;
+	--tblr-bg-surface: #17171a;
+	--tblr-bg-surface-secondary: #1c1c20;
+	--tblr-bg-surface-tertiary: #222227;
+	--tblr-bg-forms: #17171a;
+	--tblr-border-color: #2a2a30;
+	--tblr-border-color-translucent: #2a2a30;
+	--tblr-secondary: #a0a0ab;
+	--tblr-secondary-color: #a0a0ab;
+	--tblr-secondary-rgb: 160, 160, 171;
+	--tblr-muted: #a0a0ab;
+	--tblr-active-bg: #26244a;
+	--tblr-navbar-bg: #0e0e10;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #17171a;
+	--barney-accent-soft: #26244a;
+	--barney-faint: #6f6f7a;
+	--barney-hover: #222227;
+	--barney-waiting: #f0b849;
+	--barney-waiting-soft: #3a2e12;
+}
+
+html[data-barney-theme="github"][data-bs-theme="light"], [data-barney-theme="github"][data-bs-theme="light"] {
+	color-scheme: light;
+	--tblr-primary: #0969da;
+	--tblr-primary-rgb: 9, 105, 218;
+	--tblr-primary-fg: #ffffff;
+	--tblr-primary-lt: #ddf4ff;
+	--tblr-link-color: #0969da;
+	--tblr-link-color-rgb: 9, 105, 218;
+	--tblr-link-hover-color: #0969da;
+	--tblr-body-bg: #f6f8fa;
+	--tblr-body-bg-rgb: 246, 248, 250;
+	--tblr-body-color: #1f2328;
+	--tblr-body-color-rgb: 31, 35, 40;
+	--tblr-heading-color: #1f2328;
+	--tblr-bg-surface: #ffffff;
+	--tblr-bg-surface-secondary: #f6f8fa;
+	--tblr-bg-surface-tertiary: #eef1f4;
+	--tblr-bg-forms: #ffffff;
+	--tblr-border-color: #d0d7de;
+	--tblr-border-color-translucent: #d0d7de;
+	--tblr-secondary: #59636e;
+	--tblr-secondary-color: #59636e;
+	--tblr-secondary-rgb: 89, 99, 110;
+	--tblr-muted: #59636e;
+	--tblr-active-bg: #ddf4ff;
+	--tblr-navbar-bg: #f6f8fa;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #ffffff;
+	--barney-accent-soft: #ddf4ff;
+	--barney-faint: #818b98;
+	--barney-hover: #eef1f4;
+	--barney-waiting: #9a6700;
+	--barney-waiting-soft: #fff8c5;
+}
+
+html[data-barney-theme="github"][data-bs-theme="dark"], [data-barney-theme="github"][data-bs-theme="dark"] {
+	color-scheme: dark;
+	--tblr-primary: #4493f8;
+	--tblr-primary-rgb: 68, 147, 248;
+	--tblr-primary-fg: #0d1117;
+	--tblr-primary-lt: #132339;
+	--tblr-link-color: #4493f8;
+	--tblr-link-color-rgb: 68, 147, 248;
+	--tblr-link-hover-color: #4493f8;
+	--tblr-body-bg: #010409;
+	--tblr-body-bg-rgb: 1, 4, 9;
+	--tblr-body-color: #e6edf3;
+	--tblr-body-color-rgb: 230, 237, 243;
+	--tblr-heading-color: #e6edf3;
+	--tblr-bg-surface: #0d1117;
+	--tblr-bg-surface-secondary: #151b23;
+	--tblr-bg-surface-tertiary: #1c2128;
+	--tblr-bg-forms: #0d1117;
+	--tblr-border-color: #30363d;
+	--tblr-border-color-translucent: #30363d;
+	--tblr-secondary: #9198a1;
+	--tblr-secondary-color: #9198a1;
+	--tblr-secondary-rgb: 145, 152, 161;
+	--tblr-muted: #9198a1;
+	--tblr-active-bg: #132339;
+	--tblr-navbar-bg: #010409;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #0d1117;
+	--barney-accent-soft: #132339;
+	--barney-faint: #656c76;
+	--barney-hover: #1c2128;
+	--barney-waiting: #d29922;
+	--barney-waiting-soft: #2e2614;
+}
+
+html[data-barney-theme="solarized"][data-bs-theme="light"], [data-barney-theme="solarized"][data-bs-theme="light"] {
+	color-scheme: light;
+	--tblr-primary: #268bd2;
+	--tblr-primary-rgb: 38, 139, 210;
+	--tblr-primary-fg: #fdf6e3;
+	--tblr-primary-lt: #dcebf2;
+	--tblr-link-color: #268bd2;
+	--tblr-link-color-rgb: 38, 139, 210;
+	--tblr-link-hover-color: #268bd2;
+	--tblr-body-bg: #eee8d5;
+	--tblr-body-bg-rgb: 238, 232, 213;
+	--tblr-body-color: #073642;
+	--tblr-body-color-rgb: 7, 54, 66;
+	--tblr-heading-color: #073642;
+	--tblr-bg-surface: #fdf6e3;
+	--tblr-bg-surface-secondary: #f7f0dc;
+	--tblr-bg-surface-tertiary: #f1ebd6;
+	--tblr-bg-forms: #fdf6e3;
+	--tblr-border-color: #ddd6c1;
+	--tblr-border-color-translucent: #ddd6c1;
+	--tblr-secondary: #586e75;
+	--tblr-secondary-color: #586e75;
+	--tblr-secondary-rgb: 88, 110, 117;
+	--tblr-muted: #586e75;
+	--tblr-active-bg: #dcebf2;
+	--tblr-navbar-bg: #eee8d5;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #fdf6e3;
+	--barney-accent-soft: #dcebf2;
+	--barney-faint: #93a1a1;
+	--barney-hover: #f1ebd6;
+	--barney-waiting: #b58900;
+	--barney-waiting-soft: #f4e8c1;
+}
+
+html[data-barney-theme="solarized"][data-bs-theme="dark"], [data-barney-theme="solarized"][data-bs-theme="dark"] {
+	color-scheme: dark;
+	--tblr-primary: #268bd2;
+	--tblr-primary-rgb: 38, 139, 210;
+	--tblr-primary-fg: #fdf6e3;
+	--tblr-primary-lt: #0c3a4e;
+	--tblr-link-color: #268bd2;
+	--tblr-link-color-rgb: 38, 139, 210;
+	--tblr-link-hover-color: #268bd2;
+	--tblr-body-bg: #00212b;
+	--tblr-body-bg-rgb: 0, 33, 43;
+	--tblr-body-color: #eee8d5;
+	--tblr-body-color-rgb: 238, 232, 213;
+	--tblr-heading-color: #eee8d5;
+	--tblr-bg-surface: #002b36;
+	--tblr-bg-surface-secondary: #073642;
+	--tblr-bg-surface-tertiary: #063440;
+	--tblr-bg-forms: #002b36;
+	--tblr-border-color: #0e4552;
+	--tblr-border-color-translucent: #0e4552;
+	--tblr-secondary: #93a1a1;
+	--tblr-secondary-color: #93a1a1;
+	--tblr-secondary-rgb: 147, 161, 161;
+	--tblr-muted: #93a1a1;
+	--tblr-active-bg: #0c3a4e;
+	--tblr-navbar-bg: #00212b;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #002b36;
+	--barney-accent-soft: #0c3a4e;
+	--barney-faint: #657b83;
+	--barney-hover: #063440;
+	--barney-waiting: #b58900;
+	--barney-waiting-soft: #2c3410;
+}
+
+html[data-barney-theme="dracula"][data-bs-theme="dark"], [data-barney-theme="dracula"][data-bs-theme="dark"] {
+	color-scheme: dark;
+	--tblr-primary: #bd93f9;
+	--tblr-primary-rgb: 189, 147, 249;
+	--tblr-primary-fg: #282a36;
+	--tblr-primary-lt: #3d3656;
+	--tblr-link-color: #bd93f9;
+	--tblr-link-color-rgb: 189, 147, 249;
+	--tblr-link-hover-color: #bd93f9;
+	--tblr-body-bg: #21222c;
+	--tblr-body-bg-rgb: 33, 34, 44;
+	--tblr-body-color: #f8f8f2;
+	--tblr-body-color-rgb: 248, 248, 242;
+	--tblr-heading-color: #f8f8f2;
+	--tblr-bg-surface: #282a36;
+	--tblr-bg-surface-secondary: #2d2f3d;
+	--tblr-bg-surface-tertiary: #343746;
+	--tblr-bg-forms: #282a36;
+	--tblr-border-color: #44475a;
+	--tblr-border-color-translucent: #44475a;
+	--tblr-secondary: #b9bbd0;
+	--tblr-secondary-color: #b9bbd0;
+	--tblr-secondary-rgb: 185, 187, 208;
+	--tblr-muted: #b9bbd0;
+	--tblr-active-bg: #3d3656;
+	--tblr-navbar-bg: #21222c;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #282a36;
+	--barney-accent-soft: #3d3656;
+	--barney-faint: #6272a4;
+	--barney-hover: #343746;
+	--barney-waiting: #ffb86c;
+	--barney-waiting-soft: #43362b;
+}
+
+html[data-barney-theme="nord"][data-bs-theme="dark"], [data-barney-theme="nord"][data-bs-theme="dark"] {
+	color-scheme: dark;
+	--tblr-primary: #88c0d0;
+	--tblr-primary-rgb: 136, 192, 208;
+	--tblr-primary-fg: #2e3440;
+	--tblr-primary-lt: #2f4350;
+	--tblr-link-color: #88c0d0;
+	--tblr-link-color-rgb: 136, 192, 208;
+	--tblr-link-hover-color: #88c0d0;
+	--tblr-body-bg: #242933;
+	--tblr-body-bg-rgb: 36, 41, 51;
+	--tblr-body-color: #eceff4;
+	--tblr-body-color-rgb: 236, 239, 244;
+	--tblr-heading-color: #eceff4;
+	--tblr-bg-surface: #2e3440;
+	--tblr-bg-surface-secondary: #323947;
+	--tblr-bg-surface-tertiary: #3b4252;
+	--tblr-bg-forms: #2e3440;
+	--tblr-border-color: #3b4252;
+	--tblr-border-color-translucent: #3b4252;
+	--tblr-secondary: #b4bccb;
+	--tblr-secondary-color: #b4bccb;
+	--tblr-secondary-rgb: 180, 188, 203;
+	--tblr-muted: #b4bccb;
+	--tblr-active-bg: #2f4350;
+	--tblr-navbar-bg: #242933;
+	--tblr-navbar-border-color: transparent;
+	--tblr-navbar-active-bg: #2e3440;
+	--barney-accent-soft: #2f4350;
+	--barney-faint: #7b8394;
+	--barney-hover: #3b4252;
+	--barney-waiting: #ebcb8b;
+	--barney-waiting-soft: #3d3b33;
+}

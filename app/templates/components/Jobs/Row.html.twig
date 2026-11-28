@@ -1,0 +1,41 @@
+{#
+ # Jobs:Row: one job in the left column, on one line, as a desktop app's sidebar: its title (or the
+ # placeholder while it is being named), cut short with a fade. At its end, a dot while it waits for
+ # the person (amber) or Barney works on it (the accent, pulsing); its tooltip says what it asks and
+ # when it last moved. On hover, on focus and while open, "..." takes the dot's place: rename, file
+ # in a folder, archive or bring back, delete (each through Dialogs where a name or a confirmation
+ # is needed). While it waits for its title or Barney works on it, it refreshes itself
+ # (refresh_controller.js).
+ #}
+{% props job, current = false, folders = [], token, back %}
+{% set dot = {owner: 'isNeeds', barney: 'isBarney'}[job.turn] ?? null %}
+{% set live = job.title is null or job.turn == 'barney' %}
+{% set state = ('job.chip.' ~ job.turn ~ '.' ~ job.phase)|trans ~ ' · ' ~ job.lastActivityAt|waited %}
+<div class="barneyJobRow{{ current ? ' isOpen' }}" id="job-row-{{ job.id }}"{% if live %} data-controller="refresh"{% endif %}>
+	<a href="{{ path('jobs_show', {id: job.id}) }}" class="barneyJobRowLink" title="{{ state }}"{% if current %} aria-current="page"{% endif %}>
+		<span class="barneyJobRowTitle"><twig:Jobs:Title :title="job.title" /></span>
+		{% if dot %}<i class="barneyDot {{ dot }} barneyJobRowDot"><span class="visually-hidden">{{ state }}</span></i>{% endif %}
+	</a>
+	<div class="dropdown barneyRowMenu">
+		<twig:IconButton icon="tabler:dots" label="{{ 'job.menu'|trans }}" size="tiny" data-bs-toggle="dropdown" aria-expanded="false" />
+		<div class="dropdown-menu dropdown-menu-end">
+			<button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#nameDialog" data-action="dialog#name" data-dialog-url-param="{{ path('jobs_rename', {id: job.id}) }}" data-dialog-title-param="{{ 'job.rename.title'|trans }}" data-dialog-label-param="{{ 'job.rename.label'|trans }}" data-dialog-value-param="{{ job.title ?? '' }}" data-dialog-action-param="{{ 'job.rename.action'|trans }}">{{ ux_icon('tabler:pencil', {class: 'icon dropdown-item-icon'}) }}{{ 'job.rename.title'|trans }}</button>
+			{% if not job.archived and (folders is not empty or job.folderId) %}
+				<form method="post" action="{{ path('jobs_file', {id: job.id}) }}">
+					<input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="back" value="{{ back }}">
+					<div class="dropdown-header">{{ 'job.file.title'|trans }}</div>
+					{% for folder in folders %}
+						<button type="submit" name="folder" value="{{ folder.id }}" class="dropdown-item{{ job.folderId == folder.id ? ' active' }}">{{ ux_icon('tabler:folder', {class: 'icon dropdown-item-icon'}) }}<span class="text-truncate">{{ folder.name }}</span></button>
+					{% endfor %}
+					{% if job.folderId %}<button type="submit" name="folder" value="" class="dropdown-item">{{ ux_icon('tabler:folder-off', {class: 'icon dropdown-item-icon'}) }}{{ 'job.file.none'|trans }}</button>{% endif %}
+				</form>
+				<div class="dropdown-divider"></div>
+			{% endif %}
+			<form method="post" action="{{ path('jobs_archive', {id: job.id}) }}">
+				<input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="back" value="{{ back }}">
+				<button type="submit" name="archived" value="{{ job.archived ? '0' : '1' }}" class="dropdown-item">{{ ux_icon(job.archived ? 'tabler:archive-off' : 'tabler:archive', {class: 'icon dropdown-item-icon'}) }}{{ (job.archived ? 'job.unarchive' : 'job.archive')|trans }}</button>
+			</form>
+			<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#confirmDialog" data-action="dialog#confirm" data-dialog-url-param="{{ path('jobs_delete', {id: job.id}) }}" data-dialog-title-param="{{ 'job.delete.title'|trans }}" data-dialog-text-param="{{ 'job.delete.text'|trans({title: job.title ?? 'job.untitled'|trans}) }}" data-dialog-action-param="{{ 'job.delete.action'|trans }}">{{ ux_icon('tabler:trash', {class: 'icon dropdown-item-icon'}) }}{{ 'job.delete.title'|trans }}</button>
+		</div>
+	</div>
+</div>

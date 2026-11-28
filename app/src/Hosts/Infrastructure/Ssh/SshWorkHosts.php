@@ -16,13 +16,13 @@ use Symfony\Component\Process\Process;
 
 /**
  * Hosts, Infrastructure: WorkHosts through Docker's own SSH transport
- * (`docker -H ssh://lenny-host-<key> ...`).
+ * (`docker -H ssh://barney-host-<key> ...`).
  *
- * For each host Lenny writes, under `var/ssh/` (a private folder):
+ * For each host Barney writes, under `var/ssh/` (a private folder):
  * - `keys/<key>`: the private key, decrypted, mode 0600, because ssh reads it from a file;
  * - `keys/<key>.known_hosts`: the one host key the owner trusted;
- * - `hosts/<key>.conf`: the `Host lenny-host-<key>` block, read by the system's SSH client through
- *   the `Include` the image puts in /etc/ssh/ssh_config.d/lenny.conf.
+ * - `hosts/<key>.conf`: the `Host barney-host-<key>` block, read by the system's SSH client through
+ *   the `Include` the image puts in /etc/ssh/ssh_config.d/barney.conf.
  * Strict host key checking is on and only the pinned key is known, so a machine answering with
  * another key is refused. One connection per host is shared (ControlMaster) for a minute, so
  * repeated short commands cost about 50 ms each.
@@ -66,7 +66,7 @@ final readonly class SshWorkHosts implements WorkHosts
 	private function prepare(Host $host): string
 	{
 		$key = $host->key()->value;
-		$alias = 'lenny-host-'.$key;
+		$alias = 'barney-host-'.$key;
 		$keys = $this->folder.'/keys';
 		$this->directory($this->folder);
 		$this->directory($keys);
@@ -75,7 +75,7 @@ final readonly class SshWorkHosts implements WorkHosts
 		$this->file($keys.'/'.$key, $this->secrets->decrypt($host->encryptedPrivateKey()));
 		$this->file($keys.'/'.$key.'.known_hosts', $alias.' '.$host->pinnedHostKey()."\n");
 		$this->file($this->folder.'/hosts/'.$key.'.conf', implode("\n", [
-			'# Written by Lenny from its database (App\Hosts\Infrastructure\Ssh\SshWorkHosts); do not edit.',
+			'# Written by Barney from its database (App\Hosts\Infrastructure\Ssh\SshWorkHosts); do not edit.',
 			'Host '.$alias,
 			"\tHostName ".$host->address(),
 			"\tPort ".$host->port(),

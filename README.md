@@ -1,7 +1,9 @@
-# Lenny
+# Barney
 
-An interface to AI agents working on your projects: an Inbox of work items, a conversation per
-item, proposals, decisions and approvals, and a record of every action and the tokens it cost.
+A Biteral project.
+
+An interface to AI agents working on your projects: the jobs of each project, a conversation per
+job, proposals, decisions and approvals, and a record of every action and the tokens it cost.
 
 Symfony 8.1, PHP 8.4 on FrankenPHP, SQLite, Tabler. One container.
 
@@ -12,7 +14,7 @@ Requires Docker and [Task](https://taskfile.dev).
     cp .env.example .env        # set UID and GID to `id -u` and `id -g`
     task install -- you@example.com "Your Name"
 
-That starts Lenny and its worker, makes this installation's keys, prepares the database and prints
+That starts Barney and its worker, makes this installation's keys, prepares the database and prints
 your setup link. Open it, choose a password, add your authenticator app, sign in at
 http://localhost:8490, and add a work host, an AI provider and your first project from Settings.
 

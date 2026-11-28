@@ -59,8 +59,8 @@ final class CreatingAnEnvironmentTest extends KernelTestCase
 		$this->commands->dispatch(new CreateEnvironmentCommand('wheeeels'));
 
 		[$litmind, $wheeeels] = $this->containers->created;
-		self::assertSame('lenny-litmind', $litmind->containerName);
-		self::assertSame('lenny-wheeeels', $wheeeels->containerName);
+		self::assertSame('barney-litmind', $litmind->containerName);
+		self::assertSame('barney-wheeeels', $wheeeels->containerName);
 		self::assertSame([], array_intersect($litmind->volumes, $wheeeels->volumes), 'Two projects must never share a volume');
 	}
 
@@ -112,7 +112,7 @@ final class StandInContainers implements ProjectContainers
 
 	public function deployKey(EnvironmentSpec $spec): string
 	{
-		return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-'.$spec->projectKey;
+		return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-'.$spec->projectKey;
 	}
 
 	public function cloneOrFetch(EnvironmentSpec $spec): string

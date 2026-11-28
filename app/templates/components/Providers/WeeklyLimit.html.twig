@@ -1,18 +1,18 @@
 {#
- # Providers:WeeklyLimit (App\Providers\Presentation\Twig\WeeklyLimit): each provider's weekly use,
- # with the even-pace mark (weekly-limit.css, pace_controller.js). Amber when ahead of the pace.
+ # Providers:WeeklyLimit (App\Providers\Presentation\Twig\WeeklyLimit): each provider's weekly use
+ # as a small card: the share used, a bar with a mark where an even pace would be
+ # (weekly-limit.css, pace_controller.js), whether the use is under or over that pace (amber when
+ # over), and when the week starts again.
  #}
-<div {{ attributes.defaults({class: 'weeklyLimits'}) }}>
-	{% for limit in this.limits %}
-		<div class="mb-2" title="{{ 'limits.title'|trans({key: limit.key, used: limit.used, pace: limit.pace, when: limit.resetsAt|date('D H:i', 'UTC')}) }}">
-			<div class="d-flex justify-content-between small whenOpen">
-				<span class="text-secondary">{{ 'limits.label'|trans({key: limit.key}) }}</span>
-				<strong class="{{ limit.ahead ? 'text-warning' }}">{{ limit.used }}%</strong>
-			</div>
-			<div class="weeklyLimit" data-controller="pace" data-pace-used-value="{{ limit.used }}" data-pace-pace-value="{{ limit.pace }}">
+{% for limit in this.limits %}
+	<div {{ attributes.defaults({class: 'card card-sm'}) }}>
+		<div class="card-body">
+			<div class="d-flex small"><span class="text-secondary">{{ 'limits.label'|trans({key: limit.key|capitalize}) }}</span><strong class="ms-auto">{{ limit.used }}%</strong></div>
+			<div class="weeklyLimit my-2" data-controller="pace" data-pace-used-value="{{ limit.used }}" data-pace-pace-value="{{ limit.pace }}" title="{{ 'limits.title'|trans({key: limit.key, used: limit.used, pace: limit.pace, when: limit.resetsAt|date('D H:i', 'UTC')}) }}">
 				<div class="weeklyLimitUsed{{ limit.ahead ? ' isAhead' }}" data-pace-target="used"></div>
 				<div class="weeklyLimitPace" data-pace-target="pace"></div>
 			</div>
+			<div class="small {{ limit.ahead ? 'barneyNeedsText' : 'text-secondary' }}">{{ (limit.ahead ? 'limits.ahead' : 'limits.under')|trans({when: limit.resetsAt|date('D H:i', 'UTC')}) }}</div>
 		</div>
-	{% endfor %}
-</div>
+	</div>
+{% endfor %}

@@ -8,7 +8,7 @@ namespace App\Access\Domain\Person;
  * Access, Domain: the email address a person signs in with.
  *
  * Kept lowercase and trimmed so that the same address typed two ways is one person. The check is
- * deliberately loose (something, an at sign, something with a dot): Lenny never sends mail to it,
+ * deliberately loose (something, an at sign, something with a dot): Barney never sends mail to it,
  * it is a name to sign in with.
  */
 final readonly class EmailAddress

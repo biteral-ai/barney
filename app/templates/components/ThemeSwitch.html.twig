@@ -1,9 +1,0 @@
-{#
- # ThemeSwitch: cycles the colours through follow the system, light and dark
- # (controllers/theme_controller.js). Shows the icon of the current choice.
- #}
-<button type="button" class="btn btn-icon btn-ghost-secondary" data-controller="theme" data-action="theme#next" title="{{ 'theme.switch'|trans }}" aria-label="{{ 'theme.switch'|trans }}">
-	{{ ux_icon('tabler:device-desktop', {class: 'icon', 'data-theme-target': 'icon', 'data-choice': 'system'}) }}
-	{{ ux_icon('tabler:sun', {class: 'icon', 'data-theme-target': 'icon', 'data-choice': 'light', hidden: true}) }}
-	{{ ux_icon('tabler:moon', {class: 'icon', 'data-theme-target': 'icon', 'data-choice': 'dark', hidden: true}) }}
-</button>

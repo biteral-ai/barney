@@ -9,5 +9,5 @@ namespace App\Shared\Application\Bus;
  */
 interface WorkQueue
 {
-	public function queue(Work $work): void;
+	public function queue(Work|QuickWork $work): void;
 }

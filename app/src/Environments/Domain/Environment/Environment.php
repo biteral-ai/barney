@@ -13,7 +13,7 @@ use App\Shared\Domain\Identifier\ProjectId;
  *
  * It holds what the environment should be (host, AI provider, repository, extra packages, limits,
  * the project's setup and start commands) and how far it has come (Stage). The names of what it owns
- * on the host derive from the project's key, which never changes: the container `lenny-<key>`,
+ * on the host derive from the project's key, which never changes: the container `barney-<key>`,
  * its image, and three volumes (the inner Docker, the clone, the agent's home) that outlive the
  * container, so it can be recreated without losing anything.
  *
@@ -222,12 +222,12 @@ class Environment
 
 	public function containerName(): string
 	{
-		return 'lenny-'.$this->projectKey;
+		return 'barney-'.$this->projectKey;
 	}
 
 	public function imageName(): string
 	{
-		return 'lenny-project-'.$this->projectKey;
+		return 'barney-project-'.$this->projectKey;
 	}
 
 	/**
@@ -236,9 +236,9 @@ class Environment
 	public function volumes(): array
 	{
 		return [
-			'docker' => 'lenny-'.$this->projectKey.'-docker',
-			'work' => 'lenny-'.$this->projectKey.'-work',
-			'home' => 'lenny-'.$this->projectKey.'-home',
+			'docker' => 'barney-'.$this->projectKey.'-docker',
+			'work' => 'barney-'.$this->projectKey.'-work',
+			'home' => 'barney-'.$this->projectKey.'-home',
 		];
 	}
 

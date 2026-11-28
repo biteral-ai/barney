@@ -35,7 +35,7 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   `/sign-in/code` (the bundle's controller, template `access/second-step.html.twig`),
   `/setup/{token}` (`SetupController`: the secret proposed is kept in the session between showing
   and posting; pages are not cached and send no referrer), `/sign-out` (POST-free link with a CSRF
-  token, handled by the firewall), `lenny:access:invite <email> [name]`, `lenny:install <email>
+  token, handled by the firewall), `barney:access:invite <email> [name]`, `barney:install <email>
   <name>` (a new installation: keys in `.env.local` when missing, database, first setup link), and
   Settings, People (`PeopleController`: who may sign in, invite or invite again; the link is shown
   once).
@@ -47,7 +47,7 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
 
 ## Gotchas
 
-- **`LENNY_SECRETS_KEY` must be set** (32 random bytes in base64, in `app/.env.local`). Without
+- **`BARNEY_SECRETS_KEY` must be set** (32 random bytes in base64, in `app/.env.local`). Without
   it no page that touches a person works. Losing it makes every stored authenticator secret
   unreadable: everyone must be invited again.
 - **Sign-in tries and used codes outlive a request** (cache pools). Tests that sign in clear them

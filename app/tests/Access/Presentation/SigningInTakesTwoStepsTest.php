@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Protects Lenny's door: nothing but the health check, the sign-in page and a valid setup link
+ * Protects Barney's door: nothing but the health check, the sign-in page and a valid setup link
  * answers a stranger; a password alone opens nothing; the second step takes the authenticator's
  * code or a recovery code once, and only a few tries; and a person who is invited again loses
  * the access they had.
@@ -37,7 +37,7 @@ final class SigningInTakesTwoStepsTest extends WebTestCase
 
 	public function testAStrangerReachesNothingButTheDoor(): void
 	{
-		foreach (['/', '/items/0193d0a0-0000-7000-8000-000000000000', '/sign-in/code'] as $address) {
+		foreach (['/', '/jobs/0193d0a0-0000-7000-8000-000000000000', '/sign-in/code'] as $address) {
 			$this->browser->request('GET', $address);
 			self::assertResponseRedirects('/sign-in', null, $address.' must send a stranger to the sign-in page');
 		}
@@ -58,10 +58,10 @@ final class SigningInTakesTwoStepsTest extends WebTestCase
 		$this->passwordStep($person['email'], $person['password']);
 
 		$this->browser->request('GET', '/');
-		self::assertResponseRedirects('/sign-in/code', null, 'With only the password given, the Inbox must not open');
+		self::assertResponseRedirects('/sign-in/code', null, 'With only the password given, Barney must not open');
 	}
 
-	public function testTheAuthenticatorsCodeOpensLenny(): void
+	public function testTheAuthenticatorsCodeOpensBarney(): void
 	{
 		$person = self::person();
 		$this->passwordStep($person['email'], $person['password']);
@@ -89,7 +89,7 @@ final class SigningInTakesTwoStepsTest extends WebTestCase
 		self::assertSame($wrongPassword, $unknownEmail, 'The page must not tell whether the email exists');
 	}
 
-	public function testARecoveryCodeOpensLennyOnce(): void
+	public function testARecoveryCodeOpensBarneyOnce(): void
 	{
 		$person = self::person();
 		$code = $person['recoveryCodes'][0];

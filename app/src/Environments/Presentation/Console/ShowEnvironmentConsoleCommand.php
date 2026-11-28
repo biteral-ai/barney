@@ -14,9 +14,9 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Environments, Presentation: `lenny:environments:show <project>`.
+ * Environments, Presentation: `barney:environments:show <project>`.
  */
-#[AsCommand(name: 'lenny:environments:show', description: 'Show a project\'s environment')]
+#[AsCommand(name: 'barney:environments:show', description: 'Show a project\'s environment')]
 final readonly class ShowEnvironmentConsoleCommand
 {
 	public function __construct(private QueryBus $queries)

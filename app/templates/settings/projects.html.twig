@@ -7,14 +7,14 @@
 
 {% block title %}{{ project ? project.name ~ ' · ' }}{{ 'settings.section.projects'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
-{% block body_class %}isWindow{% endblock %}
-
 {% block body %}
 	{% set token = csrf_token(constant('App\\Environments\\Presentation\\Http\\ProjectsController::CSRF_ID')) %}
-	<twig:Settings:Frame section="projects" title="{{ project ? project.name : 'settings.projects.new.title'|trans }}">
+	<twig:Page active="settings.projects" title="{{ project ? project.name : 'settings.projects.new.title'|trans }}" listTitle="{{ 'settings.section.projects'|trans }}">
+		<twig:block name="actions">
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_projects') }}" title="{{ 'settings.projects.new.title'|trans }}" aria-label="{{ 'settings.projects.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+		</twig:block>
 		<twig:block name="list">
-			<div class="list-group list-group-flush">
-				<twig:Settings:ListItem href="{{ path('settings_projects') }}" title="{{ 'settings.projects.new.title'|trans }}" :active="project is null" />
+			<div class="barneyRows pt-1">
 				{% for each in projects %}
 					{% set summary = summaries[each.key] ?? null %}
 					<twig:Settings:ListItem href="{{ path('settings_project', {key: each.key}) }}" title="{{ each.name }}"
@@ -25,6 +25,8 @@
 			</div>
 		</twig:block>
 
+		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
+
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 
 		{% if hosts is empty %}
@@ -32,7 +34,7 @@
 		{% endif %}
 
 		{% if project is null or environment is null %}
-			{% if project is null %}<p class="text-secondary">{{ 'settings.projects.new.lead'|trans }}</p>{% else %}<p class="text-secondary">{{ 'settings.projects.describe.lead'|trans }}</p>{% endif %}
+			{% if project is null %}<p class="text-secondary">{{ 'settings.projects.help'|trans }}</p><p class="text-secondary">{{ 'settings.projects.new.lead'|trans }}</p>{% else %}<p class="text-secondary">{{ 'settings.projects.describe.lead'|trans }}</p>{% endif %}
 			<form method="post">
 				<input type="hidden" name="_token" value="{{ token }}">
 				{% if project %}
@@ -105,20 +107,19 @@
 				{% endif %}
 			</div>
 		{% endif %}
+		</div></div>
 
-		<twig:block name="facts">
-			{% if environment %}
-				<h4>{{ 'settings.facts'|trans }}</h4>
-				<dl>
-					<dt class="text-secondary fw-normal">{{ 'settings.projects.field.repository'|trans }}</dt><dd class="text-break">{{ environment.repository }}</dd>
-					<dt class="text-secondary fw-normal">{{ 'settings.projects.field.host'|trans }}</dt><dd>{{ environment.host }} · <code>{{ environment.container }}</code> ({{ ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans }})</dd>
-					<dt class="text-secondary fw-normal">{{ 'settings.projects.field.provider'|trans }}</dt><dd>{{ environment.provider ?? 'settings.projects.field.no_provider'|trans }}</dd>
-					{% if environment.packages %}<dt class="text-secondary fw-normal">{{ 'settings.projects.field.packages'|trans }}</dt><dd>{{ environment.packages|join(', ') }}</dd>{% endif %}
-					{% if environment.limits %}<dt class="text-secondary fw-normal">{{ 'settings.projects.field.limits'|trans }}</dt><dd>{{ environment.limits|join(', ') }}</dd>{% endif %}
-				</dl>
-			{% endif %}
-			<h4>{{ 'settings.help'|trans }}</h4>
-			<p class="text-secondary">{{ 'settings.projects.help'|trans }}</p>
+		<twig:block name="details">
+				{% if environment %}
+					<twig:Facts :facts="{
+						('settings.projects.field.repository'|trans): environment.repository,
+						('settings.projects.field.host'|trans): environment.host,
+						('settings.projects.container_label'|trans): environment.container ~ ' (' ~ ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans ~ ')',
+						('settings.projects.field.provider'|trans): environment.provider ?? 'settings.projects.field.no_provider'|trans,
+						('settings.projects.field.packages'|trans): environment.packages|join(', '),
+						('settings.projects.field.limits'|trans): environment.limits|join(', '),
+					}" />
+				{% endif %}
 		</twig:block>
-	</twig:Settings:Frame>
+	</twig:Page>
 {% endblock %}

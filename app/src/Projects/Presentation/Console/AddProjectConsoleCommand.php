@@ -13,10 +13,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Projects, Presentation: `lenny:projects:add <key> <name>`, adds a project from the command line
+ * Projects, Presentation: `barney:projects:add <key> <name>`, adds a project from the command line
  * until the Settings screen can.
  */
-#[AsCommand(name: 'lenny:projects:add', description: 'Add a project')]
+#[AsCommand(name: 'barney:projects:add', description: 'Add a project')]
 final readonly class AddProjectConsoleCommand
 {
 	public function __construct(private CommandBus $commands)

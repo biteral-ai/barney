@@ -14,10 +14,10 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Environments, Presentation: `lenny:environments:configure <project> <host> <repository>`.
+ * Environments, Presentation: `barney:environments:configure <project> <host> <repository>`.
  * Describes a project's environment until the Settings screen can.
  */
-#[AsCommand(name: 'lenny:environments:configure', description: 'Describe a project\'s environment')]
+#[AsCommand(name: 'barney:environments:configure', description: 'Describe a project\'s environment')]
 final readonly class ConfigureEnvironmentConsoleCommand
 {
 	public function __construct(private CommandBus $commands)
@@ -54,7 +54,7 @@ final readonly class ConfigureEnvironmentConsoleCommand
 
 			return Command::FAILURE;
 		}
-		$io->success('The environment of "'.$project.'" is described. See where it stands with lenny:environments:show '.$project);
+		$io->success('The environment of "'.$project.'" is described. See where it stands with barney:environments:show '.$project);
 
 		return Command::SUCCESS;
 	}

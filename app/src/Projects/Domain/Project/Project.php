@@ -7,9 +7,9 @@ namespace App\Projects\Domain\Project;
 use App\Shared\Domain\Identifier\ProjectId;
 
 /**
- * Projects, Domain: the aggregate for one project Lenny works on.
+ * Projects, Domain: the aggregate for one project Barney works on.
  *
- * A project is the scope of everything else: items, conversations and token counts all belong to
+ * A project is the scope of everything else: jobs, conversations and token counts all belong to
  * one, and the interface shows one at a time. It holds only what identifies it for now; where its
  * code lives (host, path, repository) arrives with the Hosts context.
  *

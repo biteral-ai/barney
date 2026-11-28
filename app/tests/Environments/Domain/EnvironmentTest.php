@@ -48,7 +48,7 @@ final class EnvironmentTest extends TestCase
 	public function testChangingWhatTheContainerIsMadeOfTakesItBackToTheStart(): void
 	{
 		$environment = $this->environment();
-		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-litmind');
+		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
 		$environment->cloned();
 		$environment->setUp();
 
@@ -60,7 +60,7 @@ final class EnvironmentTest extends TestCase
 	public function testAnotherRepositoryNeedsANewClone(): void
 	{
 		$environment = $this->environment();
-		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-litmind');
+		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
 		$environment->cloned();
 
 		$environment->reconfigure('host', null, Repository::fromString('git@github.com:litmind/another.git'), [], [], null, null, new \DateTimeImmutable());
@@ -72,7 +72,7 @@ final class EnvironmentTest extends TestCase
 	{
 		$environment = $this->environment();
 		$environment->failed('The image could not be built', new \DateTimeImmutable());
-		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 lenny-litmind');
+		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
 
 		self::assertNull($environment->lastFailure());
 	}

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Domain\Provider;
 
 /**
- * Providers, Domain: the aggregate for one AI provider Lenny can run turns with.
+ * Providers, Domain: the aggregate for one AI provider Barney can run turns with.
  *
  * It holds the program's pinned version with the checksum of that release (the project image
  * refuses any other binary), how it is paid for and the credential (encrypted), an optional model,

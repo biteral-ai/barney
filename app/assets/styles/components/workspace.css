@@ -1,0 +1,51 @@
+/*
+ * Component Page (templates/components/Page.html.twig): a desktop app's window. The sidebar sits
+ * on the page's background; beside it, with the same gap on every side, one sheet filling the
+ * rest of the window, split into fixed panes that each scroll on their own: the list (when the
+ * page has one), the main pane, and the details (when the page has any). Every pane's header has
+ * the same height, so their titles line up.
+ * Below 1200px the side panes narrow; below 992px the panes stack and the page scrolls as a whole.
+ */
+.isWorkspacePage .page-wrapper { height: 100vh; display: flex; flex-direction: column; }
+.isWorkspacePage .page-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: .75rem; }
+
+.workspace {
+	--workspace-list: 21rem;
+	--workspace-details: 19rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: hidden;
+}
+.workspace.hasList { grid-template-columns: var(--workspace-list) minmax(0, 1fr); }
+.workspace.hasDetails { grid-template-columns: minmax(0, 1fr) var(--workspace-details); }
+.workspace.hasList.hasDetails { grid-template-columns: var(--workspace-list) minmax(0, 1fr) var(--workspace-details); }
+.workspace > section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.workspaceList { border-inline-end: var(--tblr-border-width) solid var(--tblr-border-color); }
+.workspaceDetails { border-inline-start: var(--tblr-border-width) solid var(--tblr-border-color); }
+.barneySheet { border-radius: var(--barney-radius-sheet); border-color: var(--tblr-border-color); }
+
+.workspacePaneHeader {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	flex: none;
+	min-height: 3.75rem;
+	padding: .5rem 1rem .5rem 1.5rem;
+}
+.workspacePaneTitle { margin: 0; font-size: 1rem; font-weight: var(--tblr-font-weight-semibold); line-height: 1.4; }
+.workspaceMain .workspacePaneTitle { font-size: 1.125rem; }
+.workspaceScroll { flex: 1; min-height: 0; overflow-y: auto; }
+.workspacePaneHeader + .card-body { padding-top: .25rem; }
+.workspaceReading { max-width: 44rem; }
+
+@media (max-width: 1199.98px) {
+	.workspace { --workspace-list: 17rem; --workspace-details: 15rem; }
+}
+@media (max-width: 991.98px) {
+	.isWorkspacePage .page-wrapper { height: auto; }
+	.workspace.workspace { display: block; height: auto; }
+	.workspaceList { border-inline-end: 0; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); max-height: 40vh; }
+	.workspaceDetails { border-inline-start: 0; border-top: var(--tblr-border-width) solid var(--tblr-border-color); }
+}

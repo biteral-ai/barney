@@ -1,22 +1,25 @@
 # Every word the interface shows. English only for now; another language is one more file.
 app:
-    name: Lenny
+    name: Barney
+    by: A Biteral project
     dev: dev
     dev_title: A development installation; it may let people in with a password alone.
 
 nav:
     label: Sections
-    inbox: Inbox
+    open: Open the navigation
     settings: Settings
 
-window:
-    toggle:
-        rail: 'Minimize or bring back the navigation ( \ )'
-        list: 'Minimize or bring back the list ( [ )'
-        facts: 'Minimize or bring back the facts ( ] )'
+dialog:
+    close: Close
+    cancel: Cancel
+
+page:
+    details: Details
 
 theme:
     switch: 'Colours: follow the system, light or dark'
+    label: Colours
 
 time:
     now: just now
@@ -25,29 +28,47 @@ time:
     days: '{count} d'
 
 projects:
-    switcher:
-        label: Project
-        choose: Show this project
+    switch: Switch project
+    menu: This project's settings
+    settings:
+        environment: Project settings
+        instructions: Instructions for this project
+    manager:
+        title: Projects
+        current: Open now
+        add: Add a project
     none:
         title: No project yet
         text: Add the first project from the command line. The Settings screen will do this later.
 
-inbox:
-    needs_you_count: '{count, plural, one {# item needs you} other {# items need you}}'
-    group:
-        needs_you: Needs you
-        lenny_working: Lenny is working
-        waiting: Waiting on something else
-        parked: Parked
-    empty:
-        title: Nothing here yet
-        text: 'Items for {project} appear here as they are opened.'
-    none_open:
-        title: Pick an item
-        text: Its conversation, proposal and evidence open here.
 
-item:
-    needs_you: needs you
+job:
+    untitled: Untitled job
+    naming: Barney is naming this job
+    menu: Job actions
+    archived: archived
+    archive: Archive
+    unarchive: Bring back from the archive
+    new:
+        action: New job
+        title: New job
+        question: 'What should Barney work on in {project}?'
+        placeholder: A defect, a request or a question. Barney names the job from what you write.
+    list:
+        title: Jobs
+        archived: Archived
+        empty: No jobs yet. Start one with "New job".
+    rename:
+        title: Rename
+        label: Title
+        action: Rename
+    file:
+        title: Move to folder
+        none: Out of any folder
+    delete:
+        title: Delete
+        text: '"{title}" and its whole conversation will be deleted for good. This cannot be undone.'
+        action: Delete for good
     opened: 'From {source}, opened {when} ago.'
     source:
         backlog: your backlog
@@ -70,7 +91,7 @@ item:
             review: Decide
             ready-to-commit: Approve commit
             parked: Answer
-        lenny:
+        barney:
             discussion: Thinking
             proposal: Writing proposal
             building: Building
@@ -86,25 +107,54 @@ item:
             shipped: Shipped
             parked: Parked
     facts:
+        title: Facts
         where: Where it stands
         source: Came from
+        phase: Phase
+        turns: Turns
+        tokens: Tokens
+        cost: Cost so far
+        turn_n: 'Turn {n}'
+        naming: Naming the job
+        running: running
         turn:
             owner: Waiting for you
-            lenny: Lenny working for
+            barney: Barney working for
             outside: Waiting outside for
             nobody: Closed for
     conversation:
         when: '{when} ago'
         queued: Waiting for the worker...
-        working: Lenny is working on it
+        working: Barney is working on it
         since: 'for {when}'
-        write: Write to Lenny
-        write_help: Ask, explain, or decide. Lenny reads the repository to answer; it changes nothing yet.
+        write: Write to Barney
+        write_help: Barney reads the repository. It changes nothing yet.
+        did:
+            both: '{read, plural, one {Read # file} other {Read # files}}, {searched, plural, one {searched once} other {searched # times}}'
+            read: '{read, plural, one {Read # file} other {Read # files}}'
+            searched: '{searched, plural, one {Searched once} other {Searched # times}}'
+            steps: '{all, plural, one {# step} other {# steps}}'
         send: Send
+        wait: Barney is answering; you can write again when it is done.
         cost: '{tokens, number} tokens, {seconds, plural, one {# second} other {# seconds}}'
         empty:
             title: No conversation yet
-            text: The conversation with Lenny arrives with the next part of the build.
+            text: Write below to start. Barney reads the repository and answers here.
+
+folder:
+    menu: Folder actions
+    name: Name
+    empty: No jobs in this folder.
+    new:
+        title: New folder
+        action: Create
+    rename:
+        title: Rename folder
+        action: Rename
+    remove:
+        title: Remove folder
+        text: 'The folder "{name}" will be removed. Its jobs stay, out of any folder.'
+        action: Remove
 
 access:
     sign_out: Sign out
@@ -119,11 +169,11 @@ access:
         title: Sign in
         action: Continue
         problem:
-            refused: That email and password do not open Lenny. Check them and try again.
+            refused: That email and password do not open Barney. Check them and try again.
             too_many: Too many tries. Wait a few minutes before trying again.
     code:
         title: Your code
-        lead: Open your authenticator app and type the six digits it shows for Lenny.
+        lead: Open your authenticator app and type the six digits it shows for Barney.
         help: No phone at hand? Type one of your recovery codes instead. Each works once.
         action: Sign in
         cancel: Start again with another account
@@ -136,16 +186,16 @@ access:
         action: Finish
         step:
             password: 1. Choose a password
-            authenticator: 2. Add Lenny to an authenticator app
+            authenticator: 2. Add Barney to an authenticator app
             code: 3. Type the code the app shows
         password_help: 'At least {minimum} characters. A few unrelated words are easy to remember and hard to guess.'
         authenticator_help: Any authenticator app works (Google Authenticator, 1Password, Aegis and others). Scan this code with it.
-        qr_alt: QR code that adds Lenny to an authenticator app
+        qr_alt: QR code that adds Barney to an authenticator app
         secret_help: 'Cannot scan it? Type this key into the app:'
         problem:
             passwords_differ: The two passwords are not the same. Type them again.
             password_too_short: 'Choose a password of at least {minimum} characters.'
-            wrong_code: That code does not match. Check that the app shows Lenny, wait for a new code and try again.
+            wrong_code: That code does not match. Check that the app shows Barney, wait for a new code and try again.
     setup_done:
         title: You are set
         lead: These are your recovery codes. Each one signs you in once, in place of the code from your phone.
@@ -154,8 +204,31 @@ access:
 
 settings:
     title: Settings
-    help: How this works
-    facts: Facts
+    appearance:
+        help: The theme is remembered by this browser. It moves to your account once accounts keep preferences.
+        mode:
+            title: Light or dark
+            lead: Follow your system, or keep one side all the time.
+            system: Follow the system
+            system_help: Light by day, dark by night
+            light: Light
+            light_help: Always light
+            dark: Dark
+            dark_help: Always dark
+            dark_only: This theme only comes dark.
+        theme:
+            title: Theme
+            lead: Barney's own Iris, or a palette you know from your editor.
+            iris: Iris
+            iris_help: Barney's own, light and dark
+            github: GitHub
+            github_help: GitHub's interface, light and dark
+            solarized: Solarized
+            solarized_help: Ethan Schoonover's palette, light and dark
+            dracula: Dracula
+            dracula_help: The Dracula palette, dark only
+            nord: Nord
+            nord_help: Arctic blues, dark only
     copy: Copy
     save: Save
     remove: Remove
@@ -172,6 +245,7 @@ settings:
         providers: AI providers
         instructions: Instructions
         people: People
+        appearance: Appearance
     people:
         name: Name
         state: State
@@ -206,18 +280,18 @@ settings:
         its_key: Its own key
         not_trusted: Not trusted yet
         last_check: Last checked
-        help: A work host is a machine whose Docker runs your projects' environments. Lenny reaches it over SSH with a key that can only talk to Docker. Using its Docker equals being root on it, so it should hold nothing but projects.
+        help: A work host is a machine whose Docker runs your projects' environments. Barney reaches it over SSH with a key that can only talk to Docker. Using its Docker equals being root on it, so it should hold nothing but projects.
         done: This host can run environments.
         done_link: Add a project.
         new:
             title: Add a host
-            lead: Describe the machine. Lenny then makes its own key for it and gives you one script to run there as root.
+            lead: Describe the machine. Barney then makes its own key for it and gives you one script to run there as root.
             action: Add it
         field:
             name: Name
             key: Short name
             address: Address
-            address_help: The host name or IP address Lenny connects to, as seen from Lenny's own machine.
+            address_help: The host name or IP address Barney connects to, as seen from Barney's own machine.
             port: SSH port
             user: Unix user
         step:
@@ -227,25 +301,25 @@ settings:
             check: Check
         prepare:
             title: 1. Run this on the host, as root
-            lead: 'Once, on {address}. It creates the user, lets it use Docker, allows Lenny''s key to talk to Docker and nothing else, and ends by printing the machine''s own key fingerprint.'
+            lead: 'Once, on {address}. It creates the user, lets it use Docker, allows Barney''s key to talk to Docker and nothing else, and ends by printing the machine''s own key fingerprint.'
         trust:
             title: 2. Compare the host's key
             lead: The host answers with the key below. Trust it only if it is the fingerprint the script printed on the host.
             action: It matches, trust it
-            unreachable: 'Lenny cannot reach the host yet ({why}). Check the address and that SSH answers, then reload this page.'
+            unreachable: 'Barney cannot reach the host yet ({why}). Check the address and that SSH answers, then reload this page.'
         check:
             action: Check it again
     providers:
         checksum: Release checksum
-        help: A provider is the AI program the agents run as, inside each project's environment. Lenny installs the pinned version in every project image and refuses any other binary. Its credential is stored encrypted and reaches only the program, for one turn at a time.
+        help: A provider is the AI program the agents run as, inside each project's environment. Barney installs the pinned version in every project image and refuses any other binary. Its credential is stored encrypted and reaches only the program, for one turn at a time.
         new:
             title: Add a provider
-            lead: Claude Code is the provider Lenny drives today. Pin its version; the credential comes next.
+            lead: Claude Code is the provider Barney drives today. Pin its version; the credential comes next.
             action: Add it
         field:
             key: Short name
             version: Version
-            version_help: 'Lenny was last tested with {version}.'
+            version_help: 'Barney was last tested with {version}.'
             model: Model
             model_help: Leave it empty for the program's own default, or name one (claude-opus-5-5).
         step:
@@ -271,6 +345,7 @@ settings:
             reported: 'As reported with the last turn, {when} ago.'
             none: Reported with the first turn.
     projects:
+        container_label: Container
         no_environment: No environment yet
         needs_host: Add a work host first, in Hosts.
         more: Packages and limits
@@ -279,7 +354,7 @@ settings:
         help: A project's environment is one container on its host, with the repository cloned and the project's own Docker running its services, as on a developer's machine. Every step runs in the background; this page follows it.
         new:
             title: Add a project
-            lead: Lenny builds the project's environment on the host, then asks you to add its deploy key on GitHub.
+            lead: Barney builds the project's environment on the host, then asks you to add its deploy key on GitHub.
             action: Add it and build its environment
         describe:
             lead: Describe where this project's environment runs.
@@ -343,5 +418,7 @@ settings:
             stopped: stopped
 
 limits:
-    label: '{key} this week'
+    label: '{key}, this week'
+    under: 'Under the even pace. Starts again {when} UTC.'
+    ahead: 'Ahead of the even pace. Starts again {when} UTC.'
     title: '{key}: {used}% of the week used; at an even pace it would be {pace}%. Starts again {when} UTC.'

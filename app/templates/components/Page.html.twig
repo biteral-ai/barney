@@ -1,0 +1,58 @@
+{#
+ # Page: the window of every screen inside Barney, as a desktop app's: the Sidebar, and beside it
+ # one sheet filling the rest of the window, split into fixed panes, each scrolling on its own and
+ # nothing scrolling the page (workspace.css).
+ #
+ # - The list pane, only when the page gives block `list`: `listTitle` heads it, block `actions`
+ #   beside the title.
+ # - The main pane, this component's content, headed by `title`. A page that draws its own heading
+ #   there (a job, whose heading is its title and phases) passes `:heading="false"`; the title is then
+ #   only for screen readers. Inside it, Tabler's card parts: an optional `card-header`, then
+ #   `card-body workspaceScroll`, then an optional `card-footer`.
+ # - The details pane, only when the page's block `details` renders something: facts about what
+ #   the main pane shows. Never help text: what needs explaining is said where it is needed.
+ #
+ # It also holds what every screen shares: the projects manager (Projects:Manager) and the
+ # dialogs that ask for a name or a confirmation (Dialogs, dialog_controller.js). The Sidebar is
+ # given `openJob`, the open job's id, to mark it in the list.
+ #}
+{% props title, active, listTitle = null, openJob = null, heading = true %}
+{% set details = block('details') is defined ? block('details')|trim : '' %}
+{% set hasList = block('list') is defined %}
+<div class="page isWorkspacePage" data-controller="dialog">
+	<twig:Sidebar :active="active" :openJob="openJob" />
+	<div class="page-wrapper">
+		{% if not heading %}<h1 class="visually-hidden">{{ title }}</h1>{% endif %}
+		<div class="page-body">
+			<div class="card workspace barneySheet{{ hasList ? ' hasList' }}{{ details ? ' hasDetails' }}">
+				{% if hasList %}
+					<section class="workspaceList" aria-label="{{ listTitle ?? title }}">
+						<div class="workspacePaneHeader">
+							<h2 class="workspacePaneTitle text-truncate">{{ listTitle ?? title }}</h2>
+							{% if block('actions') is defined %}<div class="btn-list flex-nowrap ms-auto">{{ block('actions') }}</div>{% endif %}
+						</div>
+						<div class="workspaceScroll">{{ block('list') }}</div>
+					</section>
+				{% endif %}
+				<section class="workspaceMain">
+					{% if heading %}
+						<header class="workspacePaneHeader">
+							<h1 class="workspacePaneTitle text-truncate">{{ title }}</h1>
+						</header>
+					{% endif %}
+					{% block content %}{% endblock %}
+				</section>
+				{% if details %}
+					<section class="workspaceDetails" aria-label="{{ 'page.details'|trans }}">
+						<div class="workspacePaneHeader">
+							<h2 class="workspacePaneTitle">{{ 'page.details'|trans }}</h2>
+						</div>
+						<div class="workspaceScroll px-4 pb-4">{{ details|raw }}</div>
+					</section>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+	<twig:Projects:Manager />
+	<twig:Dialogs token="{{ csrf_token(constant('App\\Jobs\\Presentation\\Http\\JobsController::CSRF_ID')) }}" />
+</div>

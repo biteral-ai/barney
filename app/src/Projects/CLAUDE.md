@@ -1,6 +1,6 @@
 # Projects
 
-The projects Lenny works on, and which one the person is looking at. Everything else in Lenny
+The projects Barney works on, and which one the person is looking at. Everything else in Barney
 belongs to one project (`docs/decisions/2026-11-27-one-project-at-a-time.md`).
 
 - **`Domain/Project/Project`**: id, key, name, creation time. The key (`ProjectKey`: lowercase
@@ -14,7 +14,9 @@ belongs to one project (`docs/decisions/2026-11-27-one-project-at-a-time.md`).
   project when none was chosen or the chosen one is gone; null only when there are no projects.
 - **`Infrastructure/Session/SessionCurrentProject`**: keeps the choice in the session (key
   `projects.current`). Moves to the account once Access exists.
-- **`Presentation`**: `lenny:projects:add <key> <name>`; `POST /projects/choose` (CSRF id
-  `projects.choose`, back to the Inbox afterwards); the `Projects:ProjectSwitcher` component.
+- **`Presentation`**: `barney:projects:add <key> <name>`; `POST /projects/choose` (CSRF id
+  `projects.choose`, on to a new job afterwards); the `Projects:Header` component (the project at
+  the top of the left column: switching, its own settings) and `Projects:Manager` (the dialog
+  listing every project, each row opening it, and adding one).
 - Table `projects_project`.
 - Pinned by `tests/Projects/Application/ProjectKeysAreUniqueTest`.

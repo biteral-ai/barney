@@ -1,0 +1,15 @@
+{#
+ # Facts: a short set of facts, label on the left and value on the right. `facts` maps each label
+ # to its value; empty values are left out.
+ #}
+{% props facts %}
+<div {{ attributes }}>
+	{% for label, value in facts %}
+		{% if value is not same as(null) and value is not same as('') %}
+			<div class="d-flex justify-content-between gap-3 py-1">
+				<span class="text-secondary text-nowrap">{{ label }}</span>
+				<span class="fw-medium text-end text-break">{{ value }}</span>
+			</div>
+		{% endif %}
+	{% endfor %}
+</div>

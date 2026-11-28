@@ -16,7 +16,7 @@ use App\Shared\Domain\Time\Clock;
 
 /**
  * Hosts, Application: handles AddHostCommand. The private key is encrypted before it is stored
- * and never leaves Lenny.
+ * and never leaves Barney.
  */
 #[AsCommandHandler]
 final readonly class AddHostHandler
@@ -39,7 +39,7 @@ final readonly class AddHostHandler
 		if (null !== $this->hosts->findByKey($key)) {
 			throw DuplicateHostKey::of($key);
 		}
-		$pair = $this->keyPairs->generate('lenny@'.$key);
+		$pair = $this->keyPairs->generate('barney@'.$key);
 		$host = Host::register(
 			HostId::generate(),
 			$key,

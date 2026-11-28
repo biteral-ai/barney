@@ -3,6 +3,9 @@
 # agents' turns) goes on the `work` bus instead, through the `work` transport, and is done by the
 # worker (`messenger:consume work`, the `worker` service in compose.yaml), so no page waits on it.
 #
+# Short background work that must not wait behind long work (naming a job while its first turn
+# runs) goes through the `quick` transport, done by its own worker (`worker-quick`).
+#
 # The work bus has no one-transaction-per-message middleware on purpose: its handlers run for
 # minutes and write their progress as they go, so they flush themselves.
 framework:
@@ -32,11 +35,19 @@ framework:
                     queue_name: work
                 retry_strategy:
                     max_retries: 0       # a failed step is recorded on what it worked on; the owner retries
+            quick:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: quick
+                retry_strategy:
+                    max_retries: 0
         routing:
             App\Shared\Application\Bus\Work: work
+            App\Shared\Application\Bus\QuickWork: quick
 
 when@test:
     framework:
         messenger:
             transports:
                 work: 'sync://'
+                quick: 'sync://'
