@@ -9,3 +9,9 @@
 .brandLogo { width: auto; height: 1.5rem; color: var(--tblr-body-color); }
 .brand.isStandalone .brandLogo { height: 2.25rem; }
 .brandBy { font-size: .8125rem; color: var(--tblr-secondary-color); }
+/* In the left column's rail only the mark shows (sidebar.css says when the column is a rail). */
+.brandMark { display: none; width: 1.5rem; height: 1.5rem; color: var(--tblr-body-color); }
+@media (min-width: 992px) {
+	[data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .brandLogo, [data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .brandDev { display: none; }
+	[data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .brandMark { display: block; }
+}

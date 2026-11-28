@@ -32,6 +32,20 @@ Decided 2026-11-28 by the owner, after a review of every screen in light and dar
   in the code typeface.
 - **Screens say little** (owner: "remove redundant or too verbose help texts, note that as a
   global rule"): CLAUDE.md rule 19. Every help text and lead was cut to what the person needs.
+- **The left column is made of blocks and folds into a rail** (owner: "making the entire column
+  collapsible into a simplified version with only icons and badges, and also putting each area in
+  its own rounded-corners block"): the project, the jobs, Settings, the week's use and the person
+  are each a rounded block on the page's tone. A button beside the logo folds the column to a rail
+  where each block keeps its place as icons: the jobs' icon carries the number that wait for the
+  person. Pointing at the rail unfolds the whole column over the page, with no menus of their own
+  in the rail (owner: "when hovering the collapsed column, it uncollapses"); folding, unfolding and
+  this peek slide over a fifth of a second, not under reduced motion. The choice is remembered by the browser. This replaces "the
+  left column, always open" of `2026-11-27-jobs-and-the-left-column.md`.
+
+- **Jobs are dragged into and out of folders** (owner): onto a folder, or onto "Jobs" or the
+  jobs in no folder to take one out; the row's "Move to folder" menu stays for the keyboard.
+- **The left column is on the page's tone in every theme**: Tabler set the navbar's colour on the
+  navbar itself, to the sheet's white, so the gap between the column and the sheet did not show.
 
 Where: `app/assets/styles/base.css` (Tabler's parts, once for every theme) and the components
 (`app/templates/components/README.md`).

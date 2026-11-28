@@ -9,6 +9,8 @@ nav:
     label: Sections
     open: Open the navigation
     settings: Settings
+    fold: Fold the column
+    unfold: Unfold the column
 
 dialog:
     close: Close
@@ -70,6 +72,7 @@ job:
         placeholder: A defect, a request or a question. Barney names the job from what you write.
     list:
         title: Jobs
+        rail: '{count, plural, =0 {Jobs} one {Jobs: # waits for you} other {Jobs: # wait for you}}'
         archived: Archived
         empty: No jobs yet. Start one with "New job".
     rename:
@@ -442,7 +445,7 @@ settings:
                 subscription-token: Subscription token (claude setup-token)
                 api-key: API key
             field: Token or key
-            action: Store it, encrypted
+            action: Save
             stored: '{kind} stored. Paste a new one to replace it.'
         program:
             title: Program

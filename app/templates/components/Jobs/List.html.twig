@@ -3,20 +3,32 @@
  # A button to start a new job; the folders (each opening in place, with its own "..." to rename
  # or remove it) with their jobs; the jobs in no folder; then "Archived", folded unless the open
  # job is there. Every list is the latest activity first. A new folder is named through Dialogs.
+ # Jobs are dragged into a folder, or out of one onto "Jobs" or the jobs in no folder
+ # (jobs_drag_controller.js, posting to the same address as the row's "Move to folder"); an
+ # archived job is not dragged. In the rail (the Sidebar folded) only "New job" as an icon and
+ # the jobs' icon with the number that wait for the person stay.
  #}
 {% set list = this.list %}
 {% set token = csrf_token(this.CSRF_ID) %}
 {% set back = app.request.pathInfo %}
-<div {{ attributes.defaults({class: 'jobList'}) }}>
-	<a href="{{ path('jobs_new') }}" class="btn w-100 jobListNew{{ this.current is null and app.request.attributes.get('_route') == 'jobs_new' ? ' isOpen' }}">{{ ux_icon('tabler:edit', {class: 'icon'}) }}{{ 'job.new.action'|trans }}</a>
+<div {{ attributes.defaults({class: 'jobList', 'data-controller': 'jobs-drag'}) }}>
+	<form method="post" hidden data-jobs-drag-target="form">
+		<input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="folder" value="">
+	</form>
+	<a href="{{ path('jobs_new') }}" title="{{ 'job.new.action'|trans }}" class="btn w-100 jobListNew{{ this.current is null and app.request.attributes.get('_route') == 'jobs_new' ? ' isOpen' }}">{{ ux_icon('tabler:edit', {class: 'icon'}) }}<span class="jobListNewText">{{ 'job.new.action'|trans }}</span></a>
 	{% if list %}
-		<div class="jobListHeader">
+		{% set waiting = list.loose|merge(list.folders|map(folder => folder.jobs)|reduce((all, jobs) => all|merge(jobs), []))|filter(job => job.turn == 'owner')|length %}
+		<span class="jobListRail" role="img" aria-label="{{ 'job.list.rail'|trans({count: waiting}) }}">
+			{{ ux_icon('tabler:messages', {class: 'icon', 'aria-hidden': 'true'}) }}
+			{% if waiting %}<span class="jobListRailCount">{{ waiting }}</span>{% endif %}
+		</span>
+		<div class="jobListHeader" data-jobs-drag-folder="">
 			<span>{{ 'job.list.title'|trans }}</span>
 			<twig:IconButton icon="tabler:folder-plus" label="{{ 'folder.new.title'|trans }}" size="tiny" data-bs-toggle="modal" data-bs-target="#nameDialog" data-action="dialog#name" data-dialog-url-param="{{ path('folders_create') }}" data-dialog-title-param="{{ 'folder.new.title'|trans }}" data-dialog-label-param="{{ 'folder.name'|trans }}" data-dialog-value-param="" data-dialog-action-param="{{ 'folder.new.action'|trans }}" />
 		</div>
 		{% for folder in list.folders %}
 			{% set holdsCurrent = folder.jobs|filter(j => j.id == this.current) is not empty %}
-			<details class="jobFolder"{% if holdsCurrent or folder.jobs|length <= 5 %} open{% endif %}>
+			<details class="jobFolder" data-jobs-drag-folder="{{ folder.id }}"{% if holdsCurrent or folder.jobs|length <= 5 %} open{% endif %}>
 				<summary class="jobFolderName">
 					{{ ux_icon('tabler:chevron-right', {class: 'icon jobFolderChevron'}) }}
 					<span class="text-truncate">{{ folder.name }}</span>
@@ -34,8 +46,10 @@
 				</div>
 			</details>
 		{% endfor %}
-		<div class="barneyRows">
-			{% for job in list.loose %}<twig:Jobs:Row :job="job" :current="job.id == this.current" :folders="list.folders" :token="token" :back="back" />{% endfor %}
+		<div class="jobListLoose" data-jobs-drag-folder="">
+			<div class="barneyRows">
+				{% for job in list.loose %}<twig:Jobs:Row :job="job" :current="job.id == this.current" :folders="list.folders" :token="token" :back="back" />{% endfor %}
+			</div>
 		</div>
 		{% if list.loose is empty and list.folders is empty %}<div class="jobListEmpty">{{ 'job.list.empty'|trans }}</div>{% endif %}
 		{% if list.archived is not empty %}

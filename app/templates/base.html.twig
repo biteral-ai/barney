@@ -29,6 +29,14 @@
 					root.setAttribute('data-barney-theme', family);
 					root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
 				}
+				try {
+					// The left column folded into a rail (assets/controllers/sidebar_controller.js).
+					if (localStorage.getItem('barney.sidebar') === 'rail') {
+						root.setAttribute('data-barney-sidebar', 'rail');
+						// Opened from the rail while it was unfolded: start unfolded, once.
+						if (sessionStorage.getItem('barney.sidebar.peek')) { root.setAttribute('data-barney-peek', ''); sessionStorage.removeItem('barney.sidebar.peek'); }
+					}
+				} catch (error) {}
 				apply();
 				matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
 				window.barneyApplyTheme = apply;

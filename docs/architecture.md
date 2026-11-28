@@ -120,12 +120,13 @@ the `storage` MinIO service of `compose.yaml`.
   controllers.
 - **A desktop app's window** (`Page` component; `docs/decisions/2026-11-27-tabler-layout.md`,
   `2026-11-27-redesign-and-themes.md` and `2026-11-27-jobs-and-the-left-column.md`). The left
-  column, always open, is Tabler's vertical sidebar: the current project at the top (its logo, a menu
+  column is Tabler's vertical sidebar, each area in its own rounded block, and folds into a rail
+  of icons and badges (owner, 2026-11-28): the current project at the top (its logo, a menu
   switching to another project or adding one, its own settings behind "..."), its jobs (a new job, folders, the
   jobs in no folder, "Archived"), and at the bottom the settings every project shares, the week's
   use and who is signed in. Beside it, one sheet filling the window in fixed panes that scroll on
   their own: a list when the screen has one (a Settings section's entries), the main pane, and
-  details only when there are facts about what the main pane shows. Nothing folds or hides.
+  details only when there are facts about what the main pane shows. Nothing else folds or hides.
 - **Themes, chosen in Settings, Appearance** (`/settings/appearance`): Iris (Barney's own), GitHub
   and Solarized, light and dark, and Dracula and Nord, dark only; and light, dark or follow the
   system. Remembered by the browser (`barney.theme`, `barney.mode`) and applied before the page

@@ -8,7 +8,8 @@
 <span class="brand{{ standalone ? ' isStandalone' }}">
 	<span class="brandRow">
 		{{ ux_icon('barney:logo', {class: 'brandLogo', width: 99, height: 24, 'aria-label': 'app.name'|trans}) }}
-		{% if app.environment == 'dev' %}<span class="badge badge-sm bg-orange text-orange-fg" title="{{ 'app.dev_title'|trans }}">{{ 'app.dev'|trans }}</span>{% endif %}
+		{% if not standalone %}{{ ux_icon('barney:mark', {class: 'brandMark', width: 24, height: 24, 'aria-label': 'app.name'|trans}) }}{% endif %}
+		{% if app.environment == 'dev' %}<span class="badge badge-sm bg-orange text-orange-fg brandDev" title="{{ 'app.dev_title'|trans }}">{{ 'app.dev'|trans }}</span>{% endif %}
 	</span>
 	{% if standalone %}<span class="brandBy">{{ 'app.by'|trans }}</span>{% endif %}
 </span>

@@ -3,6 +3,7 @@
  # the left column. Its logo or initial and name; a button opening the list of every project (the
  # current one marked; choosing another posts at once, with no script of Barney's own) and adding a
  # project; and "..." with the project's own settings. Both open as floating menus (sidebar.css).
+ # In the rail (the Sidebar folded) only the picture stays.
  #}
 {% set current = this.current %}
 <div {{ attributes.defaults({class: 'projectHeader'}) }}>
@@ -25,7 +26,7 @@
 		</form>
 	</div>
 	{% if current %}
-		<div class="dropdown">
+		<div class="dropdown projectHeaderMore">
 			<twig:IconButton icon="tabler:dots" label="{{ 'projects.menu'|trans }}" data-bs-toggle="dropdown" aria-expanded="false" />
 			<div class="dropdown-menu dropdown-menu-end">
 				<a class="dropdown-item" href="{{ path('settings_project', {key: current.key}) }}">{{ ux_icon('tabler:box', {class: 'icon dropdown-item-icon'}) }}{{ 'projects.settings.environment'|trans }}</a>

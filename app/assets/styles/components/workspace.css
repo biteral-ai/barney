@@ -8,6 +8,8 @@
  */
 .isWorkspacePage .page-wrapper { height: 100vh; display: flex; flex-direction: column; }
 .isWorkspacePage .page-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: .75rem; }
+/* Beside the left column, whose own padding is the gap between its blocks and the sheet. */
+@media (min-width: 992px) { .isWorkspacePage .page-body { margin-inline-start: 0; } }
 
 .workspace {
 	--workspace-list: 21rem;

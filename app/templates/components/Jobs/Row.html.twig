@@ -5,13 +5,13 @@
  # when it last moved. On hover, on focus and while open, "..." takes the dot's place: rename, file
  # in a folder, archive or bring back, delete (each through Dialogs where a name or a confirmation
  # is needed). While it waits for its title or Barney works on it, it refreshes itself
- # (refresh_controller.js).
+ # (refresh_controller.js). A job not archived can be dragged into or out of a folder (Jobs:List).
  #}
 {% props job, current = false, folders = [], token, back %}
 {% set dot = {owner: 'isNeeds', barney: 'isBarney'}[job.turn] ?? null %}
 {% set live = job.title is null or job.turn == 'barney' %}
 {% set state = ('job.chip.' ~ job.turn ~ '.' ~ job.phase)|trans ~ ' · ' ~ job.lastActivityAt|waited %}
-<div class="barneyJobRow{{ current ? ' isOpen' }}" id="job-row-{{ job.id }}"{% if live %} data-controller="refresh"{% endif %}>
+<div class="barneyJobRow{{ current ? ' isOpen' }}" id="job-row-{{ job.id }}"{% if not job.archived %} draggable="true" data-file-url="{{ path('jobs_file', {id: job.id}) }}" data-folder="{{ job.folderId ?? '' }}"{% endif %}{% if live %} data-controller="refresh"{% endif %}>
 	<a href="{{ path('jobs_show', {id: job.id}) }}" class="barneyJobRowLink" title="{{ state }}"{% if current %} aria-current="page"{% endif %}>
 		<span class="barneyJobRowTitle"><twig:Jobs:Title :title="job.title" /></span>
 		{% if dot %}<i class="barneyDot {{ dot }} barneyJobRowDot"><span class="visually-hidden">{{ state }}</span></i>{% endif %}
