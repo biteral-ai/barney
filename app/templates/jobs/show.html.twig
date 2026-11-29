@@ -18,7 +18,7 @@
 			{% for problem in app.flashes('jobs') %}<twig:Notice tone="warning" text="{{ problem }}" class="mt-2 mb-0" />{% endfor %}
 			<twig:Jobs:Track :job="job" :track="track" />
 		</header>
-		<twig:Conversations:Thread :projectId="project.id" :jobId="job.id" />
+		<twig:Conversations:Thread :projectId="project.id" :projectKey="project.key" :jobId="job.id" />
 
 		<twig:block name="details">
 			<twig:Facts :facts="{

@@ -16,7 +16,7 @@ back here with the job waiting for its owner again.
 
 - **`Application/Command/PostMessageCommand`**: checks the job is the project's (Jobs'
   `ShowJobQuery`, NotFound otherwise), keeps the message, passes the job to Barney, then queues
-  the turn (Runs' `StartTurnCommand`). In that order: the turn may end before the handler returns
+  the turn (Runs' `StartTurnCommand`) at the effort chosen in the box (`effort`, or null). In that order: the turn may end before the handler returns
   (always in tests, where work runs at once). If the turn cannot be queued (no environment, no
   provider) the reason is written in the conversation and the job goes back to the person.
 - **`Application/Command/StartConversationCommand`**: a person starts a job by writing. Starts it

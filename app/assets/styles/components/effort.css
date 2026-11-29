@@ -1,0 +1,16 @@
+/*
+ * Component Runs:Effort: a small track in the hover tone holding one option per level; each option
+ * is a signal-strength icon whose filled bars are in the text's colour and the rest faint. The
+ * chosen option is raised on the sheet's colour, as a segment; nothing is in the accent, which
+ * belongs to the send button beside it. Keyboard focus rings the option.
+ */
+.barneyEffort { display: inline-flex; gap: 1px; padding: 2px; border-radius: var(--tblr-border-radius); background: var(--barney-hover); }
+.barneyEffortOption { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.625rem; margin: 0; border-radius: calc(var(--tblr-border-radius) - 2px); color: var(--tblr-secondary-color); cursor: pointer; }
+.barneyEffortOption input { position: absolute; opacity: 0; pointer-events: none; }
+.barneyEffortOption:hover { color: var(--tblr-body-color); }
+.barneyEffortOption:has(input:checked) { background: var(--tblr-bg-surface); color: var(--tblr-body-color); box-shadow: 0 1px 2px rgba(var(--tblr-body-color-rgb), .12), 0 0 0 1px rgba(var(--tblr-body-color-rgb), .06); }
+.barneyEffortOption:has(input:focus-visible) { outline: 2px solid var(--tblr-primary); outline-offset: 1px; }
+.barneyEffortOption:has(input:disabled) { opacity: .45; cursor: default; }
+.barneyEffortBars { width: auto; height: .75rem; }
+.barneyEffortBars .isOn { fill: currentColor; }
+.barneyEffortBars .isOff { fill: currentColor; opacity: .22; }

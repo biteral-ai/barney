@@ -24,5 +24,6 @@ import './styles/components/field.css';
 import './styles/components/form.css';
 import './styles/components/badge.css';
 import './styles/components/segments.css';
+import './styles/components/effort.css';
 import './styles/components/facts.css';
 import './styles/components/status.css';

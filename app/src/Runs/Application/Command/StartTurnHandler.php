@@ -31,10 +31,12 @@ final readonly class StartTurnHandler
 
 	/**
 	 * @throws NoProvider
+	 * @throws \InvalidArgumentException when the effort is not one the provider's program accepts
 	 */
 	public function __invoke(StartTurnCommand $command): TurnId
 	{
 		$target = $this->preparation->target($command->projectKey);
+		$effort = $this->preparation->effort($target, $command->effort);
 		$session = null;
 		foreach (array_reverse($this->turns->ofJob($command->jobId)) as $earlier) {
 			if (TurnPurpose::Answer === $earlier->purpose() && TurnStatus::Finished === $earlier->status() && null !== $earlier->nextSessionId()) {
@@ -42,7 +44,7 @@ final readonly class StartTurnHandler
 				break;
 			}
 		}
-		$turn = Turn::queue(TurnId::generate(), ProjectId::fromString($command->projectId), $command->projectKey, $command->jobId, (string) $target->provider, $command->message, $session, $this->clock->now());
+		$turn = Turn::queue(TurnId::generate(), ProjectId::fromString($command->projectId), $command->projectKey, $command->jobId, (string) $target->provider, $command->message, $session, $this->clock->now(), $effort);
 		$this->turns->add($turn);
 		$this->work->queue(new RunTurnWork($turn->id()->toString(), $command->jobTitle));
 

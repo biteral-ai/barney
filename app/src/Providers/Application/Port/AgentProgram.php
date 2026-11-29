@@ -37,6 +37,20 @@ interface AgentProgram
 	public function turnCommand(TurnRequest $request, ?string $model): array;
 
 	/**
+	 * How hard the program may think on a turn, as it names the levels, lowest first; empty when it
+	 * has no such setting. Barney shows them as the box's effort switch and passes the chosen one in
+	 * TurnRequest::$effort.
+	 *
+	 * @return list<string>
+	 */
+	public function effortLevels(): array;
+
+	/**
+	 * The level Barney recommends and chooses when none is (one of effortLevels()), or null.
+	 */
+	public function recommendedEffort(): ?string;
+
+	/**
 	 * The program's lightest, quickest model, for small tasks such as naming a job.
 	 */
 	public function lightModel(): string;

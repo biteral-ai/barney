@@ -8,7 +8,9 @@ use App\Shared\Application\Bus\Command;
 
 /**
  * Runs, Application: queue a turn for a job, with the owner's message. It resumes the job's
- * last session, so the agent remembers the conversation. Answers the turn's id.
+ * last session, so the agent remembers the conversation. `effort` is one of the provider's effort
+ * levels (Providers' EffortLevelsQuery), or null for the one Barney recommends. Answers the turn's
+ * id.
  */
 final readonly class StartTurnCommand implements Command
 {
@@ -18,6 +20,7 @@ final readonly class StartTurnCommand implements Command
 		public string $jobId,
 		public ?string $jobTitle,
 		public string $message,
+		public ?string $effort = null,
 	) {
 	}
 }

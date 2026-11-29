@@ -18,8 +18,11 @@ The AI providers Barney runs turns with, behind one port so another program is o
 - **`Application/Port/AgentProgram`**: what an adapter does: the release checksum of a version,
   the Dockerfile lines that install it (checked against that checksum), the environment variable
   for each kind of credential, the command line of one turn (`TurnRequest`), and reading a turn's
-  output (`TurnOutcome`: reply, session id, tokens per model, limits). `AgentPrograms` picks the
-  adapter for a kind.
+  output (`TurnOutcome`: reply, session id, tokens per model, limits), and its effort levels
+  (`effortLevels()`, lowest first, empty when it has none, and `recommendedEffort()`; Claude Code:
+  low, medium, high, xhigh, max, medium recommended, passed as `--effort`, an unknown level never
+  passed on). `EffortLevelsQuery` answers them for a provider. `AgentPrograms` picks the adapter
+  for a kind.
 - **Commands**: `ConfigureProviderCommand` (add, or pin another version; fetches the checksum
   once), `SetProviderCredentialCommand`, `ReportLimitsCommand`. **Queries**: `FindProviderQuery`,
   `ProviderImageQuery` (for Environments), `PrepareTurnQuery` and `ReadTurnQuery` (for Runs).

@@ -16,6 +16,7 @@
         <field name="message" type="text"/>
         <field name="resumedSessionId" type="string" length="64" nullable="true"/>
         <field name="status" type="string" length="10"/>
+        <field name="effort" type="string" length="10" nullable="true"/>
         <field name="purpose" type="string" length="10" enum-type="App\Runs\Domain\Turn\TurnPurpose"/>
         <field name="queuedAt" type="datetime_immutable"/>
         <field name="startedAt" type="datetime_immutable" nullable="true"/>

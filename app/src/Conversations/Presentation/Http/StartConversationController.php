@@ -43,7 +43,7 @@ final readonly class StartConversationController
 		$email = (string) $this->security->getUser()?->getUserIdentifier();
 		$name = $this->queries->ask(new FindPersonQuery($email), PersonView::class)->name;
 		try {
-			$jobId = $this->commands->dispatch(new StartConversationCommand($project->id, $project->key, $name, $request->request->getString('body')));
+			$jobId = $this->commands->dispatch(new StartConversationCommand($project->id, $project->key, $name, $request->request->getString('body'), $request->request->getString('effort')));
 		} catch (\InvalidArgumentException $refused) {
 			$session = $request->getSession();
 			if ($session instanceof FlashBagAwareSessionInterface) {

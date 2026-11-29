@@ -49,6 +49,18 @@ final class ClaudeCodeProgramTest extends TestCase
 		self::assertNotContains('--resume', $command);
 	}
 
+	public function testATurnRunsAtTheEffortAskedOnlyWhenTheProgramKnowsIt(): void
+	{
+		$command = $this->program->turnCommand(new TurnRequest('Why?', null, ['Read'], null, [], false, 'high'), null);
+		$at = array_search('--effort', $command, true);
+		self::assertIsInt($at);
+		self::assertSame('high', $command[$at + 1]);
+
+		self::assertNotContains('--effort', $this->program->turnCommand(new TurnRequest('Why?', null, ['Read']), null), 'No effort asked: the program\'s own');
+		self::assertNotContains('--effort', $this->program->turnCommand(new TurnRequest('Why?', null, ['Read'], null, [], false, 'extreme'), null), 'A level the program does not know is never passed on');
+		self::assertContains($this->program->recommendedEffort(), $this->program->effortLevels());
+	}
+
 	public function testTheImageChecksTheBinaryAgainstThePinnedChecksum(): void
 	{
 		$lines = $this->program->imageInstructions('2.1.289', str_repeat('a', 64));

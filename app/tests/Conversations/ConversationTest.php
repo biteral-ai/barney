@@ -132,6 +132,29 @@ final class ConversationTest extends KernelTestCase
 		self::assertSame('s-1', $command[$at + 1]);
 	}
 
+	public function testATurnRunsAtTheEffortChosenOrTheRecommendedOne(): void
+	{
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+		self::assertNotNull($this->runner->turn);
+		$command = $this->runner->turn->command;
+		self::assertSame('medium', $command[(int) array_search('--effort', $command, true) + 1], 'None chosen: the recommended one');
+
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Think harder.', 'max'));
+		$command = $this->runner->turn->command;
+		self::assertSame('max', $command[(int) array_search('--effort', $command, true) + 1]);
+	}
+
+	public function testAnEffortTheProviderDoesNotOfferIsRefusedAndNothingIsWritten(): void
+	{
+		try {
+			$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?', 'extreme'));
+			self::fail('An unknown effort was taken');
+		} catch (\InvalidArgumentException $refused) {
+			self::assertStringContainsString('effort', $refused->getMessage());
+		}
+		self::assertSame([], $this->thread()->messages, 'The message was not kept either');
+	}
+
 	public function testAConversationStaysInItsProject(): void
 	{
 		$other = $this->commands->dispatch(new AddProjectCommand('wheeeels', 'Wheeeels'));

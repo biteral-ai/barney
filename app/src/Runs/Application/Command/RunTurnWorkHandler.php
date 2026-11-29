@@ -60,7 +60,7 @@ final readonly class RunTurnWorkHandler
 		try {
 			$target = $this->preparation->target($turn->projectKey());
 			if (TurnStatus::Queued === $turn->status()) {
-				$prepared = $this->preparation->prepare($target, $turn->projectKey(), $this->runId($turn), $turn->message(), $turn->resumedSessionId(), $this->briefing($work->jobTitle));
+				$prepared = $this->preparation->prepare($target, $turn->projectKey(), $this->runId($turn), $turn->message(), $turn->resumedSessionId(), $this->briefing($work->jobTitle), $turn->effort());
 				$this->runner->start($target, $this->runId($turn), $prepared['files'], $prepared['turn']);
 				$turn->start($this->clock->now());
 				$this->turns->save($turn);

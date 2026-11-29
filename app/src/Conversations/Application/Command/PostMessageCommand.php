@@ -8,7 +8,8 @@ use App\Shared\Application\Bus\Command;
 
 /**
  * Conversations, Application: a person writes on a job. The job passes to Barney, and a turn
- * is queued with the message.
+ * is queued with the message, at `effort` (one of the provider's effort levels, or null for the
+ * recommended one).
  */
 final readonly class PostMessageCommand implements Command
 {
@@ -18,6 +19,7 @@ final readonly class PostMessageCommand implements Command
 		public string $jobId,
 		public string $authorName,
 		public string $body,
+		public ?string $effort = null,
 	) {
 	}
 }

@@ -40,7 +40,7 @@ final readonly class StartConversationHandler
 		} catch (DomainException) {
 			$this->commands->dispatch(new SuggestTitleCommand($command->projectId, $jobId, null, $command->body));
 		}
-		$this->commands->dispatch(new PostMessageCommand($command->projectId, $command->projectKey, $jobId, $command->authorName, $command->body));
+		$this->commands->dispatch(new PostMessageCommand($command->projectId, $command->projectKey, $jobId, $command->authorName, $command->body, $command->effort));
 
 		return $jobId;
 	}

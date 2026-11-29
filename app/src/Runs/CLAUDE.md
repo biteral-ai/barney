@@ -14,7 +14,9 @@ one job, with a person's message. The ledger of what the agents did and what it 
 ## How a turn runs
 
 1. Conversations queues it (`StartTurnCommand`): the job's last finished session is resumed, so
-   the agent remembers the conversation; `RunTurnWork` goes to the worker.
+   the agent remembers the conversation; the turn records its effort (the one chosen in the box,
+   which must be one of the provider's levels, `InvalidArgumentException` otherwise, or the
+   recommended one; `TurnPreparation::effort`); `RunTurnWork` goes to the worker.
 2. `TurnPreparation` gathers what every turn needs: where the project runs (Environments'
    `EnvironmentTargetQuery`), what Barney gives it (Instructions: a briefing on the job, then the
    guidance, as one file; the skills as one plugin named `barney`), and the command and credential

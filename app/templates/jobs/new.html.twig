@@ -20,6 +20,7 @@
 						<textarea id="field-body" name="body" rows="3" required autofocus placeholder="{{ 'job.new.placeholder'|trans }}" data-composer-target="field" data-action="keydown->composer#key input->composer#grow"></textarea>
 						<div class="conversationBoxEnd">
 							<span class="conversationHint">{{ ux_icon('tabler:eye', {class: 'icon'}) }}{{ 'job.conversation.write_help'|trans }}</span>
+							<twig:Runs:Effort :projectKey="project.key" />
 							<button class="btn btn-primary btn-icon conversationSend" type="submit" title="{{ 'job.conversation.send'|trans }}" aria-label="{{ 'job.conversation.send'|trans }}">{{ ux_icon('tabler:arrow-up', {class: 'icon'}) }}</button>
 						</div>
 					</div>

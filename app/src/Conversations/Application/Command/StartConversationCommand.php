@@ -8,7 +8,7 @@ use App\Shared\Application\Bus\Command;
 
 /**
  * Conversations, Application: a person starts a job by writing to Barney. Answers with the new
- * job's id.
+ * job's id. Its first turn runs at `effort`, as PostMessageCommand's.
  */
 final readonly class StartConversationCommand implements Command
 {
@@ -17,6 +17,7 @@ final readonly class StartConversationCommand implements Command
 		public string $projectKey,
 		public string $authorName,
 		public string $body,
+		public ?string $effort = null,
 	) {
 	}
 }

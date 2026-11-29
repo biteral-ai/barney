@@ -92,11 +92,27 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		if (null !== $request->instructionsFile) {
 			array_push($command, '--append-system-prompt-file', $request->instructionsFile);
 		}
+		if (null !== $request->effort && \in_array($request->effort, $this->effortLevels(), true)) {
+			array_push($command, '--effort', $request->effort);
+		}
 		foreach ($request->pluginDirs as $folder) {
 			array_push($command, '--plugin-dir', $folder);
 		}
 
 		return $command;
+	}
+
+	/**
+	 * Claude Code's `--effort` levels (2.1.289: low, medium, high, xhigh, max).
+	 */
+	public function effortLevels(): array
+	{
+		return ['low', 'medium', 'high', 'xhigh', 'max'];
+	}
+
+	public function recommendedEffort(): string
+	{
+		return 'medium';
 	}
 
 	public function lightModel(): string

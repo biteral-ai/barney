@@ -54,6 +54,16 @@ picture:
     upload: Upload
     remove: Remove
 
+effort:
+    label: Effort
+    recommended: (recommended)
+    level:
+        low: Low effort
+        medium: Medium effort
+        high: High effort
+        xhigh: Extra high effort
+        max: Maximum effort
+
 maintenance:
     title: Restoring a backup
     lead: Barney is being put back as it was when the backup was made. This takes a minute; reload the page then.
