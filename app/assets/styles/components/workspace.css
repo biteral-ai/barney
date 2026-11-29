@@ -38,6 +38,7 @@
 }
 .workspacePaneTitle { margin: 0; font-size: 1rem; font-weight: var(--tblr-font-weight-semibold); line-height: 1.4; }
 .workspaceMain .workspacePaneTitle { font-size: 1.125rem; }
+.workspacePaneTitleIcon { width: 1.25rem; height: 1.25rem; margin-inline-end: .5rem; vertical-align: -.2em; color: var(--tblr-secondary-color); }
 .workspaceScroll { flex: 1; min-height: 0; overflow-y: auto; }
 .workspacePaneHeader + .card-body { padding-top: .25rem; }
 .workspaceReading { max-width: 44rem; }

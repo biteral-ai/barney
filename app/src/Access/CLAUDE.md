@@ -37,8 +37,8 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   and posting; pages are not cached and send no referrer), `/sign-out` (POST-free link with a CSRF
   token, handled by the firewall), `barney:access:invite <email> [name]`, `barney:install <email>
   <name>` (a new installation: keys in `.env.local` when missing, database, first setup link), and
-  Settings, People (`PeopleController`: who may sign in, invite or invite again; the link is shown
-  once).
+  Settings, People (`PeopleController`: who may sign in; inviting, or inviting again, is its own
+  page, `/settings/new/people`, behind a button; the link is shown once).
 - **The profile image** (`/profile`, `ProfileController`, CSRF id `access.profile`;
   `SetProfileImageCommand`, `RemoveProfileImageCommand`): drawn again as a 256-pixel WebP square,
   stored through the Storage context in `profile-images/`; the person keeps only the file name.

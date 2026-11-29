@@ -53,8 +53,17 @@ final readonly class ProjectsController
 	) {
 	}
 
-	#[Route('/settings/projects', name: 'settings_projects', methods: ['GET', 'POST'])]
-	public function list(Request $request): Response
+	#[Route('/settings/projects', name: 'settings_projects', methods: ['GET'])]
+	public function list(): Response
+	{
+		return $this->page(null, null, null, [], false);
+	}
+
+	/**
+	 * The form that adds a project, behind the list's + (a section opens on its empty state).
+	 */
+	#[Route('/settings/new/projects', name: 'settings_projects_new', methods: ['GET', 'POST'])]
+	public function add(Request $request): Response
 	{
 		$problem = null;
 		if ($request->isMethod('POST')) {
@@ -69,7 +78,7 @@ final readonly class ProjectsController
 			}
 		}
 
-		return $this->page(null, null, $problem, $request->request->all());
+		return $this->page(null, null, $problem, $request->request->all(), true);
 	}
 
 	#[Route('/settings/projects/{key}', name: 'settings_project', methods: ['GET', 'POST'])]
@@ -106,7 +115,7 @@ final readonly class ProjectsController
 			$environment = null;
 		}
 
-		return $this->page($project, $environment, $problem, $request->request->all());
+		return $this->page($project, $environment, $problem, $request->request->all(), false);
 	}
 
 	/**
@@ -133,7 +142,7 @@ final readonly class ProjectsController
 	/**
 	 * @param array<string, mixed> $form
 	 */
-	private function page(?ProjectView $project, ?EnvironmentView $environment, ?string $problem, array $form): Response
+	private function page(?ProjectView $project, ?EnvironmentView $environment, ?string $problem, array $form, bool $adding): Response
 	{
 		$hosts = [];
 		foreach ($this->queries->ask(new ListHostsQuery(), HostsView::class)->hosts as $host) {
@@ -141,13 +150,14 @@ final readonly class ProjectsController
 		}
 		$providers = ['' => null];
 		foreach ($this->queries->ask(new ListProvidersQuery(), ProvidersView::class)->providers as $provider) {
-			$providers[$provider->key] = $provider->key.' ('.$provider->kind.' '.$provider->version.')';
+			$providers[$provider->key] = $provider->name.' ('.$provider->key.')';
 		}
 
 		return new Response($this->twig->render('settings/projects.html.twig', [
 			'projects' => $this->queries->ask(new ListProjectsQuery(), ProjectsView::class)->projects,
 			'summaries' => $this->queries->ask(new ListEnvironmentsQuery(), EnvironmentSummaries::class)->byProject,
 			'project' => $project,
+			'adding' => $adding,
 			'environment' => $environment,
 			'hosts' => $hosts,
 			'providers' => $providers,

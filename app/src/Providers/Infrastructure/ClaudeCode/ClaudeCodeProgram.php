@@ -7,6 +7,7 @@ namespace App\Providers\Infrastructure\ClaudeCode;
 use App\Providers\Application\Port\AgentProgram;
 use App\Providers\Application\Port\ModelTokens;
 use App\Providers\Application\Port\ReportedLimits;
+use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnOutcome;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Domain\Provider\CredentialKind;
@@ -19,13 +20,18 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * The image downloads the pinned release from Anthropic's release server and checks it against
  * the checksum Barney took from that release's manifest when the version was chosen. A turn runs
  * `claude -p` with stream-json output, the repository's own settings only
- * (`--setting-sources project`), no MCP servers but those Barney passes, Barney's instructions and
- * plugins by flag, and exactly the tools the turn allows (`--permission-mode dontAsk` refuses the
- * rest). The usage limits come with the turn as a `rate_limit_event`.
+ * (`--setting-sources project`), no MCP servers but those Barney passes, Barney's instructions by
+ * flag, and exactly the tools the turn's ToolAccess allows (`--permission-mode dontAsk` refuses
+ * the rest). Barney's skills reach it as a plugin: the turn's folder is laid out as one (its
+ * `skills/` plus the manifest this adapter adds), given by `--plugin-dir`. The usage limits come
+ * with the turn as a `rate_limit_event`.
  */
 final readonly class ClaudeCodeProgram implements AgentProgram
 {
 	public const string RELEASES = 'https://downloads.claude.ai/claude-code-releases';
+
+	/** Reading and searching, and the skills: Claude Code's names for ToolAccess::ReadOnly. */
+	public const array READ_ONLY_TOOLS = ['Read', 'Grep', 'Glob', 'Skill'];
 
 	public function __construct(private HttpClientInterface $http)
 	{
@@ -50,6 +56,11 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		return $checksum;
 	}
 
+	public function testedVersion(): string
+	{
+		return '2.1.289';
+	}
+
 	public function imageInstructions(string $version, string $checksum): string
 	{
 		$url = self::RELEASES.'/'.$version.'/linux-x64/claude';
@@ -64,6 +75,11 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		]);
 	}
 
+	public function credentialKinds(): array
+	{
+		return [CredentialKind::SubscriptionToken, CredentialKind::ApiKey];
+	}
+
 	public function credentialVariable(CredentialKind $kind): string
 	{
 		return match ($kind) {
@@ -72,11 +88,23 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		};
 	}
 
+	public function turnFiles(TurnRequest $request): array
+	{
+		if (!$request->skills) {
+			return [];
+		}
+
+		return ['.claude-plugin/plugin.json' => (string) json_encode(['name' => 'barney', 'version' => '1.0.0', 'description' => 'Skills written in Barney'], \JSON_PRETTY_PRINT)];
+	}
+
 	public function turnCommand(TurnRequest $request, ?string $model): array
 	{
 		$command = ['claude', '-p', $request->message, '--output-format', 'stream-json', '--verbose',
 			'--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'dontAsk'];
-		$tools = implode(',', $request->tools);
+		$tools = implode(',', match ($request->tools) {
+			ToolAccess::None => [],
+			ToolAccess::ReadOnly => self::READ_ONLY_TOOLS,
+		});
 		array_push($command, '--tools', $tools, '--allowed-tools', $tools);
 		if (null !== $model) {
 			array_push($command, '--model', $model);
@@ -89,14 +117,14 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 			// of tokens of cache on every call; this one line replaces it.
 			array_push($command, '--system-prompt', 'You do one small task and answer with its result only.');
 		}
-		if (null !== $request->instructionsFile) {
-			array_push($command, '--append-system-prompt-file', $request->instructionsFile);
+		if (null !== $request->instructionsFile()) {
+			array_push($command, '--append-system-prompt-file', $request->instructionsFile());
 		}
 		if (null !== $request->effort && \in_array($request->effort, $this->effortLevels(), true)) {
 			array_push($command, '--effort', $request->effort);
 		}
-		foreach ($request->pluginDirs as $folder) {
-			array_push($command, '--plugin-dir', $folder);
+		if ($request->skills) {
+			array_push($command, '--plugin-dir', (string) $request->folder);
 		}
 
 		return $command;
@@ -113,6 +141,11 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 	public function recommendedEffort(): string
 	{
 		return 'medium';
+	}
+
+	public function reportsLimits(): bool
+	{
+		return true;
 	}
 
 	public function lightModel(): string
@@ -146,7 +179,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		return $described;
 	}
 
-	public function readTurn(string $output): TurnOutcome
+	public function readTurn(string $output, ?string $model): TurnOutcome
 	{
 		$reply = '';
 		$sessionId = null;

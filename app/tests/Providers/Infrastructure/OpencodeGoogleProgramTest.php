@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Providers\Infrastructure;
+
+use App\Providers\Application\Port\ToolAccess;
+use App\Providers\Application\Port\TurnRequest;
+use App\Providers\Domain\Provider\CredentialKind;
+use App\Providers\Infrastructure\Opencode\OpencodeGoogleProgram;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * Protects how Barney drives Gemini through opencode: a read-only turn can read and nothing more,
+ * whatever the repository configures (Barney's configuration comes last, denying first), the image
+ * refuses a binary that is not the pinned release, and the tokens of a turn are read correctly
+ * (they are the ledger).
+ */
+final class OpencodeGoogleProgramTest extends TestCase
+{
+	private OpencodeGoogleProgram $program;
+
+	protected function setUp(): void
+	{
+		$this->program = new OpencodeGoogleProgram(new MockHttpClient());
+	}
+
+	public function testAReadOnlyTurnDeniesEverythingButReadingOnTheAgentAndAtTheTop(): void
+	{
+		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'ses_1', ToolAccess::ReadOnly, '/barney/turns/t', true, true), 'gemini-4-neon');
+
+		self::assertSame(['env'], \array_slice($command, 0, 1));
+		self::assertSame(['opencode', 'run', '--format', 'json', '--agent', 'barney', '--model', 'google/gemini-4-neon', '--session', 'ses_1', '--', 'Why does the feed fail?'], \array_slice($command, 2));
+		$configuration = self::configurationOf($command);
+		$expected = ['*' => 'deny', 'read' => 'allow', 'glob' => 'allow', 'grep' => 'allow', 'list' => 'allow', 'skill' => 'allow', 'external_directory' => ['*' => 'deny', '/barney/turns/t/*' => 'allow']];
+		self::assertSame($expected, $configuration['permission']);
+		self::assertSame($expected, self::agentOf($command)['permission'], 'The agent the turn runs as cannot be widened by the repository');
+		self::assertSame('*', array_key_first($expected), 'Denying comes first: opencode keeps the last rule that matches');
+		self::assertSame(['/barney/turns/t/instructions.md'], $configuration['instructions']);
+		self::assertSame(['paths' => ['/barney/turns/t/skills']], $configuration['skills']);
+		self::assertFalse($configuration['autoupdate']);
+		self::assertArrayNotHasKey('prompt', self::agentOf($command), 'A turn keeps the program\'s own system prompt');
+	}
+
+	public function testAJobIsNamedWithTheLightestModelNoToolsAndAOneLinePrompt(): void
+	{
+		$command = $this->program->turnCommand(new TurnRequest('Name this job', light: true), $this->program->lightModel());
+
+		self::assertContains('google/gemini-3.5-flash-lite', $command);
+		self::assertNotContains('--session', $command);
+		self::assertSame(['*' => 'deny', 'external_directory' => 'deny'], self::agentOf($command)['permission']);
+		self::assertSame('You do one small task and answer with its result only.', self::agentOf($command)['prompt']);
+		self::assertArrayNotHasKey('instructions', self::configurationOf($command));
+	}
+
+	public function testAProviderWithNoModelRunsGemini4NeonAndAMessageLikeAFlagStaysTheMessage(): void
+	{
+		$command = $this->program->turnCommand(new TurnRequest('--help'), null);
+
+		self::assertContains('google/gemini-4-neon', $command);
+		self::assertSame(['--', '--help'], \array_slice($command, -2));
+	}
+
+	public function testItIsPaidWithAnApiKeyOnly(): void
+	{
+		self::assertSame([CredentialKind::ApiKey], $this->program->credentialKinds());
+		self::assertSame('GEMINI_API_KEY', $this->program->credentialVariable(CredentialKind::ApiKey));
+		$this->expectException(\InvalidArgumentException::class);
+		$this->program->credentialVariable(CredentialKind::SubscriptionToken);
+	}
+
+	public function testTheChecksumIsTheReleasesDigestForTheBaselineBuildAndTheImageChecksIt(): void
+	{
+		$release = ['assets' => [
+			['name' => 'opencode-linux-x64.tar.gz', 'digest' => 'sha256:'.str_repeat('b', 64)],
+			['name' => 'opencode-linux-x64-baseline.tar.gz', 'digest' => 'sha256:'.str_repeat('a', 64)],
+		]];
+		$program = new OpencodeGoogleProgram(new MockHttpClient(new MockResponse((string) json_encode($release))));
+		self::assertSame(str_repeat('a', 64), $program->releaseChecksum('1.19.6'));
+
+		$lines = $this->program->imageInstructions('1.19.6', str_repeat('a', 64));
+		self::assertStringContainsString('/download/v1.19.6/opencode-linux-x64-baseline.tar.gz', $lines);
+		self::assertStringContainsString(str_repeat('a', 64).'  /tmp/opencode.tar.gz" | sha256sum -c -', $lines);
+		self::assertStringContainsString('OPENCODE_DISABLE_AUTOUPDATE=1', $lines);
+	}
+
+	public function testAReleaseWithoutADigestIsRefused(): void
+	{
+		$program = new OpencodeGoogleProgram(new MockHttpClient(new MockResponse((string) json_encode(['assets' => [['name' => 'opencode-linux-x64-baseline.tar.gz', 'digest' => null]]]))));
+
+		$this->expectException(\RuntimeException::class);
+		$program->releaseChecksum('1.19.6');
+	}
+
+	public function testATurnsReplyAndTokensAreRead(): void
+	{
+		$output = implode("\n", [
+			'{"type":"step_start","sessionID":"ses_42","part":{"type":"step-start"}}',
+			'{"type":"text","sessionID":"ses_42","part":{"type":"text","text":"Let me look."}}',
+			'{"type":"tool_use","sessionID":"ses_42","part":{"type":"tool","tool":"read","state":{"status":"completed","input":{"filePath":"src/Feed.php"}}}}',
+			'{"type":"step_finish","sessionID":"ses_42","part":{"type":"step-finish","reason":"tool-calls","tokens":{"input":1200,"output":40,"reasoning":300,"cache":{"read":0,"write":0}}}}',
+			'{"type":"step_start","sessionID":"ses_42","part":{"type":"step-start"}}',
+			'{"type":"text","sessionID":"ses_42","part":{"type":"text","text":"The author has no city."}}',
+			'{"type":"step_finish","sessionID":"ses_42","part":{"type":"step-finish","reason":"stop","tokens":{"input":90,"output":20,"reasoning":10,"cache":{"read":1200,"write":5}}}}',
+		]);
+
+		$outcome = $this->program->readTurn($output, 'gemini-4-neon');
+
+		self::assertFalse($outcome->failed);
+		self::assertSame('The author has no city.', $outcome->reply, 'The reply is the last step\'s text');
+		self::assertSame('ses_42', $outcome->sessionId);
+		self::assertCount(1, $outcome->tokens);
+		self::assertSame('gemini-4-neon', $outcome->tokens[0]->model);
+		self::assertSame([1290, 370, 1200, 5], [$outcome->tokens[0]->input, $outcome->tokens[0]->output, $outcome->tokens[0]->cacheRead, $outcome->tokens[0]->cacheWrite], 'Reasoning is billed as output');
+		self::assertNull($outcome->limits);
+		self::assertSame(['“Let me look.”', 'read src/Feed.php'], $this->program->describeProgress(implode("\n", \array_slice(explode("\n", $output), 1, 2))));
+	}
+
+	public function testATurnWithAnErrorOrWithoutAFinishIsAFailure(): void
+	{
+		self::assertTrue($this->program->readTurn("not json\n", null)->failed);
+		self::assertTrue($this->program->readTurn(implode("\n", [
+			'{"type":"step_finish","sessionID":"s","part":{"type":"step-finish","reason":"stop","tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}}}',
+			'{"type":"error","sessionID":"s","error":{"name":"APIError","data":{"message":"quota"}}}',
+		]), null)->failed);
+	}
+
+	/**
+	 * The opencode configuration a turn's command carries (also read by TryingATurnTest).
+	 *
+	 * @param list<string> $command
+	 *
+	 * @return array<mixed>
+	 */
+	public static function configurationOf(array $command): array
+	{
+		self::assertStringStartsWith('OPENCODE_CONFIG_CONTENT=', $command[1]);
+		$configuration = json_decode(substr($command[1], \strlen('OPENCODE_CONFIG_CONTENT=')), true, 512, \JSON_THROW_ON_ERROR);
+		self::assertIsArray($configuration);
+
+		return $configuration;
+	}
+
+	/**
+	 * The definition of the agent the turn runs as.
+	 *
+	 * @param list<string> $command
+	 *
+	 * @return array<mixed>
+	 */
+	public static function agentOf(array $command): array
+	{
+		$agents = self::configurationOf($command)['agent'] ?? null;
+		self::assertIsArray($agents);
+		$agent = $agents[OpencodeGoogleProgram::AGENT] ?? null;
+		self::assertIsArray($agent);
+
+		return $agent;
+	}
+}

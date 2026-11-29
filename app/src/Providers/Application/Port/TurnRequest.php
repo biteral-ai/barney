@@ -6,23 +6,54 @@ namespace App\Providers\Application\Port;
 
 /**
  * Providers, Application: what one turn asks of an AI program, independent of which program.
+ *
+ * What Barney gives a turn lives in the turn's folder inside the container, laid out the same for
+ * every program: the guidance as one Markdown file (INSTRUCTIONS_FILE) and the skills in the Agent
+ * Skills layout (`SKILLS_FOLDER/<name>/SKILL.md`). Whatever else a program needs to find them
+ * (AgentProgram::turnFiles()) is the adapter's to add.
  */
 final readonly class TurnRequest
 {
+	public const string INSTRUCTIONS_FILE = 'instructions.md';
+	public const string SKILLS_FOLDER = 'skills';
+
 	/**
-	 * @param list<string> $tools      the tools the agent may use in this turn, by the program's names
-	 * @param list<string> $pluginDirs folders inside the container, each holding one plugin
-	 * @param bool         $light      a small, quick task (naming a job): the program's lightest model
-	 * @param string|null  $effort     one of the program's effort levels, or null for its own default
+	 * @param string|null $folder       the turn's folder inside the container, when it has one
+	 * @param bool        $instructions the folder holds INSTRUCTIONS_FILE
+	 * @param bool        $skills       the folder holds SKILLS_FOLDER with at least one skill
+	 * @param bool        $light        a small, quick task (naming a job): the program's lightest model
+	 * @param string|null $effort       one of the program's effort levels, or null for its own default
+	 *
+	 * @throws \InvalidArgumentException when instructions or skills are given without a folder
 	 */
 	public function __construct(
 		public string $message,
 		public ?string $sessionId = null,
-		public array $tools = [],
-		public ?string $instructionsFile = null,
-		public array $pluginDirs = [],
+		public ToolAccess $tools = ToolAccess::None,
+		public ?string $folder = null,
+		public bool $instructions = false,
+		public bool $skills = false,
 		public bool $light = false,
 		public ?string $effort = null,
 	) {
+		if (($instructions || $skills) && null === $folder) {
+			throw new \InvalidArgumentException('Instructions and skills come in the turn\'s folder.');
+		}
+	}
+
+	/**
+	 * The guidance file inside the container, or null when the turn has none.
+	 */
+	public function instructionsFile(): ?string
+	{
+		return $this->instructions ? $this->folder.'/'.self::INSTRUCTIONS_FILE : null;
+	}
+
+	/**
+	 * The folder holding one `<name>/SKILL.md` per skill, or null when the turn has none.
+	 */
+	public function skillsFolder(): ?string
+	{
+		return $this->skills ? $this->folder.'/'.self::SKILLS_FOLDER : null;
 	}
 }

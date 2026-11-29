@@ -27,3 +27,4 @@ import './styles/components/segments.css';
 import './styles/components/effort.css';
 import './styles/components/facts.css';
 import './styles/components/status.css';
+import './styles/components/provider-choice.css';

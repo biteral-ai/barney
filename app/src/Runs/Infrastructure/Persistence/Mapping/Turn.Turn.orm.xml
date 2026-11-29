@@ -7,11 +7,12 @@
         <indexes>
             <index name="runs_turn_job" columns="job_id,queued_at"/>
             <index name="runs_turn_project" columns="project_id,queued_at"/>
+            <index name="runs_turn_provider" columns="provider,purpose,queued_at"/>
         </indexes>
         <id name="id" type="turn_id"/>
         <field name="projectId" type="project_id"/>
         <field name="projectKey" type="string" length="40"/>
-        <field name="jobId" type="string" length="36"/>
+        <field name="jobId" type="string" length="36" nullable="true"/>
         <field name="provider" type="string" length="40"/>
         <field name="message" type="text"/>
         <field name="resumedSessionId" type="string" length="64" nullable="true"/>

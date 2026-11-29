@@ -18,9 +18,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
 /**
- * Access, Presentation: Settings, People. Lists who may sign in and invites someone (or invites
- * them again, which is how a lost phone or password is handled). The setup link is shown once,
- * on the page that made it, and never stored.
+ * Access, Presentation: Settings, People. Lists who may sign in; inviting someone (or inviting
+ * them again, which is how a lost phone or password is handled) is its own page, behind a button
+ * (a section never opens on a form). The setup link is shown once, on the page that made it, and
+ * never stored.
  */
 final readonly class PeopleController
 {
@@ -35,8 +36,14 @@ final readonly class PeopleController
 	) {
 	}
 
-	#[Route('/settings/people', name: 'settings_people', methods: ['GET', 'POST'])]
-	public function __invoke(Request $request): Response
+	#[Route('/settings/people', name: 'settings_people', methods: ['GET'])]
+	public function __invoke(): Response
+	{
+		return $this->page(false, null, null, null);
+	}
+
+	#[Route('/settings/new/people', name: 'settings_people_new', methods: ['GET', 'POST'])]
+	public function invite(Request $request): Response
 	{
 		$link = null;
 		$problem = null;
@@ -53,8 +60,15 @@ final readonly class PeopleController
 				$problem = $refused->getMessage();
 			}
 		}
+
+		return $this->page(true, $link, $invited, $problem);
+	}
+
+	private function page(bool $inviting, ?string $link, ?string $invited, ?string $problem): Response
+	{
 		$response = new Response($this->twig->render('settings/people.html.twig', [
 			'people' => $this->queries->ask(new ListPeopleQuery(), PeopleView::class)->people,
+			'inviting' => $inviting,
 			'link' => $link,
 			'invited' => $invited,
 			'problem' => $problem,

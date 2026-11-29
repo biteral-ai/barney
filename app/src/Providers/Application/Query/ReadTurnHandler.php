@@ -29,6 +29,8 @@ final readonly class ReadTurnHandler
 	{
 		$provider = $this->providers->findByKey($query->key) ?? throw ProviderNotReady::unknown($query->key);
 
-		return $this->programs->for($provider->kind())->readTurn($query->output);
+		$program = $this->programs->for($provider->kind());
+
+		return $program->readTurn($query->output, $query->light ? $program->lightModel() : $provider->model());
 	}
 }

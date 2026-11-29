@@ -67,7 +67,7 @@ final readonly class NameJobWorkHandler
 			if (null === $read->exitCode) {
 				throw new \RuntimeException('Naming the job took more than two minutes.');
 			}
-			$outcome = $this->queries->ask(new ReadTurnQuery($turn->provider(), $journal), TurnOutcome::class);
+			$outcome = $this->queries->ask(new ReadTurnQuery($turn->provider(), $journal, true), TurnOutcome::class);
 			$tokens = array_map(static fn (ModelTokens $t): array => ['model' => $t->model, 'input' => $t->input, 'output' => $t->output, 'cacheRead' => $t->cacheRead, 'cacheWrite' => $t->cacheWrite], $outcome->tokens);
 			if ($outcome->failed) {
 				$turn->fail('' !== $outcome->reply ? $outcome->reply : 'The program ended without a title.', $tokens, $this->clock->now());
@@ -86,7 +86,7 @@ final readonly class NameJobWorkHandler
 			}
 		}
 		$this->turns->save($turn);
-		$this->events->publish(new TitleSuggested($turn->projectId()->toString(), $turn->jobId(), '' === $title ? null : $title, $turn->message()));
+		$this->events->publish(new TitleSuggested($turn->projectId()->toString(), $turn->job(), '' === $title ? null : $title, $turn->message()));
 	}
 
 	public static function prompt(string $firstMessage): string

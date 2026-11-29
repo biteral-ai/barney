@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Providers\Infrastructure;
 
+use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use PHPUnit\Framework\TestCase;
@@ -25,10 +26,10 @@ final class ClaudeCodeProgramTest extends TestCase
 
 	public function testATurnGetsOnlyItsToolsAndTheRepositorysOwnSettings(): void
 	{
-		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'session-1', ['Read', 'Grep'], '/barney/turns/t/instructions.md', ['/barney/turns/t/plugin']), null);
+		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'session-1', ToolAccess::ReadOnly, '/barney/turns/t', true, true), null);
 
 		self::assertSame('claude', $command[0]);
-		foreach ([['--tools', 'Read,Grep'], ['--allowed-tools', 'Read,Grep'], ['--permission-mode', 'dontAsk'], ['--setting-sources', 'project'], ['--resume', 'session-1'], ['--append-system-prompt-file', '/barney/turns/t/instructions.md'], ['--plugin-dir', '/barney/turns/t/plugin']] as [$flag, $value]) {
+		foreach ([['--tools', 'Read,Grep,Glob,Skill'], ['--allowed-tools', 'Read,Grep,Glob,Skill'], ['--permission-mode', 'dontAsk'], ['--setting-sources', 'project'], ['--resume', 'session-1'], ['--append-system-prompt-file', '/barney/turns/t/instructions.md'], ['--plugin-dir', '/barney/turns/t']] as [$flag, $value]) {
 			$at = array_search($flag, $command, true);
 			self::assertIsInt($at, $flag.' must be given');
 			self::assertSame($value, $command[$at + 1], $flag);
@@ -37,9 +38,18 @@ final class ClaudeCodeProgramTest extends TestCase
 		self::assertNotContains('--system-prompt', $command, 'A turn keeps the program\'s own system prompt');
 	}
 
+	public function testTheSkillsReachClaudeCodeAsAPluginOnlyWhenThereAreSome(): void
+	{
+		$files = $this->program->turnFiles(new TurnRequest('Why?', null, ToolAccess::ReadOnly, '/barney/turns/t', false, true));
+		self::assertSame(['.claude-plugin/plugin.json'], array_keys($files), 'The turn\'s folder is the plugin; its skills/ are the skills');
+
+		self::assertSame([], $this->program->turnFiles(new TurnRequest('Why?', null, ToolAccess::ReadOnly, '/barney/turns/t')));
+		self::assertNotContains('--plugin-dir', $this->program->turnCommand(new TurnRequest('Why?', null, ToolAccess::ReadOnly, '/barney/turns/t'), null));
+	}
+
 	public function testAJobIsNamedWithTheLightestModelAndNoToolsAndAOneLinePrompt(): void
 	{
-		$command = $this->program->turnCommand(new TurnRequest('Name this job', null, [], null, [], true), $this->program->lightModel());
+		$command = $this->program->turnCommand(new TurnRequest('Name this job', light: true), $this->program->lightModel());
 
 		foreach ([['--model', 'haiku'], ['--tools', ''], ['--system-prompt', 'You do one small task and answer with its result only.']] as [$flag, $value]) {
 			$at = array_search($flag, $command, true);
@@ -51,13 +61,13 @@ final class ClaudeCodeProgramTest extends TestCase
 
 	public function testATurnRunsAtTheEffortAskedOnlyWhenTheProgramKnowsIt(): void
 	{
-		$command = $this->program->turnCommand(new TurnRequest('Why?', null, ['Read'], null, [], false, 'high'), null);
+		$command = $this->program->turnCommand(new TurnRequest('Why?', null, ToolAccess::ReadOnly, effort: 'high'), null);
 		$at = array_search('--effort', $command, true);
 		self::assertIsInt($at);
 		self::assertSame('high', $command[$at + 1]);
 
-		self::assertNotContains('--effort', $this->program->turnCommand(new TurnRequest('Why?', null, ['Read']), null), 'No effort asked: the program\'s own');
-		self::assertNotContains('--effort', $this->program->turnCommand(new TurnRequest('Why?', null, ['Read'], null, [], false, 'extreme'), null), 'A level the program does not know is never passed on');
+		self::assertNotContains('--effort', $this->program->turnCommand(new TurnRequest('Why?', null, ToolAccess::ReadOnly), null), 'No effort asked: the program\'s own');
+		self::assertNotContains('--effort', $this->program->turnCommand(new TurnRequest('Why?', null, ToolAccess::ReadOnly, effort: 'extreme'), null), 'A level the program does not know is never passed on');
 		self::assertContains($this->program->recommendedEffort(), $this->program->effortLevels());
 	}
 
@@ -78,7 +88,7 @@ final class ClaudeCodeProgramTest extends TestCase
 			'{"type":"result","subtype":"success","is_error":false,"result":"The author has no city.","session_id":"s-42","modelUsage":{"claude-opus-5-5":{"inputTokens":18,"outputTokens":631,"cacheReadInputTokens":20000,"cacheCreationInputTokens":3434}}}',
 		]);
 
-		$outcome = $this->program->readTurn($output);
+		$outcome = $this->program->readTurn($output, null);
 
 		self::assertFalse($outcome->failed);
 		self::assertSame('The author has no city.', $outcome->reply);
@@ -91,6 +101,6 @@ final class ClaudeCodeProgramTest extends TestCase
 
 	public function testATurnWithoutAResultIsAFailure(): void
 	{
-		self::assertTrue($this->program->readTurn("not json\n")->failed);
+		self::assertTrue($this->program->readTurn("not json\n", null)->failed);
 	}
 }

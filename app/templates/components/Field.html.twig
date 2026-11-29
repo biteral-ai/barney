@@ -2,11 +2,13 @@
  # Field: one labelled input of a form, with an optional line of help under it. Anything else an
  # input needs (autocomplete, inputmode, minlength, autofocus) is passed as an attribute and lands
  # on the input. `width` is `short` for a few characters (a number, a region, a version), `wide`
- # for a long address; left out, the field takes a reading width (field.css).
+ # for a long address; left out, the field takes a reading width (field.css). `id` is needed only
+ # when two fields of one page share a name (one per panel of a switch).
  #}
-{% props label, name, type = 'text', value = '', help = null, required = true, width = null %}
+{% props label, name, type = 'text', value = '', help = null, required = true, width = null, id = null %}
+{% set id = id ?? 'field-' ~ name %}
 <div class="barneyField{{ width ? ' is' ~ width|capitalize }}">
-	<label class="form-label" for="field-{{ name }}">{{ label }}</label>
-	<input {{ attributes.defaults({class: 'form-control', id: 'field-' ~ name, name: name, type: type, value: value, required: required}) }}>
+	<label class="form-label" for="{{ id }}">{{ label }}</label>
+	<input {{ attributes.defaults({class: 'form-control', id: id, name: name, type: type, value: value, required: required}) }}>
 	{% if help %}<div class="form-hint">{{ help }}</div>{% endif %}
 </div>

@@ -15,8 +15,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Protects what an environment's description can carry into the image and the container
- * (package names, limits, a GitHub address, nothing else), the order of its stages, and that
- * only one step runs on it at a time.
+ * (package names, limits, a GitHub address, nothing else), the order of its stages, that another
+ * AI provider rebuilds the container without losing the clone and setup, and that only one step
+ * runs on it at a time.
  */
 final class EnvironmentTest extends TestCase
 {
@@ -55,6 +56,22 @@ final class EnvironmentTest extends TestCase
 		$environment->reconfigure('host', null, Repository::fromString('git@github.com:litmind/litmind-web.git'), ['jq'], [], null, null, new \DateTimeImmutable());
 
 		self::assertSame(Stage::Configured, $environment->stage());
+	}
+
+	public function testAnotherProviderRebuildsTheContainerAndKeepsTheStageReached(): void
+	{
+		$environment = $this->environment();
+		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
+		$environment->cloned();
+		$environment->setUp();
+
+		$environment->useProvider('gemini');
+		self::assertSame(Stage::Ready, $environment->stage(), 'The clone and its setup live on volumes the new container keeps');
+		self::assertTrue($environment->rebuildNeeded());
+
+		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
+		self::assertSame(Stage::Ready, $environment->stage(), 'A rebuild never takes the stage back');
+		self::assertFalse($environment->rebuildNeeded());
 	}
 
 	public function testAnotherRepositoryNeedsANewClone(): void

@@ -9,5 +9,9 @@ namespace App\Shared\Application\Bus;
  */
 interface WorkQueue
 {
-	public function queue(Work|QuickWork $work): void;
+	/**
+	 * @param int $delaySeconds how long the worker waits before doing it (work that waits for
+	 *                          something else to finish first)
+	 */
+	public function queue(Work|QuickWork $work, int $delaySeconds = 0): void;
 }

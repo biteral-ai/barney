@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Providers\Presentation\Http;
 
+use App\Providers\Application\Command\AddProviderCommand;
 use App\Providers\Application\Command\ConfigureProviderCommand;
 use App\Providers\Application\Command\SetProviderCredentialCommand;
+use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Application\Query\FindProviderQuery;
 use App\Providers\Application\Query\ListProvidersQuery;
 use App\Providers\Application\Query\ProvidersView;
 use App\Providers\Application\Query\ProviderView;
+use App\Providers\Domain\Provider\CredentialKind;
+use App\Providers\Domain\Provider\ProviderKind;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
@@ -20,19 +24,21 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
- * Providers, Presentation: Settings, Providers. Adding one pins a version of its program (the
- * version Barney was last tested with is proposed); its page takes the credential, never showing
- * it back, and shows the limits it last reported.
+ * Providers, Presentation: Settings, Providers, and the first steps of the wizard that adds one
+ * (docs/decisions/2026-11-29-provider-wizard.md). The section opens on its empty state. + shows
+ * every kind of provider as a banner (any kind can be added again: one provider per account); the
+ * chosen one asks only for a name, its own name by default, and its credential, of a kind its
+ * program takes. Barney pins the version it was last tested with and the program's default model;
+ * the wizard goes on with the projects (Runs' ProviderSetupController). A provider's page changes
+ * its credential, version or model and shows the limits it last reported.
  */
 final readonly class ProvidersController
 {
 	public const string CSRF_ID = 'settings.providers';
-
-	/** The version of Claude Code Barney was last tested with; proposed for a new provider. */
-	public const string TESTED_VERSION = '2.1.289';
 
 	public function __construct(
 		private QueryBus $queries,
@@ -40,26 +46,57 @@ final readonly class ProvidersController
 		private FormGuard $guard,
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
+		private TranslatorInterface $translator,
+		private AgentPrograms $programs,
 	) {
 	}
 
-	#[Route('/settings/providers', name: 'settings_providers', methods: ['GET', 'POST'])]
-	public function list(Request $request): Response
+	#[Route('/settings/providers', name: 'settings_providers', methods: ['GET'])]
+	public function list(): Response
 	{
+		return $this->page('empty', ['provider' => null]);
+	}
+
+	/**
+	 * The kinds of provider to add, as banners.
+	 */
+	#[Route('/settings/new/providers', name: 'settings_providers_new', methods: ['GET'])]
+	public function choose(): Response
+	{
+		return $this->page('choose', ['provider' => null, 'kinds' => array_map(static fn (ProviderKind $kind): string => $kind->value, ProviderKind::cases())]);
+	}
+
+	/**
+	 * The name and the credential of a new provider of one kind.
+	 */
+	#[Route('/settings/new/providers/{kind}', name: 'settings_providers_new_kind', methods: ['GET', 'POST'])]
+	public function add(Request $request, string $kind): Response
+	{
+		$providerKind = ProviderKind::tryFrom($kind) ?? throw new NotFoundHttpException('No such kind of provider.');
 		$problem = null;
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
-			$key = $request->request->getString('key');
 			try {
-				$this->commands->dispatch(new ConfigureProviderCommand($key, $request->request->getString('kind', 'claude-code'), $request->request->getString('version'), $this->model($request)));
+				$key = $this->commands->dispatch(new AddProviderCommand($kind, $request->request->getString('name'), $request->request->getString('credentialKind'), $request->request->getString('credential')));
+				\assert(\is_string($key));
 
-				return new RedirectResponse($this->urls->generate('settings_provider', ['key' => $key]));
+				return new RedirectResponse($this->urls->generate('settings_provider_setup', ['key' => $key]));
 			} catch (DomainException|\InvalidArgumentException|\RuntimeException $refused) {
 				$problem = $refused->getMessage();
 			}
 		}
+		$credentialKinds = array_map(static fn (CredentialKind $credential): string => $credential->value, $this->programs->for($providerKind)->credentialKinds());
 
-		return $this->page(null, $problem, $request->request->all());
+		return $this->page('add', [
+			'provider' => null,
+			'kind' => $kind,
+			'credentialKinds' => $credentialKinds,
+			'problem' => $problem,
+			'form' => [
+				'name' => $request->request->getString('name', $this->translator->trans('settings.providers.choice.'.$kind.'.title')),
+				'credentialKind' => $request->request->getString('credentialKind', $credentialKinds[0]),
+			],
+		]);
 	}
 
 	#[Route('/settings/providers/{key}', name: 'settings_provider', methods: ['GET', 'POST'])]
@@ -86,20 +123,19 @@ final readonly class ProvidersController
 			}
 		}
 
-		return $this->page($provider, $problem, []);
+		return $this->page('provider', ['provider' => $provider, 'problem' => $problem]);
 	}
 
 	/**
-	 * @param array<string, mixed> $form
+	 * @param 'empty'|'choose'|'add'|'provider' $mode
+	 * @param array<string, mixed>              $context
 	 */
-	private function page(?ProviderView $provider, ?string $problem, array $form): Response
+	private function page(string $mode, array $context): Response
 	{
-		$response = new Response($this->twig->render('settings/providers.html.twig', [
+		$response = new Response($this->twig->render('settings/providers.html.twig', $context + [
+			'mode' => $mode,
 			'providers' => $this->queries->ask(new ListProvidersQuery(), ProvidersView::class)->providers,
-			'provider' => $provider,
-			'problem' => $problem,
-			'form' => $form,
-			'testedVersion' => self::TESTED_VERSION,
+			'problem' => null,
 		]));
 		$response->headers->set('Cache-Control', 'no-store');
 

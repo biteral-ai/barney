@@ -18,6 +18,11 @@ interface TurnRepository
 	public function find(TurnId $id): ?Turn;
 
 	/**
+	 * The last check of a provider, if it was ever checked.
+	 */
+	public function lastCheckOf(string $provider): ?Turn;
+
+	/**
 	 * The job's turns, oldest first.
 	 *
 	 * @return list<Turn>

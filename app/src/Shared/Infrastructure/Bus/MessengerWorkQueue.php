@@ -8,6 +8,7 @@ use App\Shared\Application\Bus\QuickWork;
 use App\Shared\Application\Bus\Work;
 use App\Shared\Application\Bus\WorkQueue;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  * Shared kernel, Infrastructure: WorkQueue on Messenger's work bus, routed to the `work`
@@ -19,8 +20,8 @@ final readonly class MessengerWorkQueue implements WorkQueue
 	{
 	}
 
-	public function queue(Work|QuickWork $work): void
+	public function queue(Work|QuickWork $work, int $delaySeconds = 0): void
 	{
-		$this->workBus->dispatch($work);
+		$this->workBus->dispatch($work, $delaySeconds > 0 ? [new DelayStamp($delaySeconds * 1000)] : []);
 	}
 }

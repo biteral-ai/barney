@@ -1,0 +1,13 @@
+{#
+ # Settings:Empty: what a Settings section's main pane shows when nothing in its list is open:
+ # choose one in the list, or, while the list is empty, add the first one. A section opens on it,
+ # never on its add form (owner, 2026-11-29). `chooseTitle` is the title while the list has
+ # items, `firstTitle` while it has none (`listEmpty`); `addHref` and `addLabel` give the button
+ # that adds the first one.
+ #}
+{% props icon, chooseTitle, firstTitle, listEmpty, addHref, addLabel %}
+<div class="card-body workspaceScroll d-flex align-items-center justify-content-center">
+	<twig:EmptyState icon="{{ icon }}" title="{{ listEmpty ? firstTitle : chooseTitle }}">
+		{% if listEmpty %}<div class="empty-action"><twig:Button label="{{ addLabel }}" href="{{ addHref }}" /></div>{% endif %}
+	</twig:EmptyState>
+</div>

@@ -395,6 +395,9 @@ settings:
             action: Make a setup link
     instructions:
         title: 'Instructions: {scope}'
+        empty:
+            choose: Choose an instruction
+            none: No instructions yet
         global: Every project
         scope: For
         new: Write a new one
@@ -413,6 +416,9 @@ settings:
             order: A project's instructions come after those for every project; its skill replaces one of the same name.
             kinds: Guides and rules are read every turn; a skill only when its description fits the task.
     hosts:
+        empty:
+            choose: Choose a host
+            none: No hosts yet
         its_key: Its own key
         not_trusted: Not trusted yet
         last_check: Last checked
@@ -446,31 +452,54 @@ settings:
         check:
             action: Check it again
     providers:
+        empty:
+            choose: Choose an AI provider
+            none: No AI providers yet
         checksum: Release checksum
-        help: The AI program the agents run as. Its credential is stored encrypted.
         new:
             title: Add a provider
-            lead: Pin its version; the credential comes next.
-            action: Add it
+        choice:
+            claude-code:
+                title: Claude
+                text: Add a new provider using Claude, with a subscription or an API key.
+            opencode-google:
+                title: Gemini
+                text: Add a new provider using Gemini, with a Google AI Studio API key.
         field:
+            name: Name
             key: Short name
             program: Program
             version: Version
-            version_help: 'Barney was last tested with {version}.'
             model: Model
             model_help: Empty for the program's default.
+        kind:
+            claude-code: Claude Code
+            opencode-google: Gemini (opencode)
         step:
-            program: Program
-            credential: Credential
+            key: Name and key
+            projects: Projects
+            check: Check
         credential:
             title: Credential
-            lead: 'Run this where you have a browser and paste the token it prints. An API key works too, billed per token.'
+            lead:
+                claude-code: Stored encrypted, never shown again.
+                opencode-google: The key is billed per token, stored encrypted and never shown again.
             kind_label: Kind
             kind:
-                subscription-token: Subscription token (claude setup-token)
+                subscription-token: Subscription token
                 api-key: API key
-            field: Token or key
-            action: Save
+            field:
+                claude-code:
+                    subscription-token: Token
+                    api-key: API key
+                opencode-google:
+                    api-key: Google AI Studio API key
+            get:
+                claude-code:
+                    subscription-token: Run the command where you have a browser; paste what it prints.
+                    api-key: Create a key in the Claude Console
+                opencode-google:
+                    api-key: Create a key in Google AI Studio
             stored: '{kind} stored. Paste a new one to replace it.'
         program:
             title: Program
@@ -481,7 +510,27 @@ settings:
             resets: 'Starts again {when} UTC.'
             reported: 'As reported with the last turn, {when} ago.'
             none: Reported with the first turn.
+        setup:
+            lead: Choose the projects that will use this provider.
+            switch: 'Uses {current} now, will be rebuilt with {name}'
+            already: 'Uses {name} already'
+            none: No AI provider configured yet
+            no_projects: No project has an environment yet.
+            install: Install
+            skip: Skip
+            done: Done
+            rebuilding: 'rebuilding on {host}'
+            waiting: '{project}: waiting'
+            installed: '{project}: installed'
+            failed: '{project}: the rebuild failed'
+            asking: 'Asking {name} in {project}'
+            answered: '{name} answered in {project}: “{reply}” {tokens, plural, one {# token} other {# tokens}}.'
+            refused: '{name} did not answer: {why}'
+            again: Save and check again
     projects:
+        empty:
+            choose: Choose a project
+            none: No projects yet
         container_label: Container
         no_environment: No environment yet
         needs_host: Add a work host first, in Hosts.

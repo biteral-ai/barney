@@ -7,9 +7,10 @@
 
 {% block body %}
 	{% set scope_label = scope == 'global' ? 'settings.instructions.global'|trans : scopes[scope] %}
-	<twig:Page active="settings.instructions" title="{{ 'settings.instructions.title'|trans({scope: scope_label}) }}" listTitle="{{ 'settings.section.instructions'|trans }}">
+	{% set empty_state = editing is null and not adding and problem is null %}
+	<twig:Page active="settings.instructions" title="{{ 'settings.instructions.title'|trans({scope: scope_label}) }}" listTitle="{{ 'settings.section.instructions'|trans }}" :heading="not empty_state">
 		<twig:block name="actions">
-			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_instructions', {scope: scope}) }}" title="{{ 'settings.instructions.new'|trans }}" aria-label="{{ 'settings.instructions.new'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_instructions_new', {scope: scope}) }}" title="{{ 'settings.instructions.new'|trans }}" aria-label="{{ 'settings.instructions.new'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
 		<twig:block name="list">
 			<form method="get" class="px-3 mb-3">
@@ -23,6 +24,9 @@
 			</div>
 		</twig:block>
 
+		{% if empty_state %}
+		<twig:Settings:Empty icon="tabler:file-text" chooseTitle="{{ 'settings.instructions.empty.choose'|trans }}" firstTitle="{{ 'settings.instructions.empty.none'|trans }}" :listEmpty="files is empty" addHref="{{ path('settings_instructions_new', {scope: scope}) }}" addLabel="{{ 'settings.instructions.new'|trans }}" />
+		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
@@ -47,6 +51,7 @@
 			</twig:Form:Actions>
 		</form>
 		</div></div>
+		{% endif %}
 
 	</twig:Page>
 {% endblock %}

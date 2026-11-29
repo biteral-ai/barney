@@ -8,6 +8,7 @@ use App\Environments\Application\Query\EnvironmentTarget;
 use App\Environments\Application\Query\EnvironmentTargetQuery;
 use App\Instructions\Application\Query\InstructionSetQuery;
 use App\Instructions\Application\Query\InstructionSetView;
+use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Application\Query\EffortLevelsQuery;
 use App\Providers\Application\Query\EffortLevelsView;
@@ -19,14 +20,12 @@ use App\Shared\Application\Bus\QueryBus;
 
 /**
  * Runs, Application: what every turn starts with: where the project runs (Environments), what
- * Barney gives it (Instructions: the guidance as one file, preceded by `$preface`; the skills as one
- * plugin), and the command and credential (Providers), with the tools the turn allows.
+ * Barney gives it (Instructions: the guidance as one file, preceded by `$preface`; the skills in the
+ * Agent Skills layout, both where TurnRequest says), and the command, the program's own files and
+ * the credential (Providers), with read-only tools: the agent changes nothing, until building lands.
  */
 final readonly class TurnPreparation
 {
-	/** Reading and searching only: the agent changes nothing. Every turn, until building lands. */
-	public const array READ_ONLY_TOOLS = ['Read', 'Grep', 'Glob', 'Skill'];
-
 	public function __construct(
 		private QueryBus $queries,
 		private TurnRunner $runner,
@@ -76,9 +75,23 @@ final readonly class TurnPreparation
 	 */
 	public function prepareLight(EnvironmentTarget $target, string $prompt): array
 	{
-		$request = new TurnRequest($prompt, null, [], null, [], true);
+		$request = new TurnRequest($prompt, light: true);
+		$turn = $this->queries->ask(new PrepareTurnQuery((string) $target->provider, $request), PreparedTurn::class);
 
-		return ['files' => new TurnFiles([]), 'turn' => $this->queries->ask(new PrepareTurnQuery((string) $target->provider, $request), PreparedTurn::class)];
+		return ['files' => new TurnFiles($turn->files), 'turn' => $turn];
+	}
+
+	/**
+	 * A check of the provider: its own model, no instructions, no skills, no tools, no session;
+	 * only the question.
+	 *
+	 * @return array{files: TurnFiles, turn: PreparedTurn}
+	 */
+	public function prepareCheck(EnvironmentTarget $target, string $question): array
+	{
+		$turn = $this->queries->ask(new PrepareTurnQuery((string) $target->provider, new TurnRequest($question)), PreparedTurn::class);
+
+		return ['files' => new TurnFiles($turn->files), 'turn' => $turn];
 	}
 
 	/**
@@ -91,24 +104,23 @@ final readonly class TurnPreparation
 		$guidance = trim($preface."\n\n".$instructions->guidance);
 		$files = [];
 		if ('' !== $guidance) {
-			$files['instructions.md'] = $guidance."\n";
+			$files[TurnRequest::INSTRUCTIONS_FILE] = $guidance."\n";
 		}
-		if ([] !== $instructions->skills) {
-			$files['plugin/.claude-plugin/plugin.json'] = (string) json_encode(['name' => 'barney', 'version' => '1.0.0', 'description' => 'Skills written in Barney'], \JSON_PRETTY_PRINT);
-			foreach ($instructions->skills as $skill) {
-				$files['plugin/skills/'.$skill->name.'/SKILL.md'] = $skill->file();
-			}
+		foreach ($instructions->skills as $skill) {
+			$files[TurnRequest::SKILLS_FOLDER.'/'.$skill->name.'/SKILL.md'] = $skill->file();
 		}
 		$request = new TurnRequest(
 			$message,
 			$sessionId,
-			self::READ_ONLY_TOOLS,
-			isset($files['instructions.md']) ? $folder.'/instructions.md' : null,
-			[] === $instructions->skills ? [] : [$folder.'/plugin'],
-			false,
-			$effort,
+			ToolAccess::ReadOnly,
+			$folder,
+			'' !== $guidance,
+			[] !== $instructions->skills,
+			effort: $effort,
 		);
+		$turn = $this->queries->ask(new PrepareTurnQuery((string) $target->provider, $request), PreparedTurn::class);
 
-		return ['files' => new TurnFiles($files), 'turn' => $this->queries->ask(new PrepareTurnQuery((string) $target->provider, $request), PreparedTurn::class)];
+		// The program's own files never replace Barney's: what the agent is told stays Barney's.
+		return ['files' => new TurnFiles($files + $turn->files), 'turn' => $turn];
 	}
 }

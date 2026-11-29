@@ -34,7 +34,8 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   the lines to run as root on the host), `barney:hosts:trust <key> [--fingerprint=]`,
   `barney:hosts:check <key>`, `barney:hosts:list`.
 - Table `hosts_host`. Environments use this context through `WorkHosts` and `FindHostQuery`.
-- **Settings, Hosts** (`Presentation/Http/HostsController`): add a host, then its page walks the
+- **Settings, Hosts** (`Presentation/Http/HostsController`): opens on its empty state; +
+  (`/settings/new/hosts`) adds a host, then its page walks the
   steps: the script to run as root (`PreparationScript`, which ends by printing the host's own key
   fingerprint), the key the host answers with to compare and trust (scanned again on confirmation,
   so what is trusted is what was shown), the check.

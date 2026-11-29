@@ -19,9 +19,10 @@ one job, with a person's message. The ledger of what the agents did and what it 
    recommended one; `TurnPreparation::effort`); `RunTurnWork` goes to the worker.
 2. `TurnPreparation` gathers what every turn needs: where the project runs (Environments'
    `EnvironmentTargetQuery`), what Barney gives it (Instructions: a briefing on the job, then the
-   guidance, as one file; the skills as one plugin named `barney`), and the command and credential
-   with the tools the turn allows (Providers' `PrepareTurnQuery`; `READ_ONLY_TOOLS` until building
-   lands).
+   guidance, as one file `instructions.md`; the skills as `skills/<name>/SKILL.md`), and the
+   command, the program's own files and the credential, with read-only tools (Providers'
+   `PrepareTurnQuery`, `ToolAccess::ReadOnly` until building lands). The program's files never
+   replace Barney's.
 3. `RunTurnWorkHandler` (work bus) starts it through the `TurnRunner` port and follows it: every
    second it reads the journal from the cursor (whole lines only), turns them into action lines
    (Providers' `DescribeProgressQuery`) and saves at most every two seconds; when the program has
@@ -51,6 +52,21 @@ minutes at most, keeps the tokens (the job's cost lists it as "Naming the job") 
 (`JobTurnsView::open`), and its session is never resumed. `ForgetJobTurnsCommand` deletes a job's
 turns when the job is deleted.
 
+## Checking a provider
+
+The provider wizard's last step (`Presentation/Http/ProviderSetupController`, Settings, Providers,
+`/settings/providers/<key>/setup`) switches the projects ticked to the new provider (Environments'
+`SwitchProviderCommand`, a rebuild each) and checks it: `CheckProviderCommand` records a turn of
+purpose `check` (no job: `Turn::jobId()` is null only for these; `job()` throws for them) and
+queues `CheckProviderWork` on the work worker. `CheckProviderWorkHandler` comes back every ten
+seconds (the work queue's delay), an hour at most, while the environment is still rebuilding, so
+the check never runs on the old container; a rebuild that failed fails it with the rebuild's
+failure. Then it runs the provider's own model once, with no tools and no instructions
+(`TurnPreparation::prepareCheck`), on `CheckProviderHandler::QUESTION`, three minutes at most;
+its tokens are in the ledger like any turn's. `ProviderCheckQuery` answers the provider's last
+check. The page follows the rebuilds and the check until they end; a refused credential can be
+replaced there and checked again.
+
 ## Verified on sarge, 2026-11-27
 
 Two real conversations on a job of Barney's own project, through the web: the agent searched
@@ -68,5 +84,6 @@ resume it.
 ## Tests
 
 `tests/Runs/Application/TryingATurnTest` (instructions arrive as files, the turn only reads, the
-credential is never in the command, the limits are kept), and the conversation tests in
-`tests/Conversations`.
+credential is never in the command, the limits are kept), `CheckingAProviderTest` (a check waits
+for the rebuild), `tests/Settings/ProviderWizardTest` (the wizard end to end), and the
+conversation tests in `tests/Conversations`.

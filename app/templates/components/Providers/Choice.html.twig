@@ -1,0 +1,12 @@
+{#
+ # Providers:Choice: one kind of provider to add, as a wide banner: its logo, filled in the quiet
+ # grey, its name and one line on what it takes (provider-choice.css).
+ #}
+{% props href, kind, title, text %}
+<a {{ attributes.defaults({class: 'providerChoice', href: href}) }}>
+	{{ ux_icon(kind|provider_logo, {class: 'providerChoiceLogo', 'aria-hidden': 'true'}) }}
+	<span class="providerChoiceText">
+		<span class="providerChoiceTitle">{{ title }}</span>
+		<span class="providerChoiceLine">{{ text }}</span>
+	</span>
+</a>

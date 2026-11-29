@@ -7,8 +7,8 @@ namespace App\Providers\Application\Port;
 use App\Providers\Domain\Provider\CredentialKind;
 
 /**
- * Providers, Application port: one AI program Barney drives (Claude Code first). Adding a provider
- * is adding one implementation; nothing else in Barney knows which program runs a turn.
+ * Providers, Application port: one AI program Barney drives (Claude Code, opencode). Adding a
+ * provider is adding one implementation; nothing else in Barney knows which program runs a turn.
  */
 interface AgentProgram
 {
@@ -20,17 +20,41 @@ interface AgentProgram
 	public function releaseChecksum(string $version): string;
 
 	/**
+	 * The version Barney was last tested with: what a new provider pins.
+	 */
+	public function testedVersion(): string;
+
+	/**
 	 * The lines of a Dockerfile that install this release, checked against its checksum.
 	 */
 	public function imageInstructions(string $version, string $checksum): string;
 
 	/**
+	 * The kinds of credential the program can be paid with, the one to propose first.
+	 *
+	 * @return non-empty-list<CredentialKind>
+	 */
+	public function credentialKinds(): array;
+
+	/**
 	 * The environment variable the program reads this kind of credential from.
+	 *
+	 * @throws \InvalidArgumentException for a kind not in credentialKinds()
 	 */
 	public function credentialVariable(CredentialKind $kind): string;
 
 	/**
+	 * The files the program needs in the turn's folder besides Barney's own (TurnRequest), by path
+	 * relative to that folder: whatever makes it find the instructions and skills there.
+	 *
+	 * @return array<string, string>
+	 */
+	public function turnFiles(TurnRequest $request): array;
+
+	/**
 	 * The command that runs one turn, as a list: the program and its arguments.
+	 *
+	 * @param string|null $model the provider's model, or null for the program's default
 	 *
 	 * @return list<string>
 	 */
@@ -51,6 +75,12 @@ interface AgentProgram
 	public function recommendedEffort(): ?string;
 
 	/**
+	 * Whether the program reports usage limits with its turns (TurnOutcome::$limits). Settings only
+	 * promises limits for a program that has them.
+	 */
+	public function reportsLimits(): bool;
+
+	/**
 	 * The program's lightest, quickest model, for small tasks such as naming a job.
 	 */
 	public function lightModel(): string;
@@ -65,6 +95,9 @@ interface AgentProgram
 
 	/**
 	 * Reads what the program printed for one turn.
+	 *
+	 * @param string|null $model the model the turn was started with (as given to turnCommand()), for
+	 *                           a program whose output does not name it
 	 */
-	public function readTurn(string $output): TurnOutcome;
+	public function readTurn(string $output, ?string $model): TurnOutcome;
 }

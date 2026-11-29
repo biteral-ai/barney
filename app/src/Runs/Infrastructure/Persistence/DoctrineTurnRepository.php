@@ -6,6 +6,7 @@ namespace App\Runs\Infrastructure\Persistence;
 
 use App\Runs\Domain\Turn\Turn;
 use App\Runs\Domain\Turn\TurnId;
+use App\Runs\Domain\Turn\TurnPurpose;
 use App\Runs\Domain\Turn\TurnRepository;
 use App\Shared\Domain\Identifier\ProjectId;
 use Doctrine\ORM\EntityManagerInterface;
@@ -33,6 +34,11 @@ final readonly class DoctrineTurnRepository implements TurnRepository
 	public function find(TurnId $id): ?Turn
 	{
 		return $this->entities->find(Turn::class, $id);
+	}
+
+	public function lastCheckOf(string $provider): ?Turn
+	{
+		return $this->entities->getRepository(Turn::class)->findOneBy(['provider' => $provider, 'purpose' => TurnPurpose::Check], ['queuedAt' => 'DESC']);
 	}
 
 	public function ofJob(string $jobId): array

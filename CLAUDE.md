@@ -67,7 +67,7 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 | Start | `task up` (the app and the worker), then http://sarge:8490 (open to the private network, LAN and WARP; sarge's `/etc/nftables.conf` accepts 8490). Every page asks for a sign-in |
 | A work host | `task console -- barney:hosts:add sarge Sarge 192.168.45.11` (prints what to run as root there), then `barney:hosts:trust sarge`, `barney:hosts:check sarge` |
 | A project's environment | `barney:environments:configure <project> sarge git@github.com:owner/repo.git --setup="make init"`, then `barney:environments:create`, add the printed deploy key on GitHub, `barney:environments:clone`, `barney:environments:run <project> setup` |
-| An AI provider | `barney:providers:configure claude 2.1.289`, then `barney:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment |
+| An AI provider | Settings, AI providers, +: the wizard asks the name and key, switches the projects chosen and checks it. By console: `barney:providers:configure claude 2.1.289`, then `barney:providers:credential claude` (paste a `claude setup-token` token), and `--provider=claude` on the environment. Gemini: `barney:providers:configure gemini 1.19.6 --kind=opencode-google --model=gemini-4-neon`, `barney:providers:credential gemini --kind=api-key` (a Google AI Studio key) |
 | Instructions | `barney:instructions:write <global|project> <guide|rule|skill> <name> [--description=...] < file.md` |
 | Ask a project's agent | `barney:runs:try <project> "<question>"` (reads only) |
 | Sign in without the authenticator (development only) | `BARNEY_DEV_PASSWORD_ONLY=1` in `app/.env.local`; ignored unless `APP_ENV=dev`; every page then shows the "dev" badge |

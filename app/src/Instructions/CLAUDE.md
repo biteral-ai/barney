@@ -28,7 +28,9 @@ or for one (owner, 2026-11-27). They come on top of what each repository holds i
 - Table `instructions_instruction`. SQLite treats two nulls as different in a unique index, so
   the one-name rule for globals is kept by looking the file up before adding it.
 - **Settings, Instructions** (`Presentation/Http/InstructionsController`): choose every project or
-  one, list its files, write, edit and remove them.
+  one, list its files, write, edit and remove them. It opens on its empty state; the editor shows
+  for a chosen file, for a new one (`/settings/new/instructions`, posting to the section itself)
+  and after a refused write.
 
 ## Not here yet
 

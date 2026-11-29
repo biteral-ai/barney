@@ -17,7 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Protects the Settings screens: a stranger reaches none of them, each renders for a signed-in
- * person, a form without its token changes nothing, and adding a project through the wizard
+ * person and opens on what it holds, never on a form that adds (owner, 2026-11-29), a form without
+ * its token changes nothing, and adding a project through the wizard
  * builds its environment and shows the deploy key to add (with the host replaced by a stand-in;
  * the work runs at once in tests).
  */
@@ -40,7 +41,7 @@ final class SettingsWizardsTest extends WebTestCase
 
 	public function testAStrangerReachesNoSettings(): void
 	{
-		foreach (['/settings', '/settings/projects', '/settings/hosts', '/settings/providers', '/settings/instructions', '/settings/people'] as $address) {
+		foreach (['/settings', '/settings/projects', '/settings/hosts', '/settings/providers', '/settings/instructions', '/settings/people', '/settings/new/projects', '/settings/new/hosts', '/settings/new/providers', '/settings/new/instructions', '/settings/new/people'] as $address) {
 			$this->browser->request('GET', $address);
 			self::assertResponseRedirects('/sign-in', null, $address);
 		}
@@ -52,13 +53,18 @@ final class SettingsWizardsTest extends WebTestCase
 		foreach (['/settings/projects', '/settings/hosts', '/settings/providers', '/settings/instructions', '/settings/people'] as $address) {
 			$this->browser->request('GET', $address);
 			self::assertResponseIsSuccessful($address);
+			self::assertSelectorNotExists('.workspaceMain form[method=post]', $address.' opens on a form');
+			// Adding a provider starts with the choice of kind; its form comes once one is chosen.
+			$this->browser->request('GET', '/settings/providers' === $address ? '/settings/new/providers/claude-code' : str_replace('/settings/', '/settings/new/', $address));
+			self::assertResponseIsSuccessful($address.', adding');
+			self::assertSelectorExists('.workspaceMain form[method=post]', $address.', adding');
 		}
 	}
 
 	public function testAFormWithoutItsTokenChangesNothing(): void
 	{
 		self::signIn($this->browser);
-		$this->browser->request('POST', '/settings/people', ['email' => 'mallory@example.test', 'name' => 'Mallory']);
+		$this->browser->request('POST', '/settings/new/people', ['email' => 'mallory@example.test', 'name' => 'Mallory']);
 		self::assertResponseStatusCodeSame(400);
 		$this->browser->request('GET', '/settings/people');
 		self::assertSelectorTextNotContains('body', 'mallory@example.test');
@@ -69,7 +75,7 @@ final class SettingsWizardsTest extends WebTestCase
 		self::signIn($this->browser);
 		self::getContainer()->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 
-		$form = $this->browser->request('GET', '/settings/projects')->filter('.workspaceMain form[method=post]')->last()->form([
+		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form([
 			'name' => 'Litmind',
 			'key' => 'litmind',
 			'repository' => 'git@github.com:litmind/litmind-web.git',

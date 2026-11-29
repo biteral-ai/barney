@@ -1,55 +1,61 @@
 {#
- # Settings, Providers (App\Providers\Presentation\Http\ProvidersController).
+ # Settings, Providers, and the first steps of the wizard that adds one
+ # (App\Providers\Presentation\Http\ProvidersController): `mode` is empty (nothing open), choose
+ # (the kinds of provider as banners), add (the name and credential of one kind), or provider (one
+ # provider's page). The wizard goes on in settings/provider-setup.html.twig.
  #}
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ provider ? provider.key ~ ' · ' }}{{ 'settings.section.providers'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
+{% block title %}{{ provider ? provider.name ~ ' · ' }}{{ 'settings.section.providers'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
 {% block body %}
-	<twig:Page active="settings.providers" title="{{ provider ? provider.key : 'settings.providers.new.title'|trans }}" listTitle="{{ 'settings.section.providers'|trans }}">
+	{% set token = csrf_token(constant('App\\Providers\\Presentation\\Http\\ProvidersController::CSRF_ID')) %}
+	<twig:Page active="settings.providers" title="{{ provider ? provider.name : ('empty' == mode ? 'settings.section.providers'|trans : 'settings.providers.new.title'|trans) }}" titleIcon="{{ provider ? provider.kind|provider_logo : null }}" listTitle="{{ 'settings.section.providers'|trans }}" :heading="'empty' != mode">
 		<twig:block name="actions">
-			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_providers') }}" title="{{ 'settings.providers.new.title'|trans }}" aria-label="{{ 'settings.providers.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_providers_new') }}" title="{{ 'settings.providers.new.title'|trans }}" aria-label="{{ 'settings.providers.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
 		<twig:block name="list">
 			<div class="barneyRows pt-1">
 				{% for each in providers %}
-					<twig:Settings:ListItem href="{{ path('settings_provider', {key: each.key}) }}" title="{{ each.key }}" line="{{ each.kind ~ ' ' ~ each.version }}" status="{{ each.credentialKind ? 'ok' : 'waiting' }}" :active="provider and provider.key == each.key" />
+					<twig:Settings:ListItem href="{{ path('settings_provider', {key: each.key}) }}" title="{{ each.name }}" icon="{{ each.kind|provider_logo }}" line="{{ ('settings.providers.kind.' ~ each.kind)|trans ~ ' ' ~ each.version }}" status="{{ each.credentialKind ? 'ok' : 'waiting' }}" :active="provider and provider.key == each.key" />
 				{% endfor %}
 			</div>
 		</twig:block>
 
+		{% if 'empty' == mode %}
+		<twig:Settings:Empty icon="tabler:box" chooseTitle="{{ 'settings.providers.empty.choose'|trans }}" firstTitle="{{ 'settings.providers.empty.none'|trans }}" :listEmpty="providers is empty" addHref="{{ path('settings_providers_new') }}" addLabel="{{ 'settings.providers.new.title'|trans }}" />
+		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
-		{% set token = csrf_token(constant('App\\Providers\\Presentation\\Http\\ProvidersController::CSRF_ID')) %}
 
-		{% if provider is null %}
-			<twig:Form:Section lead="{{ 'settings.providers.help'|trans }} {{ 'settings.providers.new.lead'|trans }}">
-				<form method="post">
+		{% if 'choose' == mode %}
+			<div class="providerChoices">
+				{% for each in kinds %}
+					<twig:Providers:Choice href="{{ path('settings_providers_new_kind', {kind: each}) }}" kind="{{ each }}" title="{{ ('settings.providers.choice.' ~ each ~ '.title')|trans }}" text="{{ ('settings.providers.choice.' ~ each ~ '.text')|trans }}" />
+				{% endfor %}
+			</div>
+		{% elseif 'add' == mode %}
+			<twig:Steps :steps="[
+				{label: 'settings.providers.step.key'|trans, state: 'current'},
+				{label: 'settings.providers.step.projects'|trans, state: 'todo'},
+				{label: 'settings.providers.step.check'|trans, state: 'todo'},
+			]" />
+			<twig:Form:Section title="{{ 'settings.providers.step.key'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ kind)|trans }}">
+				<form method="post" autocomplete="off" data-controller="switch">
 					<input type="hidden" name="_token" value="{{ token }}">
-					<input type="hidden" name="kind" value="claude-code">
-					<twig:Form:Row>
-						<twig:Field label="{{ 'settings.providers.field.key'|trans }}" name="key" value="{{ form.key ?? 'claude' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
-						<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" value="{{ form.version ?? testedVersion }}" help="{{ 'settings.providers.field.version_help'|trans({version: testedVersion}) }}" pattern="\d+\.\d+\.\d+" />
-					</twig:Form:Row>
-					<twig:Form:Row><twig:Field label="{{ 'settings.providers.field.model'|trans }}" name="model" value="{{ form.model ?? '' }}" help="{{ 'settings.providers.field.model_help'|trans }}" :required="false" /></twig:Form:Row>
-					<twig:Form:Actions><twig:Button label="{{ 'settings.providers.new.action'|trans }}" /></twig:Form:Actions>
+					<twig:Field label="{{ 'settings.providers.field.name'|trans }}" name="name" width="wide" value="{{ form.name }}" maxlength="60" />
+					<twig:Providers:Credential provider="{{ kind }}" :kinds="credentialKinds" value="{{ form.credentialKind }}" />
+					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
 				</form>
 			</twig:Form:Section>
 		{% else %}
-			<twig:Steps :steps="[
-				{label: 'settings.providers.step.program'|trans, state: 'done'},
-				{label: 'settings.providers.step.credential'|trans, state: provider.credentialKind ? 'done' : 'current'},
-			]" />
-
-			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ 'settings.providers.credential.lead'|trans }}">
+			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ provider.kind)|trans }}">
 				{% if provider.credentialKind %}<twig:Status text="{{ 'settings.providers.credential.stored'|trans({kind: ('settings.providers.credential.kind.' ~ provider.credentialKind)|trans}) }}" />{% endif %}
-				<twig:CopyBlock text="claude setup-token" label="{{ 'settings.copy'|trans }}" />
-				<form method="post" autocomplete="off">
+				<form method="post" autocomplete="off" data-controller="switch">
 					<input type="hidden" name="_token" value="{{ token }}">
-					<twig:Field:Choice label="{{ 'settings.providers.credential.kind_label'|trans }}" name="credentialKind" :choices="{'subscription-token': 'settings.providers.credential.kind.subscription-token'|trans, 'api-key': 'settings.providers.credential.kind.api-key'|trans}" value="{{ provider.credentialKind ?? 'subscription-token' }}" />
-					<twig:Field label="{{ 'settings.providers.credential.field'|trans }}" name="credential" type="password" autocomplete="off" spellcheck="false" />
-					<twig:Form:Actions><twig:Button label="{{ 'settings.providers.credential.action'|trans }}" /></twig:Form:Actions>
+					<twig:Providers:Credential provider="{{ provider.kind }}" :kinds="provider.credentialKinds" value="{{ provider.credentialKind ?? provider.credentialKinds|first }}" />
+					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
 				</form>
 			</twig:Form:Section>
 
@@ -65,20 +71,24 @@
 			</twig:Form:Section>
 		{% endif %}
 		</div></div>
+		{% endif %}
 
 		<twig:block name="details">
 				{% if provider %}
-					<div class="subheader mb-2">{{ 'settings.providers.limits.title'|trans }}</div>
-					{% if provider.weeklyUtilization is not null %}
-						<div class="d-flex mb-1"><span class="text-secondary">{{ 'settings.providers.limits.weekly'|trans }}</span><strong class="ms-auto">{{ (provider.weeklyUtilization * 100)|round }}%</strong></div>
-						<progress class="progress progress-sm mb-2" value="{{ (provider.weeklyUtilization * 100)|round }}" max="100" aria-label="{{ 'settings.providers.limits.weekly'|trans }}"></progress>
-						{% if provider.weeklyResetsAt %}<div class="text-secondary small">{{ 'settings.providers.limits.resets'|trans({when: provider.weeklyResetsAt|date('Y-m-d H:i', 'UTC')}) }}</div>{% endif %}
-						<div class="text-secondary small mb-4">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|waited}) }}</div>
-					{% else %}
-						<p class="text-secondary mb-4">{{ 'settings.providers.limits.none'|trans }}</p>
+					{% if provider.reportsLimits %}
+						<div class="subheader mb-2">{{ 'settings.providers.limits.title'|trans }}</div>
+						{% if provider.weeklyUtilization is not null %}
+							<div class="d-flex mb-1"><span class="text-secondary">{{ 'settings.providers.limits.weekly'|trans }}</span><strong class="ms-auto">{{ (provider.weeklyUtilization * 100)|round }}%</strong></div>
+							<progress class="progress progress-sm mb-2" value="{{ (provider.weeklyUtilization * 100)|round }}" max="100" aria-label="{{ 'settings.providers.limits.weekly'|trans }}"></progress>
+							{% if provider.weeklyResetsAt %}<div class="text-secondary small">{{ 'settings.providers.limits.resets'|trans({when: provider.weeklyResetsAt|date('Y-m-d H:i', 'UTC')}) }}</div>{% endif %}
+							<div class="text-secondary small mb-4">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|waited}) }}</div>
+						{% else %}
+							<p class="text-secondary mb-4">{{ 'settings.providers.limits.none'|trans }}</p>
+						{% endif %}
 					{% endif %}
 					<twig:Facts :facts="{
-						('settings.providers.field.program'|trans): provider.kind,
+						('settings.providers.field.key'|trans): {text: provider.key, code: true},
+						('settings.providers.field.program'|trans): ('settings.providers.kind.' ~ provider.kind)|trans,
 						('settings.providers.field.version'|trans): {text: provider.version, code: true},
 						('settings.providers.checksum'|trans): provider.releaseChecksum,
 					}" />

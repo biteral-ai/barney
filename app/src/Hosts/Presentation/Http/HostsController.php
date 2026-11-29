@@ -45,8 +45,23 @@ final readonly class HostsController
 	) {
 	}
 
-	#[Route('/settings/hosts', name: 'settings_hosts', methods: ['GET', 'POST'])]
-	public function list(Request $request): Response
+	#[Route('/settings/hosts', name: 'settings_hosts', methods: ['GET'])]
+	public function list(): Response
+	{
+		return new Response($this->twig->render('settings/hosts.html.twig', [
+			'hosts' => $this->hosts(),
+			'host' => null,
+			'adding' => false,
+			'problem' => null,
+			'form' => [],
+		]));
+	}
+
+	/**
+	 * The form that adds a host, behind the list's + (a section opens on its empty state).
+	 */
+	#[Route('/settings/new/hosts', name: 'settings_hosts_new', methods: ['GET', 'POST'])]
+	public function add(Request $request): Response
 	{
 		$problem = null;
 		if ($request->isMethod('POST')) {
@@ -64,6 +79,7 @@ final readonly class HostsController
 		return new Response($this->twig->render('settings/hosts.html.twig', [
 			'hosts' => $this->hosts(),
 			'host' => null,
+			'adding' => true,
 			'problem' => $problem,
 			'form' => $request->request->all(),
 		]));
@@ -107,6 +123,7 @@ final readonly class HostsController
 		return new Response($this->twig->render('settings/hosts.html.twig', [
 			'hosts' => $this->hosts(),
 			'host' => $host,
+			'adding' => false,
 			'script' => PreparationScript::for($host),
 			'scanned' => $scanned,
 			'unreachable' => $unreachable,

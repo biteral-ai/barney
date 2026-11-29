@@ -9,6 +9,7 @@ use App\Environments\Application\Command\EnvironmentStep;
 use App\Environments\Domain\Environment\Stage;
 use App\Environments\Domain\Environment\StageNotReached;
 use App\Shared\Application\Bus\AsQueryHandler;
+use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: handles EnvironmentTargetQuery.
@@ -16,8 +17,10 @@ use App\Shared\Application\Bus\AsQueryHandler;
 #[AsQueryHandler]
 final readonly class EnvironmentTargetHandler
 {
-	public function __construct(private EnvironmentStep $step)
-	{
+	public function __construct(
+		private EnvironmentStep $step,
+		private Clock $clock,
+	) {
 	}
 
 	/**
@@ -29,6 +32,6 @@ final readonly class EnvironmentTargetHandler
 		$environment = $this->step->environmentOf($query->project);
 		$environment->requireAtLeast(Stage::Cloned);
 
-		return new EnvironmentTarget($environment->hostId(), $environment->containerName(), $environment->workingDirectory(), $environment->providerKey());
+		return new EnvironmentTarget($environment->hostId(), $environment->containerName(), $environment->workingDirectory(), $environment->providerKey(), $environment->isBusy($this->clock->now()), $environment->rebuildNeeded(), $environment->lastFailure());
 	}
 }

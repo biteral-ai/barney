@@ -7,12 +7,13 @@ namespace App\Providers\Domain\Provider;
 /**
  * Providers, Domain: the aggregate for one AI provider Barney can run turns with.
  *
- * It holds the program's pinned version with the checksum of that release (the project image
+ * It holds a name the owner gave it (several providers can drive the same program, one per
+ * account), the program's pinned version with the checksum of that release (the project image
  * refuses any other binary), how it is paid for and the credential (encrypted), an optional model,
  * and the usage limits as the provider last reported them with a turn.
  *
  * Invariants:
- * - the key never changes;
+ * - the key never changes; the name is 1 to 60 characters and may repeat another provider's;
  * - a version always comes with its release checksum;
  * - the credential is stored only encrypted and is never part of a read model;
  * - limits are replaced as a whole by each report, never mixed from two reports.
@@ -20,6 +21,8 @@ namespace App\Providers\Domain\Provider;
 class Provider
 {
 	private string $key;
+
+	private string $name;
 
 	private string $kind;
 
@@ -40,6 +43,7 @@ class Provider
 	private function __construct(
 		private ProviderId $id,
 		string $key,
+		string $name,
 		ProviderKind $kind,
 		private string $version,
 		private string $releaseChecksum,
@@ -47,20 +51,21 @@ class Provider
 		private \DateTimeImmutable $createdAt,
 	) {
 		$this->key = $key;
+		$this->name = $name;
 		$this->kind = $kind->value;
 	}
 
 	/**
 	 * @throws \InvalidArgumentException
 	 */
-	public static function add(ProviderId $id, string $key, ProviderKind $kind, string $version, string $releaseChecksum, ?string $model, \DateTimeImmutable $now): self
+	public static function add(ProviderId $id, string $key, string $name, ProviderKind $kind, string $version, string $releaseChecksum, ?string $model, \DateTimeImmutable $now): self
 	{
 		if (1 !== preg_match('/^[a-z][a-z0-9-]{0,39}$/', $key)) {
 			throw new \InvalidArgumentException('A provider key is 1 to 40 lowercase letters, digits and dashes, starting with a letter.');
 		}
 		self::checkRelease($version, $releaseChecksum);
 
-		return new self($id, $key, $kind, $version, $releaseChecksum, self::checkModel($model), $now);
+		return new self($id, $key, self::checkName($name), $kind, $version, $releaseChecksum, self::checkModel($model), $now);
 	}
 
 	/**
@@ -97,6 +102,11 @@ class Provider
 	public function key(): string
 	{
 		return $this->key;
+	}
+
+	public function name(): string
+	{
+		return $this->name;
 	}
 
 	public function kind(): ProviderKind
@@ -167,6 +177,19 @@ class Provider
 		if (1 !== preg_match('/^[a-f0-9]{64}$/', $checksum)) {
 			throw new \InvalidArgumentException('A release checksum is a SHA-256 in hexadecimal.');
 		}
+	}
+
+	/**
+	 * @throws \InvalidArgumentException
+	 */
+	private static function checkName(string $name): string
+	{
+		$name = trim((string) preg_replace('/\s+/u', ' ', $name));
+		if ('' === $name || mb_strlen($name) > 60) {
+			throw new \InvalidArgumentException('A provider\'s name is 1 to 60 characters.');
+		}
+
+		return $name;
 	}
 
 	private static function checkModel(?string $model): ?string

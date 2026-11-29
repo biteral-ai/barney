@@ -1,0 +1,11 @@
+/*
+ * Component Providers:Choice: a kind of provider to add, as a wide banner with its logo in the
+ * quiet grey; the border takes the accent on hover and focus.
+ */
+.providerChoices { display: grid; gap: .75rem; max-width: 40rem; }
+.providerChoice { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem 1.5rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius-lg); background: var(--tblr-bg-surface); color: var(--tblr-body-color); text-decoration: none; transition: border-color .15s, background-color .15s; }
+.providerChoice:hover, .providerChoice:focus-visible { border-color: var(--tblr-primary); background: var(--barney-hover); color: var(--tblr-body-color); text-decoration: none; }
+.providerChoiceLogo { flex: none; width: 2.75rem; height: 2.75rem; color: var(--tblr-secondary-color); }
+.providerChoiceText { display: grid; gap: .125rem; }
+.providerChoiceTitle { font-size: 1.0625rem; font-weight: var(--tblr-font-weight-semibold); }
+.providerChoiceLine { font-size: .875rem; color: var(--tblr-secondary-color); }

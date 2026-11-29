@@ -7,6 +7,7 @@
 ## Project: open or in flight
 
 ## Feedback (how to work with the owner in this repository)
+- [List screens open empty](feedback_settings_open_empty.md): a list + detail screen opens on an empty state; the add form only behind +.
 
 ## Reference (cross-cutting, infrastructure)
 

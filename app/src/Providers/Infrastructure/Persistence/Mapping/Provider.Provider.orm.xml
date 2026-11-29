@@ -6,6 +6,9 @@
     <entity name="App\Providers\Domain\Provider\Provider" table="providers_provider">
         <id name="id" type="provider_id"/>
         <field name="key" column="provider_key" type="string" length="40" unique="true"/>
+        <field name="name" type="string" length="60">
+            <options><option name="default"></option></options>
+        </field>
         <field name="kind" type="string" length="20"/>
         <field name="version" type="string" length="20"/>
         <field name="releaseChecksum" type="string" length="64"/>

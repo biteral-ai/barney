@@ -44,6 +44,25 @@ final readonly class InstructionsController
 	#[Route('/settings/instructions', name: 'settings_instructions', methods: ['GET', 'POST'])]
 	public function __invoke(Request $request): Response
 	{
+		return $this->screen($request, false);
+	}
+
+	/**
+	 * The form that writes a new instruction, behind the list's + (a section opens on its empty
+	 * state). It posts to the section itself, like an edit.
+	 */
+	#[Route('/settings/new/instructions', name: 'settings_instructions_new', methods: ['GET'])]
+	public function add(Request $request): Response
+	{
+		return $this->screen($request, true);
+	}
+
+	/**
+	 * The section: the editor of the chosen instruction, the form of a new one while adding or
+	 * after a refused write, the empty state otherwise.
+	 */
+	private function screen(Request $request, bool $adding): Response
+	{
 		$scope = $request->query->getString('scope', Scopes::GLOBAL);
 		$scopes = [Scopes::GLOBAL => null];
 		foreach ($this->queries->ask(new ListProjectsQuery(), ProjectsView::class)->projects as $project) {
@@ -91,6 +110,7 @@ final readonly class InstructionsController
 			'scopes' => $scopes,
 			'files' => $files,
 			'editing' => $editing,
+			'adding' => $adding,
 			'draft' => $draft,
 			'problem' => $problem,
 		]));

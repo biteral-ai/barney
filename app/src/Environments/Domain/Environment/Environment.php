@@ -21,8 +21,11 @@ use App\Shared\Domain\Identifier\ProjectId;
  * - one environment per project, for the project's whole life;
  * - packages are Debian package names and limits are `name=soft:hard`, so neither can carry
  *   anything else into the image or the container's settings;
- * - stages are reached in order; changing the host, provider, packages or limits takes it back to
- *   Configured (the container must be recreated), keeping the clone;
+ * - stages are reached in order; changing the host, packages or limits takes it back to Configured
+ *   (the container must be recreated), keeping the clone;
+ * - changing the AI provider keeps the stage reached: the clone, its setup and its inner Docker
+ *   live on volumes the new container keeps, only the image changes; the container is marked to
+ *   rebuild until it has been created again, which never takes the stage back;
  * - the last failure is kept until the next success;
  * - one piece of work at a time: a step cannot start while another runs, unless the other has
  *   printed nothing for fifteen minutes (its worker was stopped or died); its output is kept, the
@@ -47,6 +50,8 @@ class Environment
 	private ?\DateTimeImmutable $activityHeardAt = null;
 
 	private string $activityLog = '';
+
+	private bool $rebuildNeeded = false;
 
 	/**
 	 * @param list<string> $packages
@@ -101,14 +106,15 @@ class Environment
 	{
 		$packages = self::cleanPackages($packages);
 		$limits = self::cleanLimits($limits);
-		if ($hostId !== $this->hostId || $providerKey !== $this->providerKey || $packages !== $this->packages || $limits !== $this->limits) {
+		if ($hostId !== $this->hostId || $packages !== $this->packages || $limits !== $this->limits) {
 			$this->stage = Stage::Configured->value;
+			$this->rebuildNeeded = false;
 		}
+		$this->useProvider($providerKey);
 		if ($repository->sshAddress() !== $this->repository && Stage::Configured !== $this->stage()) {
 			$this->stage = Stage::Created->value;
 		}
 		$this->hostId = $hostId;
-		$this->providerKey = $providerKey;
 		$this->repository = $repository->sshAddress();
 		$this->packages = $packages;
 		$this->limits = $limits;
@@ -117,13 +123,36 @@ class Environment
 		$this->configuredAt = $now;
 	}
 
+	/**
+	 * Runs the project's turns with another AI provider (or none). The container is marked to
+	 * rebuild, since its image holds the program; the stage reached is kept.
+	 */
+	public function useProvider(?string $providerKey): void
+	{
+		if ($providerKey !== $this->providerKey) {
+			$this->providerKey = $providerKey;
+			$this->rebuildNeeded = Stage::Configured !== $this->stage();
+		}
+	}
+
+	/**
+	 * The container no longer matches what the environment should be (its AI provider changed).
+	 */
+	public function rebuildNeeded(): bool
+	{
+		return $this->rebuildNeeded;
+	}
+
 	public function containerCreated(string $deployKey): void
 	{
 		if (1 !== preg_match('/^ssh-ed25519 [A-Za-z0-9+\/]+=*( \S+)?$/', trim($deployKey))) {
 			throw new \InvalidArgumentException('The deploy key must be an ed25519 public key.');
 		}
 		$this->deployKey = trim($deployKey);
-		$this->stage = Stage::Created->value;
+		if (Stage::Configured === $this->stage()) {
+			$this->stage = Stage::Created->value;
+		}
+		$this->rebuildNeeded = false;
 		$this->succeeded();
 	}
 

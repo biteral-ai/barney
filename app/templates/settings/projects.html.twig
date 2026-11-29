@@ -9,9 +9,10 @@
 
 {% block body %}
 	{% set token = csrf_token(constant('App\\Environments\\Presentation\\Http\\ProjectsController::CSRF_ID')) %}
-	<twig:Page active="settings.projects" title="{{ project ? project.name : 'settings.projects.new.title'|trans }}" listTitle="{{ 'settings.section.projects'|trans }}">
+	{% set empty_state = project is null and not adding %}
+	<twig:Page active="settings.projects" title="{{ project ? project.name : (adding ? 'settings.projects.new.title'|trans : 'settings.section.projects'|trans) }}" listTitle="{{ 'settings.section.projects'|trans }}" :heading="not empty_state">
 		<twig:block name="actions">
-			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_projects') }}" title="{{ 'settings.projects.new.title'|trans }}" aria-label="{{ 'settings.projects.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
+			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_projects_new') }}" title="{{ 'settings.projects.new.title'|trans }}" aria-label="{{ 'settings.projects.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
 		<twig:block name="list">
 			<div class="barneyRows pt-1">
@@ -25,6 +26,9 @@
 			</div>
 		</twig:block>
 
+		{% if empty_state %}
+		<twig:Settings:Empty icon="tabler:folder" chooseTitle="{{ 'settings.projects.empty.choose'|trans }}" firstTitle="{{ 'settings.projects.empty.none'|trans }}" :listEmpty="projects is empty" addHref="{{ path('settings_projects_new') }}" addLabel="{{ 'settings.projects.new.title'|trans }}" />
+		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
@@ -114,6 +118,7 @@
 			</div>
 		{% endif %}
 		</div></div>
+		{% endif %}
 
 		<twig:block name="details">
 				{% if environment %}

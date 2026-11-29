@@ -19,7 +19,7 @@ same change.
     the projects' issues                                      │ and tokens, hands back   │
                                                               │ diffs and files          │
                                                               │ provider adapters:       │
-                                                              │ Claude first             │
+                                                              │ Claude, Gemini (opencode)│
                                                               │ repositories, tests      │
                                                               └──────────────────────────┘
 
@@ -32,8 +32,10 @@ same change.
   there (Environments context; `docs/decisions/2026-11-27-building-on-project-containers.md`).
 - **Providers** sit behind one contract (`AgentProgram`): install the program in a project's
   image, build a turn's command, read what it printed (reply, tokens, limits).
-  Claude is the first; another provider is one more adapter, with no change to the app's screens
-  or database (`docs/decisions/2026-11-27-providers.md`). How the runner drives Claude (one process
+  The contract speaks no program's terms (read-only or no tools; guidance and skills as files in
+  the turn's folder). Claude Code and Gemini through opencode are built; another provider is one
+  more adapter, with no change to the app's screens or database
+  (`docs/decisions/2026-11-27-providers.md`, `docs/decisions/2026-11-29-opencode-google.md`). How the runner drives Claude (one process
   per turn, resumed by session id; tokens, the weekly limit and tool approvals over stream-json) was
   tried on 2026-11-27: `docs/decisions/2026-11-27-claude-conversations.md`.
 
@@ -55,7 +57,7 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Jobs | Work jobs: their phase and turn, their titles, folders and archive | Built: open, start by writing, titles, folders, archive, delete; the job list |
 | Conversations | The messages of a job, drafts and studies attached to it | Built: messages, Barney's answers, the thread on the job's page |
 | Runs | What the roles did on a job: each turn, its actions, its tokens; naming a job | Built: turns in the worker, followed live, resumed, the ledger; read-only; namings on the quick worker |
-| Providers | The AI providers: program and pinned version, credential, last reported limits | Built: Claude Code (console) |
+| Providers | The AI providers: program and pinned version, credential, last reported limits | Built: Claude Code, Gemini through opencode; added by a wizard that switches the chosen projects and checks the provider (`docs/decisions/2026-11-29-provider-wizard.md`) |
 | Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (console) |
 | Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check (console) |
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (console) |
@@ -63,7 +65,7 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Backups | Backing the database and the sealed installation key up into the bucket on a schedule, keeping the last N or all; restoring | Built: passphrase, plan, back up now, restore (screen and console) |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each job | Planned |
-| Settings | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people, storage, backups (`docs/decisions/2026-11-27-setup-wizards.md`) |
+| Settings | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people, storage, backups (`docs/decisions/2026-11-27-setup-wizards.md`); each opens on what it holds, adding behind + (`docs/decisions/2026-11-29-settings-open-empty.md`) |
 
 Each context has a `CLAUDE.md` (index: `docs/context-map.md`).
 

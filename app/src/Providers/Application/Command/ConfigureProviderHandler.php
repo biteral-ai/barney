@@ -35,7 +35,7 @@ final readonly class ConfigureProviderHandler
 		$checksum = $this->programs->for($kind)->releaseChecksum($command->version);
 		$provider = $this->providers->findByKey($command->key);
 		if (null === $provider) {
-			$this->providers->add(Provider::add(ProviderId::generate(), $command->key, $kind, $command->version, $checksum, $command->model, $this->clock->now()));
+			$this->providers->add(Provider::add(ProviderId::generate(), $command->key, $command->key, $kind, $command->version, $checksum, $command->model, $this->clock->now()));
 
 			return;
 		}

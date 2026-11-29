@@ -11,8 +11,11 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   SSH address), extra Debian packages, limits (`name=soft:hard`), the project's setup and start
   commands, the deploy key, the last failure, and the `Stage`: configured, created (container up,
   deploy key made), cloned, ready (setup succeeded). Stages are reached in order; changing host,
-  provider, packages or limits goes back to configured (the container must be recreated), another
-  repository back to created (a new clone).
+  packages or limits goes back to configured (the container must be recreated), another
+  repository back to created (a new clone). Another AI provider (`useProvider`,
+  `SwitchProviderCommand`) keeps the stage reached and marks the container to rebuild
+  (`rebuildNeeded`): the clone, its setup and the inner Docker are on volumes the new container
+  keeps. A rebuild (the create step) clears the mark and never takes the stage back.
 - **Names on the host** come from the project's key: container `barney-<key>`, image
   `barney-project-<key>`, volumes `barney-<key>-docker` (the inner Docker, `/var/lib/docker`),
   `barney-<key>-work` (`/work`, the clone is `/work/<key>`) and `barney-<key>-home` (the agent's
@@ -30,7 +33,8 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   minutes) and queues `EnvironmentStepWork`; `EnvironmentStepWorkHandler` (work bus) runs it in
   the worker, saving the output on the environment at most every two seconds, and always frees it.
 - **Settings, Projects** (`Presentation/Http/ProjectsController`, `templates/settings/projects.html.twig`):
-  add a project (project and environment described together, the build starts at once), then a
+  opens on its empty state; + (`/settings/new/projects`) adds a project (project and environment
+  described together, the build starts at once), then a
   page that shows whichever step it reached: building, the deploy key with the link to add it,
   the guessed commands to confirm, ready (start, fetch, setup again, rebuild). While a step runs,
   its part of the page refreshes itself.

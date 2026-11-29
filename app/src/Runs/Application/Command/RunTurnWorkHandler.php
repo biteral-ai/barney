@@ -90,7 +90,7 @@ final readonly class RunTurnWorkHandler
 		$this->events->publish(new TurnEnded(
 			$turn->id()->toString(),
 			$turn->projectId()->toString(),
-			$turn->jobId(),
+			$turn->job(),
 			TurnStatus::Failed === $turn->status(),
 			TurnStatus::Failed === $turn->status() ? (string) $turn->failure() : (string) $turn->reply(),
 			$turn->totalTokens(),

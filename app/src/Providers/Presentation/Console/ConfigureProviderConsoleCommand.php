@@ -30,7 +30,7 @@ final readonly class ConfigureProviderConsoleCommand
 		string $key,
 		#[Argument('The program\'s version to pin (2.1.289)')]
 		string $version,
-		#[Option('Which program: claude-code')]
+		#[Option('Which program: claude-code or opencode-google')]
 		string $kind = 'claude-code',
 		#[Option('The model to use; the program\'s default when left out')]
 		?string $model = null,

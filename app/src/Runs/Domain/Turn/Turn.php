@@ -8,7 +8,7 @@ use App\Shared\Domain\Identifier\ProjectId;
 
 /**
  * Runs, Domain: the aggregate for one turn: the provider's program run once, in a project's
- * environment, on behalf of one job, with the owner's message.
+ * environment, on behalf of one job with the owner's message, or to check a new provider.
  *
  * It records what the ledger needs: when it ran, what the agent was doing (a short line per action,
  * as it happened), the reply, the session the next turn resumes, and the tokens per model. A turn
@@ -16,8 +16,9 @@ use App\Shared\Domain\Identifier\ProjectId;
  * read, so a worker that restarts goes on where the last one stopped.
  *
  * Invariants:
- * - a turn belongs to one project and one job for its whole life;
- * - it answers the person (`answer`), or names the job (`title`), which never resumes a session;
+ * - a turn belongs to one project for its whole life, and to one job unless it checks a provider;
+ * - it answers the person (`answer`), names the job (`title`) or checks a provider (`check`); the
+ *   last two never resume a session;
  * - it moves queued, running, then finished or failed, never back;
  * - the tokens and the reply are recorded once, when it ends;
  * - progress keeps its last 200 lines.
@@ -52,7 +53,7 @@ class Turn
 		private TurnId $id,
 		private ProjectId $projectId,
 		private string $projectKey,
-		private string $jobId,
+		private ?string $jobId,
 		private string $provider,
 		private string $message,
 		private ?string $resumedSessionId,
@@ -76,6 +77,14 @@ class Turn
 	public static function queueTitle(TurnId $id, ProjectId $projectId, string $projectKey, string $jobId, string $provider, string $firstMessage, \DateTimeImmutable $now): self
 	{
 		return new self($id, $projectId, $projectKey, $jobId, $provider, self::validMessage($firstMessage), null, $now, TurnPurpose::Title);
+	}
+
+	/**
+	 * A turn that checks a provider works: one short question in a project's environment, for no job.
+	 */
+	public static function queueCheck(TurnId $id, ProjectId $projectId, string $projectKey, string $provider, string $question, \DateTimeImmutable $now): self
+	{
+		return new self($id, $projectId, $projectKey, null, $provider, self::validMessage($question), null, $now, TurnPurpose::Check);
 	}
 
 	private static function validMessage(string $message): string
@@ -156,9 +165,20 @@ class Turn
 		return $this->projectKey;
 	}
 
-	public function jobId(): string
+	/**
+	 * The job, which every turn but a check has.
+	 */
+	public function jobId(): ?string
 	{
 		return $this->jobId;
+	}
+
+	/**
+	 * @throws \LogicException for a check, which has no job
+	 */
+	public function job(): string
+	{
+		return $this->jobId ?? throw new \LogicException('A check turn has no job.');
 	}
 
 	public function provider(): string

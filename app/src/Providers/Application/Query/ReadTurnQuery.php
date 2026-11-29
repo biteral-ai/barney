@@ -8,13 +8,14 @@ use App\Shared\Application\Bus\Query;
 
 /**
  * Providers, Application: read what a provider's program printed for one turn. Answers the
- * TurnOutcome.
+ * TurnOutcome. `light` says the turn ran on the program's lightest model (TurnRequest::$light).
  */
 final readonly class ReadTurnQuery implements Query
 {
 	public function __construct(
 		public string $key,
 		public string $output,
+		public bool $light = false,
 	) {
 	}
 }

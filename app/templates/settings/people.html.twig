@@ -6,16 +6,11 @@
 {% block title %}{{ 'settings.section.people'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
 {% block body %}
-	<twig:Page active="settings.people" title="{{ 'settings.section.people'|trans }}">
+	<twig:Page active="settings.people" title="{{ inviting ? 'settings.people.invite.title'|trans : 'settings.section.people'|trans }}">
 
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
-		{% if link %}
-			<twig:Notice tone="warning" text="{{ 'settings.people.link_once'|trans({email: invited}) }}" />
-			<twig:CopyBlock text="{{ link }}" label="{{ 'settings.copy'|trans }}" />
-		{% endif %}
-		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
-
+		{% if not inviting %}
 		<table class="table table-vcenter mb-4">
 			<thead><tr><th>{{ 'settings.people.name'|trans }}</th><th>{{ 'access.field.email'|trans }}</th><th>{{ 'settings.people.state'|trans }}</th></tr></thead>
 			<tbody>
@@ -28,17 +23,25 @@
 				{% endfor %}
 			</tbody>
 		</table>
+		<twig:Form:Actions><twig:Button label="{{ 'settings.people.invite.title'|trans }}" href="{{ path('settings_people_new') }}" /></twig:Form:Actions>
+		{% else %}
+		{% if link %}
+			<twig:Notice tone="warning" text="{{ 'settings.people.link_once'|trans({email: invited}) }}" />
+			<twig:CopyBlock text="{{ link }}" label="{{ 'settings.copy'|trans }}" />
+		{% endif %}
+		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 
-		<twig:Form:Section title="{{ 'settings.people.invite.title'|trans }}" lead="{{ 'settings.people.help'|trans }}">
+		<twig:Form:Section lead="{{ 'settings.people.help'|trans }}">
 			<form method="post">
 				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Access\\Presentation\\Http\\PeopleController::CSRF_ID')) }}">
 				<twig:Form:Row>
 					<twig:Field label="{{ 'access.field.email'|trans }}" name="email" type="email" />
 					<twig:Field label="{{ 'settings.people.name'|trans }}" name="name" help="{{ 'settings.people.invite.name_help'|trans }}" :required="false" />
 				</twig:Form:Row>
-				<twig:Form:Actions><twig:Button label="{{ 'settings.people.invite.action'|trans }}" /></twig:Form:Actions>
+				<twig:Form:Actions><twig:Button label="{{ 'settings.people.invite.action'|trans }}" /><a class="btn" href="{{ path('settings_people') }}">{{ 'dialog.cancel'|trans }}</a></twig:Form:Actions>
 			</form>
 		</twig:Form:Section>
+		{% endif %}
 		</div></div>
 
 	</twig:Page>

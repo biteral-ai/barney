@@ -1,0 +1,273 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers\Infrastructure\Opencode;
+
+use App\Providers\Application\Port\AgentProgram;
+use App\Providers\Application\Port\ModelTokens;
+use App\Providers\Application\Port\ToolAccess;
+use App\Providers\Application\Port\TurnOutcome;
+use App\Providers\Application\Port\TurnRequest;
+use App\Providers\Domain\Provider\CredentialKind;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Providers, Infrastructure: Google's Gemini models (Gemini 4 Neon first), driven through opencode,
+ * the open-source agent program (docs/decisions/2026-11-29-opencode-google.md).
+ *
+ * The image downloads the pinned release from opencode's GitHub releases (the x64 "baseline" build,
+ * which runs on any x86-64 processor) and checks it against the SHA-256 digest GitHub gives for that
+ * file, taken when the version was chosen.
+ *
+ * A turn runs `opencode run --format json` (one JSON event per line) on the `barney` agent, with
+ * the whole of Barney's configuration given as OPENCODE_CONFIG_CONTENT, which opencode merges last,
+ * over the repository's own opencode configuration. Its permissions deny everything first and then
+ * allow only what the turn's ToolAccess allows (opencode keeps the last rule that matches), at the
+ * top level and on the agent, so neither a repository's rules nor another agent's widen them. A
+ * permission opencode would ask for is refused in `run`, never waited on. Barney's instructions are
+ * an `instructions` file and its skills a `skills.paths` folder, both in the turn's folder, the
+ * only folder outside the clone the agent may read.
+ *
+ * Paid with a Google AI Studio API key (GEMINI_API_KEY), billed per token: there is no subscription
+ * and no usage limit to report. opencode names no model in its output, so the tokens are put on
+ * the model the turn was started with.
+ */
+final readonly class OpencodeGoogleProgram implements AgentProgram
+{
+	public const string RELEASES = 'https://api.github.com/repos/anomalyco/opencode/releases/tags/v';
+	public const string ASSET = 'opencode-linux-x64-baseline.tar.gz';
+
+	/** The model a provider runs when it names none (opencode's own default is not Google's). */
+	public const string DEFAULT_MODEL = 'gemini-4-neon';
+
+	/** The agent every turn runs as, defined in the turn's configuration. */
+	public const string AGENT = 'barney';
+
+	/** opencode's permissions for ToolAccess::ReadOnly, after denying everything. */
+	public const array READ_ONLY_PERMISSIONS = ['read', 'glob', 'grep', 'list', 'skill'];
+
+	private const string PROVIDER = 'google';
+
+	public function __construct(private HttpClientInterface $http)
+	{
+	}
+
+	public function releaseChecksum(string $version): string
+	{
+		if (1 !== preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+			throw new \InvalidArgumentException('A version is three numbers, like 1.19.6.');
+		}
+		$release = $this->http->request('GET', self::RELEASES.$version, ['timeout' => 20, 'headers' => ['Accept' => 'application/vnd.github+json', 'User-Agent' => 'barney']]);
+		if (200 !== $release->getStatusCode()) {
+			throw new \RuntimeException('opencode '.$version.' was not found on its GitHub releases.');
+		}
+		$assets = $release->toArray()['assets'] ?? null;
+		foreach (\is_array($assets) ? $assets : [] as $asset) {
+			if (\is_array($asset) && self::ASSET === ($asset['name'] ?? null)) {
+				$digest = $asset['digest'] ?? null;
+				if (\is_string($digest) && 1 === preg_match('/^sha256:([a-f0-9]{64})$/', $digest, $match)) {
+					return $match[1];
+				}
+			}
+		}
+
+		throw new \RuntimeException('The release of opencode '.$version.' has no SHA-256 digest for '.self::ASSET.'.');
+	}
+
+	public function testedVersion(): string
+	{
+		return '1.19.6';
+	}
+
+	public function imageInstructions(string $version, string $checksum): string
+	{
+		$url = 'https://github.com/anomalyco/opencode/releases/download/v'.$version.'/'.self::ASSET;
+
+		return implode("\n", [
+			'# opencode '.$version.', checked against its release checksum (Providers context)',
+			'RUN curl -fsSL -o /tmp/opencode.tar.gz '.$url.' \\',
+			' && echo "'.$checksum.'  /tmp/opencode.tar.gz" | sha256sum -c - \\',
+			' && tar -xzf /tmp/opencode.tar.gz --no-same-owner -C /usr/local/bin opencode \\',
+			' && chmod 755 /usr/local/bin/opencode && rm /tmp/opencode.tar.gz',
+			'ENV OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_LSP_DOWNLOAD=1 OPENCODE_DISABLE_DEFAULT_PLUGINS=1',
+			'',
+		]);
+	}
+
+	public function credentialKinds(): array
+	{
+		return [CredentialKind::ApiKey];
+	}
+
+	public function credentialVariable(CredentialKind $kind): string
+	{
+		return match ($kind) {
+			CredentialKind::ApiKey => 'GEMINI_API_KEY',
+			CredentialKind::SubscriptionToken => throw new \InvalidArgumentException('Gemini through opencode is paid with an API key only.'),
+		};
+	}
+
+	public function turnFiles(TurnRequest $request): array
+	{
+		return [];
+	}
+
+	public function turnCommand(TurnRequest $request, ?string $model): array
+	{
+		$command = ['env', 'OPENCODE_CONFIG_CONTENT='.json_encode($this->configuration($request), \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR),
+			'opencode', 'run', '--format', 'json', '--agent', self::AGENT, '--model', self::PROVIDER.'/'.($model ?? self::DEFAULT_MODEL)];
+		if (null !== $request->sessionId) {
+			array_push($command, '--session', $request->sessionId);
+		}
+		// After `--`, a message that starts with a dash is still the message.
+		array_push($command, '--', $request->message);
+
+		return $command;
+	}
+
+	/**
+	 * opencode names a reasoning effort per model (`--variant`), and the names of Gemini 4 Neon's are
+	 * not documented: none is offered until they are known.
+	 */
+	public function effortLevels(): array
+	{
+		return [];
+	}
+
+	public function recommendedEffort(): ?string
+	{
+		return null;
+	}
+
+	public function reportsLimits(): bool
+	{
+		return false;
+	}
+
+	public function lightModel(): string
+	{
+		return 'gemini-3.5-flash-lite';
+	}
+
+	public function describeProgress(string $lines): array
+	{
+		$described = [];
+		foreach (explode("\n", $lines) as $line) {
+			$event = json_decode(trim($line), true);
+			if (!\is_array($event) || !\is_array($event['part'] ?? null)) {
+				continue;
+			}
+			$part = $event['part'];
+			if ('tool_use' === ($event['type'] ?? null) && \is_string($part['tool'] ?? null)) {
+				$input = \is_array($part['state'] ?? null) && \is_array($part['state']['input'] ?? null) ? $part['state']['input'] : [];
+				$subject = $input['filePath'] ?? $input['pattern'] ?? $input['name'] ?? $input['path'] ?? '';
+				$described[] = $part['tool'].(\is_string($subject) && '' !== $subject ? ' '.mb_substr($subject, 0, 160) : '');
+			} elseif ('text' === ($event['type'] ?? null) && \is_string($part['text'] ?? null) && '' !== trim($part['text'])) {
+				$described[] = '“'.mb_substr(trim((string) preg_replace('/\s+/', ' ', $part['text'])), 0, 160).'”';
+			}
+		}
+
+		return $described;
+	}
+
+	/**
+	 * The reply is the text of the turn's last step (the earlier steps' text came before their tool
+	 * calls). The tokens are the sum of every step's: opencode counts input without the cached part,
+	 * and output without the reasoning, which is billed as output, so both are added to output here.
+	 */
+	public function readTurn(string $output, ?string $model): TurnOutcome
+	{
+		$texts = [];
+		$sessionId = null;
+		$errored = false;
+		$finish = null;
+		$counts = ['input' => 0, 'output' => 0, 'cacheRead' => 0, 'cacheWrite' => 0];
+		foreach (explode("\n", $output) as $line) {
+			$event = json_decode(trim($line), true);
+			if (!\is_array($event)) {
+				continue;
+			}
+			$sessionId = \is_string($event['sessionID'] ?? null) ? $event['sessionID'] : $sessionId;
+			$part = \is_array($event['part'] ?? null) ? $event['part'] : [];
+			switch ($event['type'] ?? null) {
+				case 'step_start':
+					$texts = [];
+					break;
+				case 'text':
+					if (\is_string($part['text'] ?? null) && '' !== trim($part['text'])) {
+						$texts[] = trim($part['text']);
+					}
+					break;
+				case 'step_finish':
+					$finish = \is_string($part['reason'] ?? null) ? $part['reason'] : '';
+					$tokens = \is_array($part['tokens'] ?? null) ? $part['tokens'] : [];
+					$cache = \is_array($tokens['cache'] ?? null) ? $tokens['cache'] : [];
+					$counts['input'] += $this->int($tokens['input'] ?? 0);
+					$counts['output'] += $this->int($tokens['output'] ?? 0) + $this->int($tokens['reasoning'] ?? 0);
+					$counts['cacheRead'] += $this->int($cache['read'] ?? 0);
+					$counts['cacheWrite'] += $this->int($cache['write'] ?? 0);
+					break;
+				case 'error':
+					$errored = true;
+					break;
+			}
+		}
+		$tokens = 0 === array_sum($counts) ? [] : [new ModelTokens($model ?? self::DEFAULT_MODEL, $counts['input'], $counts['output'], $counts['cacheRead'], $counts['cacheWrite'])];
+
+		return new TurnOutcome(implode("\n\n", $texts), $sessionId, $errored || null === $finish || 'error' === $finish, $tokens, null);
+	}
+
+	/**
+	 * The turn's whole opencode configuration.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function configuration(TurnRequest $request): array
+	{
+		$permissions = $this->permissions($request);
+		$agent = ['mode' => 'primary', 'permission' => $permissions];
+		if ($request->light) {
+			$agent['prompt'] = 'You do one small task and answer with its result only.';
+		}
+		$configuration = [
+			'$schema' => 'https://opencode.ai/config.json',
+			'autoupdate' => false,
+			'share' => 'disabled',
+			'snapshot' => false,
+			'permission' => $permissions,
+			'agent' => [self::AGENT => $agent],
+		];
+		if (null !== $request->instructionsFile()) {
+			$configuration['instructions'] = [$request->instructionsFile()];
+		}
+		if (null !== $request->skillsFolder()) {
+			$configuration['skills'] = ['paths' => [$request->skillsFolder()]];
+		}
+
+		return $configuration;
+	}
+
+	/**
+	 * Everything denied first, then what the turn allows: opencode keeps the last rule that matches.
+	 *
+	 * @return array<string, string|array<string, string>>
+	 */
+	private function permissions(TurnRequest $request): array
+	{
+		$permissions = ['*' => 'deny'];
+		if (ToolAccess::ReadOnly === $request->tools) {
+			foreach (self::READ_ONLY_PERMISSIONS as $permission) {
+				$permissions[$permission] = 'allow';
+			}
+		}
+		$permissions['external_directory'] = null === $request->folder || ToolAccess::None === $request->tools ? 'deny' : ['*' => 'deny', $request->folder.'/*' => 'allow'];
+
+		return $permissions;
+	}
+
+	private function int(mixed $value): int
+	{
+		return \is_int($value) ? $value : (\is_float($value) ? (int) $value : 0);
+	}
+}

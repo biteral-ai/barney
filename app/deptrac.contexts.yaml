@@ -61,7 +61,7 @@ deptrac:
     InstructionsApi: [Shared, Vendor, Php, Instructions, ProjectsApi]
     # A turn brings the others together: where the project runs (Environments), what Barney gives it
     # (Instructions), the program and credential (Providers), and the host it runs on (Hosts).
-    Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
+    Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
     RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
     # A conversation lives on a job of the current project (Jobs, Projects), starts the agent's
     # turns and shows them (Runs), and names who wrote (Access).
