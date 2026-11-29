@@ -8,7 +8,7 @@ Start here before working in an area: read its note first, update it in the same
 | Projects | `app/src/Projects/CLAUDE.md` | Built: add, list, choose the current project |
 | Access | `app/src/Access/CLAUDE.md` | Built: invite, set up, sign in with a second factor, sign out |
 | Hosts | `app/src/Hosts/CLAUDE.md` | Built: add, trust, check a work host; Docker over SSH |
-| Environments | `app/src/Environments/CLAUDE.md` | Built: a project's container, clone, setup, start |
+| Environments | `app/src/Environments/CLAUDE.md` | Built: a project's container, clone, setup, start; what its containers use, read all the time |
 | Providers | `app/src/Providers/CLAUDE.md` | Built: Claude Code and Gemini (opencode) pinned and checked, credential, limits |
 | Instructions | `app/src/Instructions/CLAUDE.md` | Built: guides, rules, skills, global and per project |
 | Conversations | `app/src/Conversations/CLAUDE.md` | Built: a job's messages and Barney's answers |

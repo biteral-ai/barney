@@ -21,8 +21,10 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
 - **`Application`**: `AddHostCommand` (makes the key pair), `TrustHostKeyCommand`,
   `CheckHostCommand` (Docker answers and offers `sysbox-runc`), `FindHostQuery` (by key or id),
   `ListHostsQuery`, `ScanHostKeyQuery`. Ports `KeyPairs`, `HostKeyScanner`, and **`WorkHosts`, the
-  one way anything in Barney acts on a host**: `docker($hostId, $arguments, ...)` runs one Docker
-  command there, arguments as a list, never through a shell.
+  one way anything in Barney acts on a host** (with `WorkHostStreams`): `docker($hostId,
+  $arguments, ...)` runs one Docker command there, arguments as a list, never through a shell;
+  `WorkHostStreams::open()` starts one that keeps writing (`docker stats`) and answers a
+  `DockerStream` read without waiting (`ProcessDockerStream`, which drops what was read).
 - **`Infrastructure/Ssh`**: `SshWorkHosts` runs `docker -H ssh://barney-host-<key> ...`. It writes,
   from the database, under `app/var/ssh/` (mode 0700): the decrypted private key, a known_hosts
   holding only the pinned key, and a `Host barney-host-<key>` block (strict host key checking, one

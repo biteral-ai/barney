@@ -60,12 +60,40 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   `barney:environments:show <project>`.
 - Table `environments_environment`.
 
+## Figures: what the containers use
+
+For the dashboard (`docs/decisions/2026-11-29-dashboard.md`). Read all the time, never on a page's
+request: one `docker stats` sample takes about two seconds, a stream sends one a second.
+
+- **`Application/Figures/FiguresSampler`**, run by `barney:environments:sample` (the `sampler`
+  Compose service, restarted every hour like the workers): two feeds per project container, kept
+  open (`FeedSlot`): the container as its host sees it (`docker stats barney-<key>`: everything
+  inside it, the agent's turns included) and the containers inside it (`docker exec barney-<key>
+  docker stats`: its dev services). It reads which containers exist every 30 seconds
+  (`WatchedContainers`, every environment past `configured`, read afresh from the database), asks
+  each host its memory and processors once, saves every 2 seconds, and keeps each project's
+  total over the last hour, a point every 10 seconds.
+- **A feed that ends** (a stopped container, a host that does not answer) is forgotten at once
+  and opened again after 5 seconds, doubling to a minute at most; one silent for 30 seconds is
+  closed and opened again. Its reason is the project's `failure` until it gives figures again.
+- **Ports**: `ContainerFeeds` (`Infrastructure/Docker/DockerContainerFeeds`, through Hosts'
+  `WorkHostStreams`; `DockerStatsFrames` reads Docker's redrawn screen), `WatchedContainers`
+  (`DoctrineWatchedContainers`), `FiguresStore` (`Infrastructure/Figures/FileFiguresStore`:
+  `var/state/figures.json`, replaced whole by a rename; not in the database, which it would keep
+  busy, nor in backups, since it describes the moment).
+- **`ContainerFiguresQuery`** answers the latest figures and whether they are current (saved in
+  the last 15 seconds: older means the sampler is not running). `barney:environments:figures`
+  prints them. CPU is a percentage of one processor.
+
 ## Not here yet
 
 Secret files (a project's untracked `.env`), previews, removing an environment.
 
 ## Tests
 
+`tests/Environments/Figures` (Docker's frames read in pieces; a feed that ends forgotten at once
+and opened again less and less often; a silent one opened again; a project gone, its feeds closed;
+an hour of history at most; old figures say so; mutation-checked),
 `tests/Environments/Domain/EnvironmentTest` (nothing but names and limits reach the image and the
 container; stage order), `tests/Environments/Application/CreatingAnEnvironmentTest` (the path with
 a stand-in host: separate containers and volumes per project, failures kept, setup makes it

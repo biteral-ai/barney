@@ -53,10 +53,14 @@ services:
     App\Hosts\Application\Port\KeyPairs: '@App\Hosts\Infrastructure\Ssh\OpenSshKeyPairs'
     App\Hosts\Application\Port\HostKeyScanner: '@App\Hosts\Infrastructure\Ssh\OpenSshHostKeyScanner'
     App\Hosts\Application\Port\WorkHosts: '@App\Hosts\Infrastructure\Ssh\SshWorkHosts'
+    App\Hosts\Application\Port\WorkHostStreams: '@App\Hosts\Infrastructure\Ssh\SshWorkHosts'
 
     # ── Environments ──
     App\Environments\Domain\Environment\EnvironmentRepository: '@App\Environments\Infrastructure\Persistence\DoctrineEnvironmentRepository'
     App\Environments\Application\Port\ProjectContainers: '@App\Environments\Infrastructure\Docker\DockerProjectContainers'
+    App\Environments\Application\Port\ContainerFeeds: '@App\Environments\Infrastructure\Docker\DockerContainerFeeds'
+    App\Environments\Application\Port\WatchedContainers: '@App\Environments\Infrastructure\Persistence\DoctrineWatchedContainers'
+    App\Environments\Application\Port\FiguresStore: '@App\Environments\Infrastructure\Figures\FileFiguresStore'
 
     # ── Providers ──
     App\Providers\Domain\Provider\ProviderRepository: '@App\Providers\Infrastructure\Persistence\DoctrineProviderRepository'

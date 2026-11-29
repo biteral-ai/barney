@@ -1,8 +1,8 @@
 # Development environment, driven exclusively through the Taskfile (`task up`).
 #
-# Three services from one image: the Symfony application on FrankenPHP, the worker that does
-# long work in the background (building environments, cloning, setups, the agents' turns), and a
-# second worker for short work that must not wait behind it (naming jobs).
+# Four services from one image: the Symfony application on FrankenPHP, the workers (long work in
+# the background; short work that must not wait behind it), and the sampler, which reads what the
+# projects' containers use.
 # Their one SQLite database lives in app/var/data, so there is no database container.
 name: barney
 
@@ -67,6 +67,28 @@ services:
     healthcheck:
       disable: true
     stop_grace_period: 2m
+    depends_on:
+      - app
+
+  # Reads what every project's containers use, all the time (two `docker stats` per project
+  # container: from its host, and inside it), into var/state/figures.json for the pages. Restarts every hour like the
+  # workers, so code changes are picked up.
+  sampler:
+    image: barney/php-dev
+    container_name: barney-sampler
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      APP_ENV: dev
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./app:/app
+    working_dir: /app
+    command: ["php", "bin/console", "barney:environments:sample", "--time-limit=3600", "-v"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    stop_grace_period: 10s
     depends_on:
       - app
 

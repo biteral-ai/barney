@@ -99,6 +99,10 @@ save their progress as they go. Callers use the shared kernel's
 `CommandBus`, `QueryBus` and `EventBus` ports, which unwrap Messenger's failure wrapper so a broken
 rule arrives as the domain exception itself.
 
+Beside the workers, the `sampler` service (`barney:environments:sample`) runs no messages: it
+keeps a `docker stats` stream open per project container and leaves what they use in
+`var/state/figures.json`, for the pages to read (`app/src/Environments/CLAUDE.md`, "Figures").
+
 ## Persistence
 
 SQLite, one file per environment (`app/var/data/barney_<env>.db`), in write-ahead-log mode with a
