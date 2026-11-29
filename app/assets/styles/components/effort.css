@@ -1,16 +1,24 @@
 /*
- * Component Runs:Effort: a small track in the hover tone holding one option per level; each option
- * is a signal-strength icon whose filled bars are in the text's colour and the rest faint. The
- * chosen option is raised on the sheet's colour, as a segment; nothing is in the accent, which
- * belongs to the send button beside it. Keyboard focus rings the option.
+ * Component Runs:Effort: a quiet square button holding the chosen level's signal-strength icon
+ * (filled bars in the text's colour, the rest faint), and above it a menu of every level, each row
+ * its icon, its name and a tick on the chosen one. Nothing is in the accent, which belongs to the
+ * send button beside it. Keyboard focus rings the button and the row.
  */
-.barneyEffort { display: inline-flex; gap: 1px; padding: 2px; border-radius: var(--tblr-border-radius); background: var(--barney-hover); }
-.barneyEffortOption { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.625rem; margin: 0; border-radius: calc(var(--tblr-border-radius) - 2px); color: var(--tblr-secondary-color); cursor: pointer; }
-.barneyEffortOption input { position: absolute; opacity: 0; pointer-events: none; }
-.barneyEffortOption:hover { color: var(--tblr-body-color); }
-.barneyEffortOption:has(input:checked) { background: var(--tblr-bg-surface); color: var(--tblr-body-color); box-shadow: 0 1px 2px rgba(var(--tblr-body-color-rgb), .12), 0 0 0 1px rgba(var(--tblr-body-color-rgb), .06); }
-.barneyEffortOption:has(input:focus-visible) { outline: 2px solid var(--tblr-primary); outline-offset: 1px; }
-.barneyEffortOption:has(input:disabled) { opacity: .45; cursor: default; }
-.barneyEffortBars { width: auto; height: .75rem; }
+.barneyEffort { display: inline-flex; }
+.barneyEffortButton { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; padding: 0; border: var(--tblr-border-width) solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); background: var(--tblr-bg-surface); color: var(--tblr-body-color); }
+.barneyEffortButton:hover, .barneyEffortButton[aria-expanded="true"] { background: var(--barney-hover); }
+.barneyEffortButton:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 1px; }
+.barneyEffortButton:disabled { opacity: .45; }
+.barneyEffortBars { display: block; width: auto; height: .8125rem; }
 .barneyEffortBars .isOn { fill: currentColor; }
 .barneyEffortBars .isOff { fill: currentColor; opacity: .22; }
+
+.barneyEffortMenu { min-width: 15rem; padding: .25rem; font-size: .875rem; }
+.barneyEffortItem { display: flex; align-items: center; gap: .625rem; padding: .375rem .5rem; border-radius: 6px; cursor: pointer; }
+.barneyEffortItem input { position: absolute; opacity: 0; pointer-events: none; }
+.barneyEffortItem:has(input:focus-visible) { outline: 2px solid var(--tblr-primary); outline-offset: -2px; }
+.barneyEffortIcon { display: inline-flex; width: 1.5rem; justify-content: center; color: var(--tblr-secondary-color); }
+.barneyEffortName { flex: 1; }
+.barneyEffortTick { width: 1rem; height: 1rem; visibility: hidden; color: var(--tblr-body-color); }
+.barneyEffortItem:has(input:checked) .barneyEffortIcon { color: var(--tblr-body-color); }
+.barneyEffortItem:has(input:checked) .barneyEffortTick { visibility: visible; }

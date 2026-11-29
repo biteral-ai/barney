@@ -1,29 +1,41 @@
 {#
  # Runs:Effort (App\Runs\Presentation\Twig\Effort): how hard the AI may think on the turn this
- # message starts, beside the send button. One option per level of the project's AI program, lowest
- # first, each a signal-strength icon with one bar per level, as many filled as its own level; its
- # name in the tooltip and for screen readers. Radios named `effort` inside the message's form, so
- # the choice is sent with it. Quiet, never in the accent: sending is the box's main action. The
- # recommended level is chosen at first; the browser then remembers the last one chosen
- # (effort_controller.js, `barney.effort`). Renders nothing when the program has no effort setting
- # (effort.css). `disabled` while the box itself is (a turn runs).
+ # message starts, beside the send button. One quiet button showing the chosen level as a
+ # signal-strength icon (one bar per level, as many filled as the level); clicking it opens a menu
+ # above it with every level of the project's AI program, lowest first: its icon, its name ("Medium
+ # effort (recommended)") and a tick on the chosen one. The levels are radios named `effort` inside
+ # the message's form, so the choice is sent with it; choosing closes the menu. Never in the
+ # accent: sending is the box's main action. The recommended level is chosen at first; the browser
+ # then remembers the last one chosen (effort_controller.js, `barney.effort`). Renders nothing when
+ # the program has no effort setting (effort.css). `disabled` while the box itself is (a turn runs).
  #}
 {% set choice = this.choice %}
 {% if choice.levels is not empty %}
 	{% set count = choice.levels|length %}
-	<div class="barneyEffort" role="radiogroup" aria-label="{{ 'effort.label'|trans }}" data-controller="effort" data-effort-recommended-value="{{ choice.recommended }}">
-		{% for level in choice.levels %}
-			{% set rank = loop.index %}
-			{% set name = ('effort.level.' ~ level)|trans ~ (level == choice.recommended ? ' ' ~ 'effort.recommended'|trans : '') %}
-			<label class="barneyEffortOption" title="{{ name }}">
-				<input type="radio" name="effort" value="{{ level }}"{{ level == choice.recommended ? ' checked' }} data-effort-target="option" data-action="effort#remember" aria-label="{{ name }}"{{ this.disabled ? ' disabled' }}>
-				<svg class="barneyEffortBars" viewBox="0 0 {{ count * 4 - 1 }} 12" aria-hidden="true">
-					{% for bar in 1..count %}
-						{% set height = 3 + (9 * bar / count) %}
-						<rect x="{{ (bar - 1) * 4 }}" y="{{ 12 - height }}" width="3" height="{{ height }}" rx=".75" class="{{ bar <= rank ? 'isOn' : 'isOff' }}"/>
-					{% endfor %}
-				</svg>
-			</label>
-		{% endfor %}
+	{% macro bars(count, rank) %}
+		<svg class="barneyEffortBars" viewBox="0 0 {{ count * 4 - 1 }} 12" aria-hidden="true">
+			{% for bar in 1..count %}
+				{% set height = 3 + (9 * bar / count) %}
+				<rect x="{{ (bar - 1) * 4 }}" y="{{ 12 - height }}" width="3" height="{{ height }}" rx=".75" class="{{ bar <= rank ? 'isOn' : 'isOff' }}"/>
+			{% endfor %}
+		</svg>
+	{% endmacro %}
+	{% set recommendedRank = (choice.levels|keys|filter(i => choice.levels[i] == choice.recommended)|first ?: 0) + 1 %}
+	<div class="dropdown dropup barneyEffort" data-controller="effort">
+		<button type="button" class="barneyEffortButton" data-bs-toggle="dropdown" aria-expanded="false" data-effort-target="button"
+			title="{{ ('effort.level.' ~ choice.recommended)|trans }} {{ 'effort.recommended'|trans }}" aria-label="{{ 'effort.label'|trans }}: {{ ('effort.level.' ~ choice.recommended)|trans }}"{{ this.disabled ? ' disabled' }}>
+			<span data-effort-target="current">{{ _self.bars(count, recommendedRank) }}</span>
+		</button>
+		<div class="dropdown-menu dropdown-menu-end barneyEffortMenu" role="radiogroup" aria-label="{{ 'effort.label'|trans }}">
+			{% for level in choice.levels %}
+				{% set name = ('effort.level.' ~ level)|trans ~ (level == choice.recommended ? ' ' ~ 'effort.recommended'|trans : '') %}
+				<label class="dropdown-item barneyEffortItem">
+					<input type="radio" name="effort" value="{{ level }}"{{ level == choice.recommended ? ' checked' }} data-effort-target="option" data-action="effort#choose"{{ this.disabled ? ' disabled' }}>
+					<span class="barneyEffortIcon">{{ _self.bars(count, loop.index) }}</span>
+					<span class="barneyEffortName">{{ name }}</span>
+					{{ ux_icon('tabler:check', {class: 'icon barneyEffortTick', 'aria-hidden': 'true'}) }}
+				</label>
+			{% endfor %}
+		</div>
 	</div>
 {% endif %}
