@@ -4,10 +4,11 @@
  # "Current" badge on the newest of each family (the ones the message box shows first; the rows
  # come first too), its context window and longest answer in tokens, short ("1M", "64K"), whether it
  # reads images, and the effort levels it accepts. What the listing does not say is left blank. In a
- # `table-responsive` wrapper, so a narrow pane scrolls the table, never the page.
+ # `table-responsive` wrapper, so a narrow pane scrolls the table, never the page; its last row has
+ # no line of its own, the next section's hairline closes it (provider-models.css).
  #}
 {% props models %}
-<div {{ attributes.defaults({class: 'table-responsive'}) }}>
+<div {{ attributes.defaults({class: 'table-responsive providerModels'}) }}>
 	<table class="table table-vcenter">
 		<thead>
 			<tr>

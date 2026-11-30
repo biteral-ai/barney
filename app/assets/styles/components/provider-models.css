@@ -1,0 +1,6 @@
+/*
+ * Component Providers:Models: Tabler's table, ending on its last row with no line or margin of its
+ * own, so the next section's hairline is the only line under it.
+ */
+.providerModels .table { margin-bottom: 0; }
+.providerModels .table > tbody > tr:last-child > td { border-bottom-width: 0; }
