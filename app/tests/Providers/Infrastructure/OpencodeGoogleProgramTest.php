@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Providers\Infrastructure;
 
+use App\Providers\Application\Port\CredentialRefusedByProvider;
 use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Domain\Provider\CredentialKind;
+use App\Providers\Domain\Provider\ProviderModel;
 use App\Providers\Infrastructure\Opencode\OpencodeGoogleProgram;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -16,7 +18,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * Protects how Barney drives Gemini through opencode: a read-only turn can read and nothing more,
  * whatever the repository configures (Barney's configuration comes last, denying first), the image
  * refuses a binary that is not the pinned release, and the tokens of a turn are read correctly
- * (they are the ledger).
+ * (they are the ledger), and the account's Gemini models are listed with the key in a header,
+ * never in the address.
  */
 final class OpencodeGoogleProgramTest extends TestCase
 {
@@ -159,5 +162,49 @@ final class OpencodeGoogleProgramTest extends TestCase
 		self::assertIsArray($agent);
 
 		return $agent;
+	}
+
+	public function testTheGeminiModelsThatWriteAreListedTheNewestStableOfEachFamilyCurrent(): void
+	{
+		$asked = [];
+		$program = new OpencodeGoogleProgram(new MockHttpClient(static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+			$headers = $options['normalized_headers'] ?? [];
+			\assert(\is_array($headers));
+			$asked[] = ['url' => $url, 'headers' => $headers];
+
+			return new MockResponse((string) json_encode(['models' => [
+				['name' => 'models/gemini-3.5-flash-lite', 'displayName' => 'Gemini 3.5 Flash Lite', 'inputTokenLimit' => 1048576, 'supportedGenerationMethods' => ['generateContent']],
+				['name' => 'models/gemini-4-neon', 'displayName' => 'Gemini 4 Neon', 'inputTokenLimit' => 2097152, 'supportedGenerationMethods' => ['generateContent', 'countTokens']],
+				['name' => 'models/gemini-4-neon-preview-11-2026', 'displayName' => 'Gemini 4 Neon Preview', 'supportedGenerationMethods' => ['generateContent']],
+				['name' => 'models/gemini-3-neon', 'displayName' => 'Gemini 3 Neon', 'supportedGenerationMethods' => ['generateContent']],
+				['name' => 'models/text-embedding-5', 'displayName' => 'Embedding', 'supportedGenerationMethods' => ['embedContent']],
+				['name' => 'models/gemini-embedding-2', 'displayName' => 'Gemini Embedding', 'supportedGenerationMethods' => ['embedContent']],
+			]]));
+		}));
+
+		$models = $program->listModels(CredentialKind::ApiKey, 'AIzaSyThisIsNotARealKeyButLongEnough');
+
+		self::assertSame(['gemini-4-neon', 'gemini-4-neon-preview-11-2026', 'gemini-3.5-flash-lite', 'gemini-3-neon'], array_map(static fn (ProviderModel $model): string => $model->id, $models), 'Only what writes, newest version first');
+		self::assertSame([true, false, true, false], array_map(static fn (ProviderModel $model): bool => $model->current, $models), 'A preview is never current; an older version of a family is not');
+		self::assertSame(2097152, $models[0]->contextWindow);
+		self::assertStringNotContainsString('AIzaSy', $asked[0]['url'], 'The key is never in the address');
+		self::assertSame(['x-goog-api-key: AIzaSyThisIsNotARealKeyButLongEnough'], $asked[0]['headers']['x-goog-api-key'] ?? null);
+	}
+
+	public function testAKeyGoogleRefusesIsTold(): void
+	{
+		$program = new OpencodeGoogleProgram(new MockHttpClient(new MockResponse('{"error":{"code":400,"status":"INVALID_ARGUMENT"}}', ['http_code' => 400])));
+
+		$this->expectException(CredentialRefusedByProvider::class);
+		$program->listModels(CredentialKind::ApiKey, 'AIzaSyThisIsNotARealKeyButLongEnough');
+	}
+
+	public function testAProviderThatCannotBeReachedIsAFailureNotARefusal(): void
+	{
+		$program = new OpencodeGoogleProgram(new MockHttpClient(new MockResponse('', ['error' => 'Connection timed out'])));
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('could not be read');
+		$program->listModels(CredentialKind::ApiKey, 'AIzaSyThisIsNotARealKeyButLongEnough');
 	}
 }

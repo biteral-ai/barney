@@ -37,6 +37,9 @@
 		{% if hosts is empty %}
 			<twig:Notice tone="warning" text="{{ 'settings.projects.needs_host'|trans }}" />
 		{% endif %}
+		{% if providers is empty and (project is null or environment is null) %}
+			<twig:Notice tone="warning" text="{{ 'settings.projects.needs_provider'|trans }}" />
+		{% endif %}
 
 		{% if project is null or environment is null %}
 			<twig:Form:Section title="{{ project ? 'settings.projects.environment_title'|trans : null }}" lead="{{ project ? 'settings.projects.describe.lead'|trans : 'settings.projects.help'|trans ~ ' ' ~ 'settings.projects.new.lead'|trans }}">
@@ -50,7 +53,7 @@
 					<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.repository'|trans }}" name="repository" width="wide" value="{{ form.repository ?? '' }}" help="{{ 'settings.projects.field.repository_help'|trans }}" placeholder="git@github.com:owner/name.git" /></twig:Form:Row>
 					<twig:Form:Row>
 						<twig:Field:Choice label="{{ 'settings.projects.field.host'|trans }}" name="host" :choices="hosts" value="{{ form.host ?? '' }}" />
-						<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers|map((label, key) => key == '' ? 'settings.projects.field.no_provider'|trans : label)" value="{{ form.provider ?? (providers|keys|last) }}" />
+						{% if providers is not empty %}<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers" value="{{ form.provider ?? (providers|keys|first) }}" />{% endif %}
 					</twig:Form:Row>
 					<details class="mb-3">
 						<summary class="text-secondary small mb-2">{{ 'settings.projects.more'|trans }}</summary>
@@ -107,6 +110,16 @@
 					{% if environment.activityLog and stage != 'created' %}
 						<details class="mt-4"><summary class="text-secondary">{{ 'settings.projects.last_output'|trans }}</summary><twig:Log text="{{ environment.activityLog }}" /></details>
 					{% endif %}
+					{% if stage != 'configured' and providers is not empty %}
+						<twig:Form:Section title="{{ 'settings.projects.field.provider'|trans }}" lead="{{ 'settings.projects.provider.lead'|trans }}">
+							<form method="post">
+								<input type="hidden" name="_token" value="{{ token }}">
+								<input type="hidden" name="action" value="provider">
+								<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers" value="{{ environment.provider ?? (providers|keys|first) }}" />
+								<twig:Form:Actions><twig:Button label="{{ 'settings.projects.provider.action'|trans }}" /></twig:Form:Actions>
+							</form>
+						</twig:Form:Section>
+					{% endif %}
 				{% endif %}
 			</div>
 		{% endif %}
@@ -119,7 +132,7 @@
 						('settings.projects.field.repository'|trans): environment.repository,
 						('settings.projects.field.host'|trans): environment.host,
 						('settings.projects.container_label'|trans): {text: environment.container, code: true, badge: ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans, state: environment.running is null ? null : (environment.running ? 'ok' : 'problem')},
-						('settings.projects.field.provider'|trans): environment.provider ?? 'settings.projects.field.no_provider'|trans,
+						('settings.projects.field.provider'|trans): environment.provider ? (providers[environment.provider] ?? environment.provider) : 'settings.projects.field.no_provider'|trans,
 						('settings.projects.field.packages'|trans): environment.packages|join(', '),
 						('settings.projects.field.limits'|trans): environment.limits|join(', '),
 					}" />

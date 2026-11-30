@@ -11,6 +11,7 @@ use App\Providers\Domain\Provider\ProviderId;
 use App\Providers\Domain\Provider\ProviderKind;
 use App\Providers\Domain\Provider\ProviderRepository;
 use App\Shared\Application\Bus\AsCommandHandler;
+use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Domain\Time\Clock;
 
@@ -20,7 +21,8 @@ use App\Shared\Domain\Time\Clock;
  * the environments use and which never changes, is made from its name (Shared's KeyFromName:
  * `claude`, then `claude-2` for a second Claude account). The credential is stored with it, in the same transaction, so a
  * provider is never left without one; a credential the program cannot take is refused before
- * anything is added.
+ * anything is added. Its check is queued at once (CheckCredentialCommand): the page it lands on
+ * follows it.
  */
 #[AsCommandHandler]
 final readonly class AddProviderHandler
@@ -30,6 +32,7 @@ final readonly class AddProviderHandler
 		private AgentPrograms $programs,
 		private CredentialPolicy $credentials,
 		private Clock $clock,
+		private CommandBus $commands,
 	) {
 	}
 
@@ -46,6 +49,7 @@ final readonly class AddProviderHandler
 		$provider = Provider::add(ProviderId::generate(), $key, $command->name, $kind, $version, $program->releaseChecksum($version), $this->clock->now());
 		$this->credentials->store($provider, $command->credentialKind, $command->credential);
 		$this->providers->add($provider);
+		$this->commands->dispatch(new CheckCredentialCommand($key));
 
 		return $key;
 	}

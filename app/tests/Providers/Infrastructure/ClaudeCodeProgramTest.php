@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Tests\Providers\Infrastructure;
 
+use App\Providers\Application\Port\CredentialRefusedByProvider;
 use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Domain\Provider\CredentialKind;
+use App\Providers\Domain\Provider\ProviderModel;
 use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Protects how Barney drives Claude Code: a turn gets exactly the tools it allows and nothing from
  * the host user's own setup, the image refuses a binary that is not the pinned release, and the
- * tokens and limits of a turn are read correctly (they are the ledger).
+ * tokens and limits of a turn are read correctly (they are the ledger), and the account's models
+ * are listed from Anthropic with each kind of credential as Claude Code sends it, the newest of
+ * each family current and only ids fit for the command line kept.
  */
 final class ClaudeCodeProgramTest extends TestCase
 {
@@ -121,5 +126,77 @@ final class ClaudeCodeProgramTest extends TestCase
 	public function testATurnWithoutAResultIsAFailure(): void
 	{
 		self::assertTrue($this->program->readTurn("not json\n", 'claude-sonnet-5-5')->failed);
+	}
+
+	public function testTheAccountsModelsAreListedTheNewestOfEachFamilyCurrent(): void
+	{
+		$asked = [];
+		$program = new ClaudeCodeProgram(new MockHttpClient(static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+			$headers = $options['normalized_headers'] ?? [];
+			\assert(\is_array($headers));
+			$asked[] = $headers;
+
+			return new MockResponse((string) json_encode(['data' => [
+				['id' => 'claude-haiku-4-5', 'display_name' => 'Claude Haiku 4.5', 'created_at' => '2025-10-01T00:00:00Z', 'max_input_tokens' => 200000, 'capabilities' => ['image_input' => ['supported' => true], 'effort' => ['supported' => false]]],
+				['id' => 'claude-opus-5-5', 'display_name' => 'Claude Opus 5.5', 'created_at' => '2026-10-01T00:00:00Z', 'max_input_tokens' => 1000000, 'capabilities' => ['image_input' => ['supported' => true], 'effort' => ['supported' => true, 'low' => ['supported' => true], 'medium' => ['supported' => true], 'high' => ['supported' => true], 'xhigh' => ['supported' => true], 'max' => ['supported' => true]]]],
+				['id' => 'claude-opus-4-6', 'display_name' => 'Claude Opus 4.6', 'created_at' => '2026-02-01T00:00:00Z', 'max_input_tokens' => 1000000, 'capabilities' => ['image_input' => ['supported' => true], 'effort' => ['supported' => true, 'low' => ['supported' => true], 'medium' => ['supported' => true], 'high' => ['supported' => true], 'xhigh' => ['supported' => false], 'max' => ['supported' => true]]]],
+				['id' => 'claude-haiku-5-5', 'display_name' => 'Claude Haiku 5.5', 'created_at' => '2026-11-01T00:00:00Z'],
+				['id' => 'claude-opus-5-5; rm -rf /', 'display_name' => 'Not a model', 'created_at' => '2026-12-01T00:00:00Z'],
+			], 'has_more' => false, 'last_id' => 'claude-haiku-5-5']));
+		}));
+
+		$models = $program->listModels(CredentialKind::SubscriptionToken, 'sk-ant-oat01-thisisnotarealtokenbutlongenough');
+
+		self::assertSame(['claude-opus-5-5', 'claude-opus-4-6', 'claude-haiku-5-5', 'claude-haiku-4-5'], array_map(static fn (ProviderModel $model): string => $model->id, $models), 'Most capable family first, newest first; an id unfit for a command line is left out');
+		self::assertSame([true, false, true, false], array_map(static fn (ProviderModel $model): bool => $model->current, $models), 'The newest of each family is current');
+		self::assertSame('Opus 5.5', $models[0]->name);
+		self::assertSame(1000000, $models[0]->contextWindow);
+		self::assertTrue($models[0]->images);
+		self::assertSame(['low', 'medium', 'high', 'max'], $models[1]->effortLevels, 'Only the levels the model accepts');
+		self::assertSame([], $models[3]->effortLevels, 'A model without effort takes none');
+		self::assertNull($models[2]->effortLevels, 'Not said: unknown, not none');
+		self::assertNull($models[2]->images);
+		self::assertSame(['Authorization: Bearer sk-ant-oat01-thisisnotarealtokenbutlongenough'], $asked[0]['authorization'] ?? null, 'A subscription token goes as Claude Code sends it');
+		self::assertSame(['anthropic-beta: oauth-2025-04-20'], $asked[0]['anthropic-beta'] ?? null);
+		self::assertArrayNotHasKey('x-api-key', $asked[0]);
+	}
+
+	public function testAnApiKeyGoesInItsHeaderAndARefusalIsTold(): void
+	{
+		$asked = [];
+		$program = new ClaudeCodeProgram(new MockHttpClient(static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+			$headers = $options['normalized_headers'] ?? [];
+			\assert(\is_array($headers));
+			$asked[] = $headers;
+
+			return new MockResponse('{"type":"error","error":{"type":"authentication_error"}}', ['http_code' => 401]);
+		}));
+
+		try {
+			$program->listModels(CredentialKind::ApiKey, 'sk-ant-api03-thisisnotarealkeybutlongenough');
+			self::fail('A refused key must be told');
+		} catch (CredentialRefusedByProvider $refused) {
+			self::assertStringNotContainsString('thisisnotarealkey', $refused->getMessage(), 'The message never holds the key');
+		}
+		self::assertSame(['x-api-key: sk-ant-api03-thisisnotarealkeybutlongenough'], $asked[0]['x-api-key'] ?? null);
+		self::assertArrayNotHasKey('authorization', $asked[0]);
+	}
+
+	public function testAListingOverSeveralPagesIsReadToItsEnd(): void
+	{
+		$pages = [
+			['data' => [['id' => 'claude-opus-5-5', 'display_name' => 'Claude Opus 5.5', 'created_at' => '2026-10-01T00:00:00Z']], 'has_more' => true, 'last_id' => 'claude-opus-5-5'],
+			['data' => [['id' => 'claude-sonnet-5-5', 'display_name' => 'Claude Sonnet 5.5', 'created_at' => '2026-10-01T00:00:00Z']], 'has_more' => false, 'last_id' => 'claude-sonnet-5-5'],
+		];
+		$after = [];
+		$program = new ClaudeCodeProgram(new MockHttpClient(static function (string $method, string $url) use (&$pages, &$after): MockResponse {
+			parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
+			$after[] = $query['after_id'] ?? null;
+
+			return new MockResponse((string) json_encode(array_shift($pages)));
+		}));
+
+		self::assertCount(2, $program->listModels(CredentialKind::ApiKey, 'sk-ant-api03-thisisnotarealkeybutlongenough'));
+		self::assertSame([null, 'claude-opus-5-5'], $after);
 	}
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Presentation\Http;
 
 use App\Providers\Application\Command\AddProviderCommand;
+use App\Providers\Application\Command\CheckCredentialCommand;
 use App\Providers\Application\Command\ConfigureProviderCommand;
 use App\Providers\Application\Command\SetProviderCredentialCommand;
 use App\Providers\Application\Port\AgentPrograms;
@@ -28,14 +29,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
- * Providers, Presentation: Settings, Providers, and the first steps of the wizard that adds one
- * (docs/decisions/2026-11-29-provider-wizard.md). The section opens on its empty state. + shows
- * every kind of provider as a banner (any kind can be added again: one provider per account); the
- * chosen one asks only for a name, its own name by default, and its credential, of a kind its
- * program takes. Barney pins the version it was last tested with; the wizard goes on with the
- * projects (Runs' ProviderSetupController). A provider's page changes its credential or version and
- * shows its default model and the limits it last reported. The model is chosen per message, in the
- * box (Runs:Model).
+ * Providers, Presentation: Settings, Providers, and adding one
+ * (docs/decisions/2026-11-30-providers-from-the-project.md). The section opens on its empty state.
+ * + shows every kind of provider as a banner (any kind can be added again: one provider per
+ * account); the chosen one asks only for a name, its own name by default, and its credential, of a
+ * kind its program takes. Barney pins the version it was last tested with and lands on the
+ * provider's page, which follows the check of the credential (CheckCredentialCommand) and lists the
+ * models it found. A provider's page changes its credential or version, checks it again, and shows
+ * its default model and the limits it last reported. Which provider a project uses is chosen with
+ * the project (Settings, Projects); the model per message, in the box (Runs:Model).
  */
 final readonly class ProvidersController
 {
@@ -81,7 +83,7 @@ final readonly class ProvidersController
 				$key = $this->commands->dispatch(new AddProviderCommand($kind, $request->request->getString('name'), $request->request->getString('credentialKind'), $request->request->getString('credential')));
 				\assert(\is_string($key));
 
-				return new RedirectResponse($this->urls->generate('settings_provider_setup', ['key' => $key]));
+				return new RedirectResponse($this->urls->generate('settings_provider', ['key' => $key]));
 			} catch (DomainException|\InvalidArgumentException|\RuntimeException $refused) {
 				$problem = $refused->getMessage();
 			}
@@ -112,7 +114,9 @@ final readonly class ProvidersController
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
 			try {
-				if ($request->request->has('credential')) {
+				if ('check' === $request->request->getString('action')) {
+					$this->commands->dispatch(new CheckCredentialCommand($key));
+				} elseif ($request->request->has('credential')) {
 					$this->commands->dispatch(new SetProviderCredentialCommand($key, $request->request->getString('credentialKind'), $request->request->getString('credential')));
 				} else {
 					$this->commands->dispatch(new ConfigureProviderCommand($key, $provider->kind, $request->request->getString('version')));

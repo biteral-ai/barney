@@ -44,6 +44,14 @@ final readonly class TurnRequest
 	}
 
 	/**
+	 * The same request with another effort (null: the program's own default).
+	 */
+	public function withEffort(?string $effort): self
+	{
+		return new self($this->message, $this->sessionId, $this->tools, $this->folder, $this->instructions, $this->skills, $this->light, $effort, $this->model);
+	}
+
+	/**
 	 * The guidance file inside the container, or null when the turn has none.
 	 */
 	public function instructionsFile(): ?string

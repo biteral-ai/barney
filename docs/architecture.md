@@ -24,7 +24,9 @@ same change.
                                                               └──────────────────────────┘
 
 - **The app** records, shows and stores decisions. It never runs git, ssh to production, or an AI
-  itself. A compromised app can lie to the owner and send words to an agent; it cannot reach
+  itself. The one call it makes to an AI provider is checking a credential: the provider's models
+  listing, which spends no tokens, from the quick worker
+  (`docs/decisions/2026-11-30-providers-from-the-project.md`). A compromised app can lie to the owner and send words to an agent; it cannot reach
   production, because the work host's guards (deny rules, hooks, a runner user without production
   credentials) stay in force whatever it sends.
 - **The work host** runs nothing of Barney's: the app drives its Docker over SSH with a key that
@@ -57,7 +59,7 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Jobs | Work jobs: their phase and turn, their titles, folders and archive | Built: open, start by writing, titles, folders, archive, delete; the job list |
 | Conversations | The messages of a job, drafts and studies attached to it | Built: messages, Barney's answers, the thread on the job's page |
 | Runs | What the roles did on a job: each turn, its actions, its tokens; naming a job | Built: turns in the worker, followed live, resumed, the ledger; read-only; namings on the quick worker |
-| Providers | The AI providers: program and pinned version, credential, last reported limits | Built: Claude Code, Gemini through opencode; added by a wizard that switches the chosen projects and checks the provider (`docs/decisions/2026-11-29-provider-wizard.md`) |
+| Providers | The AI providers: program and pinned version, credential, last reported limits, the models the account offers | Built: Claude Code, Gemini through opencode; added from a name and a key, which Barney checks with the provider itself, listing the account's models; a project chooses its provider (`docs/decisions/2026-11-30-providers-from-the-project.md`) |
 | Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (Settings, Instructions; console) |
 | Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check (Settings, Hosts; console) |
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (Settings, Projects; console); a project's own network and a bound on processes |
@@ -96,8 +98,10 @@ three workers, each on its own transport in the database: `Work` on `work` (the 
 service: the agents' turns, followed a step at a time, each step a message that queues the next,
 so no worker waits on a turn), `LongWork` on `steps` (`worker-steps`: an environment's build,
 clone and setup, up to an hour in one piece), and `QuickWork` on `quick` (`worker-quick`: naming a
-job, a backup), which also consumes the schedules (`scheduler_backups`: a backup when due;
-`scheduler_runs`: turns left open past their time are failed). A message whose handler throws is
+job, a backup, a provider's credential checked), which also consumes the schedules
+(`scheduler_backups`: a backup when due; `scheduler_runs`: turns left open past their time are
+failed; `scheduler_providers`: every provider's credential checked and its models listed again,
+once a day). A message whose handler throws is
 kept in the `failed` transport; one a killed worker never finished is given again after
 `redeliver_timeout`. The work bus has no transaction middleware: its handlers save as they go. Callers use the shared kernel's
 `CommandBus`, `QueryBus` and `EventBus` ports, which unwrap Messenger's failure wrapper so a broken

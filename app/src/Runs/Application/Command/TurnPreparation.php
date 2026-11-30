@@ -103,19 +103,6 @@ final readonly class TurnPreparation
 	}
 
 	/**
-	 * A check of the provider: its own model, no instructions, no skills, no tools, no session;
-	 * only the question.
-	 *
-	 * @return array{files: TurnFiles, turn: PreparedTurn}
-	 */
-	public function prepareCheck(EnvironmentTarget $target, string $question): array
-	{
-		$turn = $this->queries->ask(new PrepareTurnQuery((string) $target->provider, new TurnRequest($question)), PreparedTurn::class);
-
-		return ['files' => new TurnFiles($turn->files), 'turn' => $turn];
-	}
-
-	/**
 	 * @return array{files: TurnFiles, turn: PreparedTurn}
 	 */
 	public function prepare(EnvironmentTarget $target, string $project, string $turnId, string $message, ?string $sessionId, string $preface = '', ?string $effort = null, ?string $model = null): array

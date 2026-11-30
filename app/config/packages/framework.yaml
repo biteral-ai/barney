@@ -11,5 +11,8 @@ framework:
 when@test:
     framework:
         test: true
+        # No test reaches the network (tests/Support/NoNetwork).
+        http_client:
+            mock_response_factory: App\Tests\Support\NoNetwork
         session:
             storage_factory_id: session.storage.factory.mock_file

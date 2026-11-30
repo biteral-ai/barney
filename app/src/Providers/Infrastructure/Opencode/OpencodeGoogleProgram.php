@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Providers\Infrastructure\Opencode;
 
 use App\Providers\Application\Port\AgentProgram;
+use App\Providers\Application\Port\CredentialRefusedByProvider;
 use App\Providers\Application\Port\ModelTokens;
 use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnOutcome;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Domain\Provider\CredentialKind;
+use App\Providers\Domain\Provider\ProviderModel;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpFailure;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -49,6 +52,11 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 	public const array READ_ONLY_PERMISSIONS = ['read', 'glob', 'grep', 'list', 'skill'];
 
 	private const string PROVIDER = 'google';
+
+	public const string MODELS = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+	/** More pages than any account has models: a listing that never ends stops here. */
+	private const int MAX_PAGES = 10;
 
 	public function __construct(private HttpClientInterface $http)
 	{
@@ -135,6 +143,91 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 	 * Google's models in opencode's catalog, without its `google/` prefix (added in turnCommand()).
 	 * Gemini 4 Neon is the default: opencode's own default is not Google's.
 	 */
+	/**
+	 * Google's models listing (`GET /v1beta/models`, the key in the `x-goog-api-key` header, never
+	 * in the address), page by page, keeping the Gemini models that generate content. The newest
+	 * stable model of each family (`gemini-<version>-<family>`, by its version) is current; previews,
+	 * experiments, aliases and numbered snapshots are listed but never current. The listing says
+	 * nothing of images or effort.
+	 */
+	public function listModels(CredentialKind $kind, #[\SensitiveParameter] string $credential): array
+	{
+		if (CredentialKind::ApiKey !== $kind) {
+			throw new \InvalidArgumentException('Gemini through opencode takes an API key only.');
+		}
+		try {
+			$listed = [];
+			$token = null;
+			for ($page = 0; $page < self::MAX_PAGES; ++$page) {
+				$response = $this->http->request('GET', self::MODELS, ['timeout' => 20, 'headers' => ['x-goog-api-key' => $credential], 'query' => ['pageSize' => 1000] + (null === $token ? [] : ['pageToken' => $token])]);
+				$status = $response->getStatusCode();
+				if (400 === $status || 401 === $status || 403 === $status) {
+					throw new CredentialRefusedByProvider('Google refused the API key (wrong, deleted, or without access to the Gemini API).');
+				}
+				if (200 !== $status) {
+					throw new \RuntimeException('Google\'s models listing answered with status '.$status.'.');
+				}
+				$body = $response->toArray(false);
+				foreach (\is_array($body['models'] ?? null) ? $body['models'] : [] as $model) {
+					if (\is_array($model)) {
+						$listed[] = $model;
+					}
+				}
+				$token = \is_string($body['nextPageToken'] ?? null) && '' !== $body['nextPageToken'] ? $body['nextPageToken'] : null;
+				if (null === $token) {
+					return self::catalogue($listed);
+				}
+			}
+
+			throw new \RuntimeException('Google\'s models listing did not end.');
+		} catch (HttpFailure $failure) {
+			throw new \RuntimeException('Google\'s models listing could not be read: '.$failure->getMessage(), 0, $failure);
+		}
+	}
+
+	/**
+	 * The listed Gemini models that generate content, newest version first.
+	 *
+	 * @param list<array<mixed>> $listed
+	 *
+	 * @return list<ProviderModel>
+	 */
+	private static function catalogue(array $listed): array
+	{
+		$found = [];
+		$newest = [];
+		foreach ($listed as $model) {
+			$methods = $model['supportedGenerationMethods'] ?? null;
+			if (!\is_string($model['name'] ?? null) || 1 !== preg_match('/^models\/(gemini-(\d+(?:\.\d+)?)(?:-([a-z0-9.-]+))?)$/D', $model['name'], $match)
+				|| !\is_array($methods) || !\in_array('generateContent', $methods, true)) {
+				continue;
+			}
+			$family = $match[3] ?? '';
+			$stable = 1 !== preg_match('/(?:^|-)(?:preview|exp|experimental|latest|\d{3})(?:-|$)/', $family);
+			$found[] = ['model' => $model, 'id' => $match[1], 'version' => $match[2], 'family' => $family, 'stable' => $stable];
+			if ($stable && (!isset($newest[$family]) || version_compare($match[2], $newest[$family], '>'))) {
+				$newest[$family] = $match[2];
+			}
+		}
+		usort($found, static fn (array $a, array $b): int => 0 !== version_compare($b['version'], $a['version']) ? version_compare($b['version'], $a['version']) : strcmp($a['id'], $b['id']));
+		$models = [];
+		foreach ($found as $each) {
+			$model = $each['model'];
+			try {
+				$models[] = new ProviderModel(
+					$each['id'],
+					\is_string($model['displayName'] ?? null) && '' !== trim($model['displayName']) ? $model['displayName'] : $each['id'],
+					$each['stable'] && ($newest[$each['family']] ?? null) === $each['version'],
+					\is_int($model['inputTokenLimit'] ?? null) && $model['inputTokenLimit'] > 0 ? $model['inputTokenLimit'] : null,
+				);
+			} catch (\InvalidArgumentException) {
+				// A name or id Barney would not put on a command line is left out.
+			}
+		}
+
+		return $models;
+	}
+
 	public function models(): array
 	{
 		return [

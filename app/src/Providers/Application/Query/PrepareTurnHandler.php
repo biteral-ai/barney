@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Providers\Application\Query;
 
 use App\Providers\Application\Command\ProviderNotReady;
+use App\Providers\Application\ModelChoice;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Domain\Provider\ProviderRepository;
 use App\Shared\Application\Bus\AsQueryHandler;
 use App\Shared\Application\Port\Secrets;
 
 /**
- * Providers, Application: handles PrepareTurnQuery.
+ * Providers, Application: handles PrepareTurnQuery. The model and the effort are ModelChoice's: one
+ * the provider does not offer becomes its default, a level the model refuses its program's own.
  */
 #[AsQueryHandler]
 final readonly class PrepareTurnHandler
@@ -20,6 +22,7 @@ final readonly class PrepareTurnHandler
 		private ProviderRepository $providers,
 		private AgentPrograms $programs,
 		private Secrets $secrets,
+		private ModelChoice $choice,
 	) {
 	}
 
@@ -36,19 +39,14 @@ final readonly class PrepareTurnHandler
 		}
 		$program = $this->programs->for($provider->kind());
 
-		$model = $query->request->light ? $program->lightModel() : self::model($program->models(), $program->defaultModel(), $query->request->model);
+		$request = $query->request;
+		if ($request->light) {
+			$model = $program->lightModel();
+		} else {
+			$model = $this->choice->model($provider, $request->model);
+			$request = $request->withEffort($this->choice->effort($provider, $model, $request->effort));
+		}
 
-		return new PreparedTurn($program->turnCommand($query->request, $model), $program->turnFiles($query->request), $program->credentialVariable($kind), $this->secrets->decrypt($encrypted));
-	}
-
-	/**
-	 * The model asked for when the program offers it, its default otherwise: a name that is not one
-	 * of the program's models never reaches its command line.
-	 *
-	 * @param array<string, string> $models
-	 */
-	public static function model(array $models, string $default, ?string $asked): string
-	{
-		return null !== $asked && \array_key_exists($asked, $models) ? $asked : $default;
+		return new PreparedTurn($program->turnCommand($request, $model), $program->turnFiles($request), $program->credentialVariable($kind), $this->secrets->decrypt($encrypted));
 	}
 }

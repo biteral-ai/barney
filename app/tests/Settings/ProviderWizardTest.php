@@ -4,60 +4,44 @@ declare(strict_types=1);
 
 namespace App\Tests\Settings;
 
-use App\Environments\Application\Command\CloneRepositoryCommand;
-use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
-use App\Environments\Application\Port\ProjectContainers;
-use App\Environments\Application\Query\EnvironmentView;
-use App\Environments\Application\Query\ShowEnvironmentQuery;
-use App\Hosts\Application\Command\AddHostCommand;
-use App\Projects\Application\Command\AddProjectCommand;
-use App\Providers\Application\Command\ConfigureProviderCommand;
-use App\Providers\Application\Command\SetProviderCredentialCommand;
-use App\Providers\Application\Port\AgentProgram;
-use App\Providers\Application\Port\AgentPrograms;
+use App\Providers\Application\Query\FindProviderQuery;
 use App\Providers\Application\Query\ListProvidersQuery;
+use App\Providers\Application\Query\ModelView;
 use App\Providers\Application\Query\ProvidersView;
-use App\Providers\Domain\Provider\ProviderKind;
-use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
+use App\Providers\Application\Query\ProviderView;
 use App\Providers\Infrastructure\Opencode\OpencodeGoogleProgram;
-use App\Runs\Application\Port\TurnRunner;
-use App\Runs\Application\Query\ProviderCheckQuery;
-use App\Runs\Application\Query\ProviderCheckView;
-use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
-use App\Tests\Support\StandInContainers;
-use App\Tests\Support\StandInRunner;
+use App\Tests\Support\Providers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Protects the wizard that adds a provider, with the work host and the AI program replaced by
- * stand-ins (the work runs at once in tests): a provider is added from its name and key alone, at
- * the version Barney was tested with, under a key of its own even when another provider has the
- * same name; a credential its program cannot take adds nothing; the projects chosen switch to it
- * with their container rebuilt and the stage they reached kept; the check asks the provider in one
- * of them and keeps its answer, and a rebuild that failed fails the check.
+ * Protects adding a provider (docs/decisions/2026-11-30-providers-from-the-project.md), with the
+ * provider's answers replaced by stand-ins (the work runs at once in tests): a provider is added
+ * from its name and key alone, at the version Barney was tested with, under a key of its own even
+ * when another provider has the same name, and lands on its page; a credential its program cannot
+ * take adds nothing; the key is checked with the provider right away and the account's models are
+ * kept; a key the provider refuses is shown until a new one, or the same one checked again, is let
+ * in; a provider that cannot be reached keeps the models it listed last.
  */
 final class ProviderWizardTest extends WebTestCase
 {
 	use FreshDatabase;
 	use FreshLimits;
 	use People;
+	use Providers;
 
 	private const string KEY = 'AIzaSyThisIsNotARealKeyButLongEnough';
 
 	private KernelBrowser $browser;
 
-	private StandInContainers $containers;
-
-	private StandInRunner $runner;
+	/** @var \Closure(): MockResponse what Google's models listing answers next */
+	private \Closure $listing;
 
 	protected function setUp(): void
 	{
@@ -65,35 +49,14 @@ final class ProviderWizardTest extends WebTestCase
 		$this->browser->disableReboot();
 		self::resetDatabase(self::getContainer()->get(EntityManagerInterface::class));
 		self::resetLimits();
-		$this->containers = new StandInContainers();
-		$this->runner = new StandInRunner();
-		$this->runner->answer = '{"type":"step_start","sessionID":"ses_A1b2C3d4E5","part":{"type":"step-start"}}'."\n".'{"type":"text","sessionID":"ses_A1b2C3d4E5","part":{"type":"text","text":"Ready."}}'."\n".'{"type":"step_finish","sessionID":"ses_A1b2C3d4E5","part":{"type":"step-finish","reason":"stop","tokens":{"input":9,"output":2,"reasoning":1,"cache":{"read":0,"write":0}}}}'."\n";
-		$container = self::getContainer();
-		$container->set(ProjectContainers::class, $this->containers);
-		$container->set(TurnRunner::class, $this->runner);
-		$manifest = static fn (): MockResponse => new MockResponse((string) json_encode(['platforms' => ['linux-x64' => ['checksum' => str_repeat('b', 64)]]]));
-		$release = static fn (): MockResponse => new MockResponse((string) json_encode(['assets' => [['name' => OpencodeGoogleProgram::ASSET, 'digest' => 'sha256:'.str_repeat('a', 64)]]]));
-		$container->set(AgentPrograms::class, new class(new ClaudeCodeProgram(new MockHttpClient($manifest)), new OpencodeGoogleProgram(new MockHttpClient($release))) implements AgentPrograms {
-			public function __construct(
-				private ClaudeCodeProgram $claude,
-				private OpencodeGoogleProgram $gemini,
-			) {
+		$this->listing = self::models(...);
+		self::programsAnswering(function (string $method, string $url): MockResponse {
+			if (str_starts_with($url, OpencodeGoogleProgram::MODELS)) {
+				return ($this->listing)();
 			}
 
-			public function for(ProviderKind $kind): AgentProgram
-			{
-				return ProviderKind::ClaudeCode === $kind ? $this->claude : $this->gemini;
-			}
+			return new MockResponse((string) json_encode(['assets' => [['name' => OpencodeGoogleProgram::ASSET, 'digest' => 'sha256:'.str_repeat('a', 64)]]]));
 		});
-
-		$commands = $container->get(CommandBus::class);
-		$commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
-		$commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
-		$commands->dispatch(new ConfigureProviderCommand('claude', 'claude-code', '2.1.289'));
-		$commands->dispatch(new SetProviderCredentialCommand('claude', 'subscription-token', 'sk-ant-oat01-thisisnotarealtokenbutlongenough'));
-		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
-		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$commands->dispatch(new CloneRepositoryCommand('litmind'));
 		self::signIn($this->browser);
 	}
 
@@ -101,8 +64,8 @@ final class ProviderWizardTest extends WebTestCase
 	{
 		self::assertCount(2, $this->browser->request('GET', '/settings/new/providers')->filter('.providerChoice'), 'Every kind can be added, again and again');
 
-		self::assertSame('/settings/providers/gemini/setup', $this->add('Gemini', 'api-key', self::KEY));
-		self::assertSame('/settings/providers/gemini-2/setup', $this->add('Gemini', 'api-key', self::KEY), 'A second account of the same name gets a key of its own');
+		self::assertSame('/settings/providers/gemini', $this->add('Gemini', 'api-key', self::KEY));
+		self::assertSame('/settings/providers/gemini-2', $this->add('Gemini', 'api-key', self::KEY), 'A second account of the same name gets a key of its own');
 
 		$providers = $this->providers();
 		self::assertSame('Gemini', $providers['gemini-2']->name);
@@ -118,42 +81,69 @@ final class ProviderWizardTest extends WebTestCase
 		self::assertArrayNotHasKey('gemini', $this->providers());
 	}
 
-	public function testTheChosenProjectsSwitchAndTheProviderIsChecked(): void
+	public function testTheKeyIsCheckedAtOnceAndTheAccountsModelsKept(): void
 	{
 		$this->add('Gemini', 'api-key', self::KEY);
-		$form = $this->browser->request('GET', '/settings/providers/gemini/setup')->selectButton('Install')->form();
-		$boxes = $form['projects'];
-		$box = \is_array($boxes) ? ($boxes[0] ?? null) : null;
-		self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $box);
-		self::assertSame('Uses claude now, will be rebuilt with Gemini', trim($this->browser->getCrawler()->filter('.form-check-description')->text()));
-		$box->tick();
-		$this->browser->submit($form);
-		self::assertResponseRedirects('/settings/providers/gemini/setup?projects=litmind');
 
-		$environment = self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery('litmind'), EnvironmentView::class);
-		self::assertSame('gemini', $environment->provider);
-		self::assertSame('cloned', $environment->stage, 'The clone is kept: no new deploy key, no new clone');
-		self::assertCount(2, $this->containers->created, 'The container was built again, with the new program');
+		$provider = $this->provider();
+		self::assertNull($provider->checkingSince, 'The check ended');
+		self::assertNotNull($provider->modelsListedAt);
+		$current = [];
+		foreach ($provider->models as $model) {
+			$current[$model->id] = $model->current;
+		}
+		self::assertSame(['gemini-4-neon' => true, 'gemini-3-neon' => false], $current);
+		self::assertSame(2097152, $provider->models[0]->contextWindow);
 
-		$check = $this->check();
-		self::assertSame('finished', $check->status);
-		self::assertSame('Ready.', $check->reply);
-		self::assertSame('litmind', $check->project);
-		self::assertSame(12, $check->tokens);
-
-		$this->browser->followRedirect();
-		self::assertSelectorTextContains('.barneyStatus', 'Litmind: installed');
+		$this->browser->request('GET', '/settings/providers/gemini');
+		self::assertSelectorTextContains('.barneyFactsGroup', 'Gemini 4 Neon');
 	}
 
-	public function testARebuildThatFailedFailsTheCheck(): void
+	public function testAKeyTheProviderRefusesIsShownUntilANewOneIsLetIn(): void
+	{
+		$this->listing = static fn (): MockResponse => new MockResponse('{"error":{"code":400,"status":"INVALID_ARGUMENT"}}', ['http_code' => 400]);
+		$this->add('Gemini', 'api-key', self::KEY);
+		self::assertNotNull($this->provider()->credentialRefusedAt, 'A refused key is shown');
+		self::assertSame([], $this->provider()->models);
+
+		$this->listing = self::models(...);
+		$this->browser->request('POST', '/settings/providers/gemini', ['_token' => $this->token(), 'credentialKind' => 'api-key', 'credential' => 'AIzaSyAnotherKeyThatIsAlsoNotReal']);
+
+		self::assertNull($this->provider()->credentialRefusedAt, 'The new key was let in');
+		self::assertCount(2, $this->provider()->models);
+	}
+
+	public function testAKeyRefusedForAWhileIsLetInAgainWhenCheckedAgain(): void
+	{
+		$this->listing = static fn (): MockResponse => new MockResponse('{"error":{"code":403,"status":"PERMISSION_DENIED"}}', ['http_code' => 403]);
+		$this->add('Gemini', 'api-key', self::KEY);
+		self::assertNotNull($this->provider()->credentialRefusedAt);
+
+		$this->listing = self::models(...);
+		$this->browser->request('POST', '/settings/providers/gemini', ['_token' => $this->token(), 'action' => 'check']);
+
+		self::assertNull($this->provider()->credentialRefusedAt, 'The same key, let in again, is no longer shown refused');
+	}
+
+	public function testAProviderThatCannotBeReachedKeepsTheModelsItListedLast(): void
 	{
 		$this->add('Gemini', 'api-key', self::KEY);
-		$this->containers->failure = 'The image could not be built.';
-		$this->browser->request('POST', '/settings/providers/gemini/setup', ['_token' => $this->token(), 'action' => 'install', 'projects' => ['litmind']]);
+		$this->listing = static fn (): MockResponse => new MockResponse('', ['http_code' => 503]);
+		$this->browser->request('POST', '/settings/providers/gemini', ['_token' => $this->token(), 'action' => 'check']);
 
-		$check = $this->check();
-		self::assertSame('failed', $check->status);
-		self::assertStringContainsString('The image could not be built.', (string) $check->failure);
+		$provider = $this->provider();
+		self::assertNull($provider->checkingSince, 'A check that fails still ends');
+		self::assertStringContainsString('503', (string) $provider->checkProblem);
+		self::assertNull($provider->credentialRefusedAt, 'Not reaching the provider is not a refusal');
+		self::assertSame(['gemini-4-neon', 'gemini-3-neon'], array_map(static fn (ModelView $model): string => $model->id, $provider->models), 'The last listing stays');
+	}
+
+	private static function models(): MockResponse
+	{
+		return new MockResponse((string) json_encode(['models' => [
+			['name' => 'models/gemini-4-neon', 'displayName' => 'Gemini 4 Neon', 'inputTokenLimit' => 2097152, 'supportedGenerationMethods' => ['generateContent']],
+			['name' => 'models/gemini-3-neon', 'displayName' => 'Gemini 3 Neon', 'inputTokenLimit' => 1048576, 'supportedGenerationMethods' => ['generateContent']],
+		]]));
 	}
 
 	/**
@@ -172,11 +162,16 @@ final class ProviderWizardTest extends WebTestCase
 
 	private function token(): string
 	{
-		return (string) $this->browser->request('GET', '/settings/providers/gemini/setup')->filter('.workspaceMain form input[name=_token]')->attr('value');
+		return (string) $this->browser->request('GET', '/settings/providers/gemini')->filter('.workspaceMain form input[name=_token]')->attr('value');
+	}
+
+	private function provider(): ProviderView
+	{
+		return self::getContainer()->get(QueryBus::class)->ask(new FindProviderQuery('gemini'), ProviderView::class);
 	}
 
 	/**
-	 * @return array<string, \App\Providers\Application\Query\ProviderView>
+	 * @return array<string, ProviderView>
 	 */
 	private function providers(): array
 	{
@@ -186,10 +181,5 @@ final class ProviderWizardTest extends WebTestCase
 		}
 
 		return $byKey;
-	}
-
-	private function check(): ProviderCheckView
-	{
-		return self::getContainer()->get(QueryBus::class)->ask(new ProviderCheckQuery('gemini'), ProviderCheckView::class);
 	}
 }

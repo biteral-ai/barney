@@ -38,10 +38,13 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   `git clone --progress`), so a long silent step never looks abandoned.
 - **Settings, Projects** (`Presentation/Http/ProjectsController`, `templates/settings/projects.html.twig`):
   opens on its empty state; + (`/settings/new/projects`) adds a project (project and environment
-  described together, the build starts at once; its key made from its name, Shared's `KeyFromName`), then a
+  described together, with one of the AI providers configured, the only one chosen already, and
+  none without one; the build starts at once; its key made from its name, Shared's `KeyFromName`), then a
   page that shows whichever step it reached: building, the deploy key with the link to add it,
-  the guessed commands to confirm, ready (start, fetch, setup again, rebuild). While a step runs,
-  its part of the page refreshes itself.
+  the guessed commands to confirm, ready (start, fetch, setup again, rebuild). Once built, the page
+  switches the project to another provider (`SwitchProviderCommand`;
+  `docs/decisions/2026-11-30-providers-from-the-project.md`). While a step runs,
+  its part of the page refreshes itself. Pinned by `tests/Settings/ProjectProviderTest`.
 
 ## Where things are
 

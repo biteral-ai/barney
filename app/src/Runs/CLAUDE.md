@@ -27,8 +27,8 @@ one job, with a person's message. The ledger of what the agents did and what it 
    command, the program's own files and the credential, with read-only tools (Providers'
    `PrepareTurnQuery`, `ToolAccess::ReadOnly` until building lands). The program's files never
    replace Barney's.
-3. Every turn (an answer, a job's naming, a provider's check) is followed a step at a time by
-   `TurnStepper`: each work message (`RunTurnWork`, `NameJobWork`, `CheckProviderWork`) takes one
+3. Every turn (an answer, a job's naming) is followed a step at a time by
+   `TurnStepper`: each work message (`RunTurnWork`, `NameJobWork`) takes one
    step and queues itself again after the step's delay (`TurnStep`), so no worker waits on a turn
    and a worker that stops loses nothing. A queued turn starts once its environment is free (a
    rebuild under way: it waits, an hour at most) and still runs its provider (else it fails, as it
@@ -76,20 +76,13 @@ minutes at most, keeps the tokens (the job's cost lists it as "Naming the job") 
 (`JobTurnsView::open`), and its session is never resumed. `ForgetJobTurnsCommand` deletes a job's
 turns when the job is deleted.
 
-## Checking a provider
+## Turns that checked a provider
 
-The provider wizard's last step (`Presentation/Http/ProviderSetupController`, Settings, Providers,
-`/settings/providers/<key>/setup`) switches the projects ticked to the new provider (Environments'
-`SwitchProviderCommand`, a rebuild each) and checks it: `CheckProviderCommand` records a turn of
-purpose `check` (no job: `Turn::jobId()` is null only for these; `job()` throws for them) and
-queues `CheckProviderWork` on the work worker. `CheckProviderWorkHandler` comes back every ten
-seconds (the work queue's delay), an hour at most, while the environment is still rebuilding, so
-the check never runs on the old container; a rebuild that failed fails it with the rebuild's
-failure. Then it runs the provider's own model once, with no tools and no instructions
-(`TurnPreparation::prepareCheck`), on `CheckProviderHandler::QUESTION`, three minutes at most;
-its tokens are in the ledger like any turn's. `ProviderCheckQuery` answers the provider's last
-check. The page follows the rebuilds and the check until they end; a refused credential can be
-replaced there and checked again.
+Until 2026-11-30 a new provider was checked with a turn in a project's environment (purpose
+`check`, no job: `Turn::jobId()` is null only for these, `job()` throws for them). Barney now
+checks a credential itself (Providers' `CheckCredentialCommand`,
+`docs/decisions/2026-11-30-providers-from-the-project.md`); the old check turns stay in the ledger,
+which is why `TurnPurpose::Check` is kept. No new ones are made.
 
 ## Verified on sarge, 2026-11-27
 

@@ -71,6 +71,7 @@ effort:
 model:
     label: Model
     default: (default)
+    more: More models
 
 maintenance:
     title: Restoring a backup
@@ -499,10 +500,6 @@ settings:
         kind:
             claude-code: Claude Code
             opencode-google: Gemini (opencode)
-        step:
-            key: Name and key
-            projects: Projects
-            check: Check
         credential:
             title: Credential
             lead:
@@ -541,23 +538,16 @@ settings:
             today: Today
             since: 'As the program reckons each turn, at list prices, since {when}. UTC.'
             none: Counted from the first turn.
-        setup:
-            lead: Choose the projects that will use this provider.
-            switch: 'Uses {current} now, will be rebuilt with {name}'
-            already: 'Uses {name} already'
-            none: No AI provider configured yet
-            no_projects: No project has an environment yet.
-            install: Install
-            skip: Skip
-            done: Done
-            rebuilding: 'rebuilding on {host}'
-            waiting: '{project}: waiting'
-            installed: '{project}: installed'
-            failed: '{project}: the rebuild failed'
-            asking: 'Asking {name} in {project}'
-            answered: '{name} answered in {project}: “{reply}” {tokens, plural, one {# token} other {# tokens}}.'
-            refused: '{name} did not answer: {why}'
-            again: Save and check again
+        check:
+            running: 'Checking the key with {name}'
+            done: '{count, plural, one {# model} other {# models}} found, {when} ago.'
+            problem: 'The key could not be checked: {why}'
+            again: Check again
+        models:
+            current: Models
+            more: Other models
+            context: '{tokens, number} tokens'
+            images: Images
     projects:
         empty:
             choose: Choose a project
@@ -565,6 +555,10 @@ settings:
         container_label: Container
         no_environment: No environment yet
         needs_host: Add a work host first, in Hosts.
+        needs_provider: Add an AI provider first, in AI providers.
+        provider:
+            lead: Rebuilds the container; the clone and its setup are kept.
+            action: Switch provider
         more: Packages and limits
         environment_title: Environment
         ready: The environment is ready. Agents work in it, and you can start the project's services.
@@ -753,7 +747,7 @@ first_steps:
             hint: Barney builds its container and clones the repository. Follow the steps on the project's page.
             busy: Barney is preparing it. Follow along on the project's page.
             failed: A step failed. The project's page says why and lets you try again.
-            noProvider: It needs an AI provider. In Settings, AI providers, open one and tick this project.
+            noProvider: It needs an AI provider. On its page in Settings, Projects, choose one.
         job:
             title: Create a job
             hint: Tell Barney what to work on. Choose the project below and press New job at the top of its jobs.

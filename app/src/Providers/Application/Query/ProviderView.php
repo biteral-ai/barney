@@ -9,13 +9,16 @@ namespace App\Providers\Application\Query;
  * credential its program takes (the first is the one to propose), the name of the model its turns
  * run on when none is chosen, whether it has usage limits over time windows (a subscription; none
  * while no credential is stored), when a turn found its credential refused (expired or revoked;
- * null otherwise), and what its turns cost this month and today (UTC, US dollars),
- * counted since `spendingSince`.
+ * null otherwise), what its turns cost this month and today (UTC, US dollars),
+ * counted since `spendingSince`, and its credential's check: under way since `checkingSince`, why
+ * the last one could not tell (`checkProblem`), and the models it listed at `modelsListedAt`
+ * (empty before any listing).
  */
 final readonly class ProviderView
 {
 	/**
-	 * @param list<string> $credentialKinds
+	 * @param list<string>    $credentialKinds
+	 * @param list<ModelView> $models
 	 */
 	public function __construct(
 		public string $key,
@@ -36,6 +39,10 @@ final readonly class ProviderView
 		public float $spentToday = 0.0,
 		public ?\DateTimeImmutable $spendingSince = null,
 		public ?\DateTimeImmutable $credentialRefusedAt = null,
+		public array $models = [],
+		public ?\DateTimeImmutable $modelsListedAt = null,
+		public ?\DateTimeImmutable $checkingSince = null,
+		public ?string $checkProblem = null,
 	) {
 	}
 }

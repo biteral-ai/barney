@@ -18,3 +18,10 @@
 .barneyModelDefault { color: var(--tblr-secondary-color); }
 .barneyModelTick { width: 1rem; height: 1rem; visibility: hidden; color: var(--tblr-body-color); }
 .barneyModelItem:has(input:checked) .barneyModelTick { visibility: visible; }
+
+/* "More models": a row like the others, its chevron turned while the rest of the models show
+   under it, in a part of the menu that scrolls on its own. */
+.barneyModelMore { display: flex; align-items: center; gap: .625rem; padding: .375rem .5rem; border-radius: 6px; color: var(--tblr-secondary-color); }
+.barneyModelChevron { width: 1rem; height: 1rem; transition: transform .15s; }
+.barneyModelMore[aria-expanded="true"] .barneyModelChevron { transform: rotate(180deg); }
+.barneyModelOthers { max-height: 15rem; overflow-y: auto; border-top: var(--tblr-border-width) solid var(--tblr-border-color); margin-top: .25rem; padding-top: .25rem; }

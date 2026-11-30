@@ -6,8 +6,10 @@
  # effort (recommended)") and a tick on the chosen one. The levels are radios named `effort` inside
  # the message's form, so the choice is sent with it; choosing closes the menu. Never in the
  # accent: sending is the box's main action. The recommended level is chosen at first; the browser
- # then remembers the last one chosen (effort_controller.js, `barney.effort`). Renders nothing when
- # the program has no effort setting (effort.css). `disabled` while the box itself is (a turn runs).
+ # then remembers the last one chosen (effort_controller.js, `barney.effort`), and offers only the
+ # levels the model chosen beside it accepts, when its provider says (`model:changed`). Renders
+ # nothing when the program has no effort setting (effort.css). `disabled` while the box itself is
+ # (a turn runs).
  #}
 {% set choice = this.choice %}
 {% if choice.levels is not empty %}

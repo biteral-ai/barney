@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers\Application\Query;
 
+use App\Providers\Application\ModelChoice;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Domain\Provider\CredentialKind;
 use App\Providers\Domain\Provider\Provider;
+use App\Providers\Domain\Provider\ProviderModel;
 use App\Shared\Domain\Time\Clock;
 
 /**
@@ -18,12 +20,14 @@ final readonly class ProviderViews
 	public function __construct(
 		private AgentPrograms $programs,
 		private Clock $clock,
+		private ModelChoice $choice,
 	) {
 	}
 
 	public function of(Provider $provider): ProviderView
 	{
 		$program = $this->programs->for($provider->kind());
+		$choice = $this->choice->of($provider);
 
 		return new ProviderView(
 			$provider->key(),
@@ -31,7 +35,7 @@ final readonly class ProviderViews
 			$provider->kind()->value,
 			$provider->version(),
 			$provider->releaseChecksum(),
-			$program->models()[$program->defaultModel()] ?? $program->defaultModel(),
+			$choice->nameOf((string) $choice->default) ?? $program->defaultModel(),
 			$provider->credentialKind()?->value,
 			array_map(static fn (CredentialKind $kind): string => $kind->value, $program->credentialKinds()),
 			null !== $provider->credentialKind() && $program->reportsLimits($provider->credentialKind()),
@@ -44,6 +48,10 @@ final readonly class ProviderViews
 			$provider->spentToday($this->clock->now()),
 			$provider->spendingSince(),
 			$provider->credentialRefusedAt(),
+			array_map(static fn (ProviderModel $model): ModelView => new ModelView($model->id, $model->name, $model->current, $model->contextWindow, $model->images), $provider->models() ?? []),
+			$provider->modelsListedAt(),
+			$provider->checkingSince(),
+			$provider->checkProblem(),
 		);
 	}
 }

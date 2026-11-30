@@ -2,7 +2,8 @@
  # Settings, Providers, and the first steps of the wizard that adds one
  # (App\Providers\Presentation\Http\ProvidersController): `mode` is empty (nothing open), choose
  # (the kinds of provider as banners), add (the name and credential of one kind), or provider (one
- # provider's page). The wizard goes on in settings/provider-setup.html.twig.
+ # provider's page, which follows the check of its credential while it runs and lists, in the
+ # details, the models the check found).
  #}
 {% extends 'base.html.twig' %}
 
@@ -32,12 +33,7 @@
 				{% endfor %}
 			</div>
 		{% elseif 'add' == mode %}
-			<twig:Steps :steps="[
-				{label: 'settings.providers.step.key'|trans, state: 'current'},
-				{label: 'settings.providers.step.projects'|trans, state: 'todo'},
-				{label: 'settings.providers.step.check'|trans, state: 'todo'},
-			]" />
-			<twig:Form:Section title="{{ 'settings.providers.step.key'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ kind)|trans }}">
+			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ kind)|trans }}">
 				<form method="post" autocomplete="off" data-controller="switch">
 					<input type="hidden" name="_token" value="{{ token }}">
 					<twig:Field label="{{ 'settings.providers.field.name'|trans }}" name="name" width="wide" value="{{ form.name }}" maxlength="60" />
@@ -46,6 +42,21 @@
 				</form>
 			</twig:Form:Section>
 		{% else %}
+			<div id="provider-check-{{ provider.key }}"{% if provider.checkingSince %} data-controller="refresh" data-refresh-also="provider-models-{{ provider.key }}"{% endif %}>
+				{% if provider.checkingSince %}
+					<twig:Working class="mb-3" label="{{ 'settings.providers.check.running'|trans({name: provider.name}) }}" />
+				{% elseif provider.checkProblem %}
+					<twig:Notice tone="warning" text="{{ 'settings.providers.check.problem'|trans({why: provider.checkProblem}) }}" />
+				{% elseif provider.modelsListedAt and not provider.credentialRefusedAt %}
+					<twig:Status class="mb-3" text="{{ 'settings.providers.check.done'|trans({count: provider.models|length, when: provider.modelsListedAt|waited}) }}" />
+				{% endif %}
+				{% if not provider.checkingSince and provider.credentialKind %}
+					<form method="post" class="mb-3">
+						<input type="hidden" name="_token" value="{{ token }}">
+						<button class="btn" type="submit" name="action" value="check">{{ 'settings.providers.check.again'|trans }}</button>
+					</form>
+				{% endif %}
+			</div>
 			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ provider.kind)|trans }}">
 				{% if provider.credentialRefusedAt and provider.credentialKind %}<twig:Notice tone="danger" text="{{ 'settings.providers.credential.refused'|trans({name: provider.name, kind: 'subscription-token' == provider.credentialKind ? 'token' : 'key', when: provider.credentialRefusedAt|date('Y-m-d H:i', 'UTC')}) }}" />{% endif %}
 				{% if provider.credentialKind %}<twig:Status text="{{ 'settings.providers.credential.stored'|trans({kind: ('settings.providers.credential.kind.' ~ provider.credentialKind)|trans}) }}" />{% endif %}
@@ -85,6 +96,18 @@
 						<div class="d-flex mb-2"><span class="text-secondary">{{ 'settings.providers.spending.today'|trans }}</span><strong class="ms-auto">${{ provider.spentToday|number_format(2) }}</strong></div>
 						<div class="text-secondary small mb-4">{{ provider.spendingSince ? 'settings.providers.spending.since'|trans({when: provider.spendingSince|date('Y-m-d', 'UTC')}) : 'settings.providers.spending.none'|trans }}</div>
 					{% endif %}
+					<div id="provider-models-{{ provider.key }}">
+						{% for current in [true, false] %}
+							{% set models = provider.models|filter(model => model.current == current) %}
+							{% if models is not empty %}
+								{% set facts = {} %}
+								{% for model in models %}
+									{% set facts = facts|merge({(model.name): {text: model.contextWindow ? 'settings.providers.models.context'|trans({tokens: model.contextWindow}) : model.id, code: not model.contextWindow, badge: model.images ? 'settings.providers.models.images'|trans : null}}) %}
+								{% endfor %}
+								<twig:Facts class="mb-4" title="{{ (current ? 'settings.providers.models.current' : 'settings.providers.models.more')|trans }}" :facts="facts" />
+							{% endif %}
+						{% endfor %}
+					</div>
 					<twig:Facts :facts="{
 						('settings.providers.field.key'|trans): {text: provider.key, code: true},
 						('settings.providers.field.program'|trans): ('settings.providers.kind.' ~ provider.kind)|trans,

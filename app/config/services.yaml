@@ -91,3 +91,8 @@ services:
 
     # ── Conversations ──
     App\Conversations\Domain\Message\MessageRepository: '@App\Conversations\Infrastructure\Persistence\DoctrineMessageRepository'
+
+when@test:
+    services:
+        # The test HTTP client's answer to every request: a failure (config/packages/framework.yaml).
+        App\Tests\Support\NoNetwork: ~

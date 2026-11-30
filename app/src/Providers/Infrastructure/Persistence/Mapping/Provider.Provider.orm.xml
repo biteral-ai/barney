@@ -29,6 +29,10 @@
             <options><option name="default">0</option></options>
         </field>
         <field name="spendingSince" type="datetime_immutable" nullable="true"/>
+        <field name="models" type="json" nullable="true"/>
+        <field name="modelsListedAt" type="datetime_immutable" nullable="true"/>
+        <field name="checkingSince" type="datetime_immutable" nullable="true"/>
+        <field name="checkProblem" type="string" length="400" nullable="true"/>
         <field name="createdAt" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

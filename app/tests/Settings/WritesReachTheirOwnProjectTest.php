@@ -16,6 +16,7 @@ use App\Shared\Application\Bus\QueryBus;
 use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
+use App\Tests\Support\Providers;
 use App\Tests\Support\StandInContainers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -31,6 +32,7 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 	use FreshDatabase;
 	use FreshLimits;
 	use People;
+	use Providers;
 
 	private KernelBrowser $browser;
 
@@ -69,6 +71,7 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 	{
 		self::signIn($this->browser);
 		self::getContainer()->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
+		self::provider();
 		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form([
 			'name' => 'Litmind',
 			'repository' => 'https://example.org/not-a-github-address',

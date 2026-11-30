@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Providers\Infrastructure\ClaudeCode;
 
 use App\Providers\Application\Port\AgentProgram;
+use App\Providers\Application\Port\CredentialRefusedByProvider;
 use App\Providers\Application\Port\ModelTokens;
 use App\Providers\Application\Port\ReportedLimits;
 use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnOutcome;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Domain\Provider\CredentialKind;
+use App\Providers\Domain\Provider\ProviderModel;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpFailure;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -24,11 +27,20 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * flag, and exactly the tools the turn's ToolAccess allows (`--permission-mode dontAsk` refuses
  * the rest). Barney's skills reach it as a plugin: the turn's folder is laid out as one (its
  * `skills/` plus the manifest this adapter adds), given by `--plugin-dir`. The usage limits come
- * with the turn as a `rate_limit_event`.
+ * with the turn as a `rate_limit_event`. The account's models come from Anthropic's models
+ * listing, which spends no tokens.
  */
 final readonly class ClaudeCodeProgram implements AgentProgram
 {
 	public const string RELEASES = 'https://downloads.claude.ai/claude-code-releases';
+
+	public const string MODELS = 'https://api.anthropic.com/v1/models';
+
+	/** The families of Claude models, most capable first: the order the model switch lists them. */
+	private const array FAMILIES = ['fable', 'mythos', 'opus', 'sonnet', 'haiku'];
+
+	/** More pages than any account has models: a listing that never ends stops here. */
+	private const int MAX_PAGES = 10;
 
 	/** Reading and searching, and the skills: Claude Code's names for ToolAccess::ReadOnly. */
 	public const array READ_ONLY_TOOLS = ['Read', 'Grep', 'Glob', 'Skill'];
@@ -86,6 +98,122 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 			CredentialKind::SubscriptionToken => 'CLAUDE_CODE_OAUTH_TOKEN',
 			CredentialKind::ApiKey => 'ANTHROPIC_API_KEY',
 		};
+	}
+
+	/**
+	 * Anthropic's models listing (`GET /v1/models`), page by page: an API key goes as `x-api-key`,
+	 * a subscription token as a bearer token with the OAuth beta header, as Claude Code sends it.
+	 * The newest model of each family (`claude-<family>-...`, by its release date) is current;
+	 * the effort levels are those of Claude Code's `--effort` the model accepts.
+	 */
+	public function listModels(CredentialKind $kind, #[\SensitiveParameter] string $credential): array
+	{
+		$headers = ['anthropic-version' => '2023-06-01'] + match ($kind) {
+			CredentialKind::ApiKey => ['x-api-key' => $credential],
+			CredentialKind::SubscriptionToken => ['Authorization' => 'Bearer '.$credential, 'anthropic-beta' => 'oauth-2025-04-20'],
+		};
+		try {
+			$listed = [];
+			$after = null;
+			for ($page = 0; $page < self::MAX_PAGES; ++$page) {
+				$response = $this->http->request('GET', self::MODELS, ['timeout' => 20, 'headers' => $headers, 'query' => ['limit' => 1000] + (null === $after ? [] : ['after_id' => $after])]);
+				$status = $response->getStatusCode();
+				if (401 === $status || 403 === $status) {
+					throw new CredentialRefusedByProvider(CredentialKind::ApiKey === $kind ? 'Anthropic refused the API key (wrong, revoked, or without access to the models).' : 'Anthropic refused the subscription token (wrong, expired or revoked).');
+				}
+				if (200 !== $status) {
+					throw new \RuntimeException('Anthropic\'s models listing answered with status '.$status.'.');
+				}
+				$body = $response->toArray(false);
+				foreach (\is_array($body['data'] ?? null) ? $body['data'] : [] as $model) {
+					if (\is_array($model)) {
+						$listed[] = $model;
+					}
+				}
+				$after = \is_string($body['last_id'] ?? null) ? $body['last_id'] : null;
+				if (true !== ($body['has_more'] ?? null) || null === $after) {
+					return $this->catalogue($listed);
+				}
+			}
+
+			throw new \RuntimeException('Anthropic\'s models listing did not end.');
+		} catch (HttpFailure $failure) {
+			throw new \RuntimeException('Anthropic\'s models listing could not be read: '.$failure->getMessage(), 0, $failure);
+		}
+	}
+
+	/**
+	 * The listed models Barney can name on Claude Code's command line, most capable first.
+	 *
+	 * @param list<array<mixed>> $listed
+	 *
+	 * @return list<ProviderModel>
+	 */
+	private function catalogue(array $listed): array
+	{
+		$newest = [];
+		$found = [];
+		foreach ($listed as $model) {
+			$id = $model['id'] ?? null;
+			if (!\is_string($id) || 1 !== preg_match('/^claude-([a-z]+)-\d[a-z0-9-]*$/D', $id, $match)) {
+				continue;
+			}
+			$family = $match[1];
+			$released = \is_string($model['created_at'] ?? null) ? $model['created_at'] : '';
+			$found[] = ['model' => $model, 'id' => $id, 'family' => $family, 'released' => $released];
+			if (!isset($newest[$family]) || strcmp($released, $newest[$family]) > 0) {
+				$newest[$family] = $released;
+			}
+		}
+		usort($found, static function (array $a, array $b): int {
+			$rank = static fn (string $family): int => false === ($at = array_search($family, self::FAMILIES, true)) ? \count(self::FAMILIES) : $at;
+
+			return [$rank($a['family']), $b['released']] <=> [$rank($b['family']), $a['released']];
+		});
+		$models = [];
+		foreach ($found as $each) {
+			$model = $each['model'];
+			$capabilities = \is_array($model['capabilities'] ?? null) ? $model['capabilities'] : null;
+			$name = \is_string($model['display_name'] ?? null) ? (string) preg_replace('/^Claude\s+/', '', $model['display_name']) : $each['id'];
+			try {
+				$models[] = new ProviderModel(
+					$each['id'],
+					'' === trim($name) ? $each['id'] : $name,
+					$newest[$each['family']] === $each['released'],
+					\is_int($model['max_input_tokens'] ?? null) && $model['max_input_tokens'] > 0 ? $model['max_input_tokens'] : null,
+					null === $capabilities ? null : self::supported($capabilities['image_input'] ?? null),
+					null === $capabilities ? null : $this->efforts($capabilities['effort'] ?? null),
+				);
+			} catch (\InvalidArgumentException) {
+				// A name or id Barney would not put on a command line is left out.
+			}
+		}
+
+		return $models;
+	}
+
+	/**
+	 * Claude Code's `--effort` levels the model accepts by its capabilities, or null when they do not
+	 * say.
+	 *
+	 * @return list<string>|null
+	 */
+	private function efforts(mixed $effort): ?array
+	{
+		$supported = self::supported($effort);
+		if (null === $supported || !\is_array($effort)) {
+			return null;
+		}
+
+		return $supported ? array_values(array_filter($this->effortLevels(), static fn (string $level): bool => true === self::supported($effort[$level] ?? null))) : [];
+	}
+
+	/**
+	 * A capability's `supported` leaf, or null when the listing does not give it.
+	 */
+	private static function supported(mixed $capability): ?bool
+	{
+		return \is_array($capability) && \is_bool($capability['supported'] ?? null) ? $capability['supported'] : null;
 	}
 
 	public function turnFiles(TurnRequest $request): array

@@ -16,20 +16,23 @@ use App\Shared\Domain\Identifier\ProjectId;
 use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
+use App\Tests\Support\Providers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Protects how the owner learns that a provider refused its token (expired or revoked): a red link
  * in the left column, on every page, to the provider's page, which says so above the field; pasting
- * a new token ends it.
+ * a new token the provider lets in ends it.
  */
 final class RefusedCredentialTest extends WebTestCase
 {
 	use FreshDatabase;
 	use FreshLimits;
 	use People;
+	use Providers;
 
 	private KernelBrowser $browser;
 
@@ -39,6 +42,7 @@ final class RefusedCredentialTest extends WebTestCase
 		$this->browser->disableReboot();
 		self::resetDatabase(self::getContainer()->get(EntityManagerInterface::class));
 		self::resetLimits();
+		self::programsAnswering(static fn (): MockResponse => new MockResponse((string) json_encode(['data' => [['id' => 'claude-sonnet-5-5', 'display_name' => 'Claude Sonnet 5.5', 'created_at' => '2026-10-01T00:00:00Z']], 'has_more' => false])));
 		$provider = Provider::add(ProviderId::generate(), 'claude', 'Claude', ProviderKind::ClaudeCode, '1.0.0', str_repeat('a', 64), new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
 		$provider->setCredential(CredentialKind::SubscriptionToken, 'encrypted');
 		self::getContainer()->get(ProviderRepository::class)->add($provider);

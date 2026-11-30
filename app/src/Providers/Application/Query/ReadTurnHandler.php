@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Application\Query;
 
 use App\Providers\Application\Command\ProviderNotReady;
+use App\Providers\Application\ModelChoice;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Application\Port\TurnOutcome;
 use App\Providers\Domain\Provider\ProviderRepository;
@@ -19,6 +20,7 @@ final readonly class ReadTurnHandler
 	public function __construct(
 		private ProviderRepository $providers,
 		private AgentPrograms $programs,
+		private ModelChoice $choice,
 	) {
 	}
 
@@ -31,6 +33,6 @@ final readonly class ReadTurnHandler
 
 		$program = $this->programs->for($provider->kind());
 
-		return $program->readTurn($query->output, $query->light ? $program->lightModel() : PrepareTurnHandler::model($program->models(), $program->defaultModel(), $query->model));
+		return $program->readTurn($query->output, $query->light ? $program->lightModel() : $this->choice->model($provider, $query->model));
 	}
 }

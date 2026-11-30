@@ -9,6 +9,7 @@ use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\EnvironmentNotConfigured;
 use App\Environments\Application\Command\EnvironmentSteps;
 use App\Environments\Application\Command\StartEnvironmentStepCommand;
+use App\Environments\Application\Command\SwitchProviderCommand;
 use App\Environments\Application\Query\EnvironmentSummaries;
 use App\Environments\Application\Query\EnvironmentView;
 use App\Environments\Application\Query\ListEnvironmentsQuery;
@@ -33,13 +34,17 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
  * Environments, Presentation: Settings, Projects, and the wizard that brings a project to life:
- * describe it (repository, host, provider), build its environment, add its deploy key, clone,
- * confirm its setup and start commands (guessed from the repository), set it up. Every step on
- * the host runs in the worker; the page follows it live and shows whichever step it has reached.
+ * describe it (repository, host, and the AI provider its agents use, one of those configured),
+ * build its environment, add its deploy key, clone, confirm its setup and start commands (guessed
+ * from the repository), set it up. Once built, its page switches it to another provider
+ * (SwitchProviderCommand: the container rebuilt, the clone and setup kept;
+ * docs/decisions/2026-11-30-providers-from-the-project.md). Every step on the host runs in the
+ * worker; the page follows it live and shows whichever step it has reached.
  */
 final readonly class ProjectsController
 {
@@ -51,6 +56,7 @@ final readonly class ProjectsController
 		private FormGuard $guard,
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
+		private TranslatorInterface $translator,
 	) {
 	}
 
@@ -98,6 +104,11 @@ final readonly class ProjectsController
 				if ('describe' === $action) {
 					return $this->describeAndBuild($request, $key);
 				}
+				if ('provider' === $action) {
+					$this->commands->dispatch(new SwitchProviderCommand($key, $this->chosenProvider($request)));
+
+					return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+				}
 				if ('commands' === $action) {
 					$current = $this->queries->ask(new ShowEnvironmentQuery($key), EnvironmentView::class);
 					$this->commands->dispatch(new ConfigureEnvironmentCommand($key, $current->host, $current->repository, $current->packages, $current->limits, $this->text($request, 'setup'), $this->text($request, 'start'), $current->provider));
@@ -132,7 +143,19 @@ final readonly class ProjectsController
 	}
 
 	/**
+	 * The provider the form chose, which every project needs for its agents.
+	 *
+	 * @throws \InvalidArgumentException when none was chosen (none configured yet)
+	 */
+	private function chosenProvider(Request $request): string
+	{
+		return $this->text($request, 'provider') ?? throw new \InvalidArgumentException($this->translator->trans('settings.projects.needs_provider'));
+	}
+
+	/**
 	 * The environment's description as the form gives it.
+	 *
+	 * @throws \InvalidArgumentException when no provider was chosen
 	 */
 	private function description(Request $request, string $key): ConfigureEnvironmentCommand
 	{
@@ -144,7 +167,7 @@ final readonly class ProjectsController
 			$this->words($request, 'limits'),
 			$this->text($request, 'setup'),
 			$this->text($request, 'start'),
-			$this->text($request, 'provider'),
+			$this->chosenProvider($request),
 		);
 	}
 
@@ -157,9 +180,9 @@ final readonly class ProjectsController
 		foreach ($this->queries->ask(new ListHostsQuery(), HostsView::class)->hosts as $host) {
 			$hosts[$host->key] = $host->name;
 		}
-		$providers = ['' => null];
+		$providers = [];
 		foreach ($this->queries->ask(new ListProvidersQuery(), ProvidersView::class)->providers as $provider) {
-			$providers[$provider->key] = $provider->name.' ('.$provider->key.')';
+			$providers[$provider->key] = $provider->name;
 		}
 
 		return new Response($this->twig->render('settings/projects.html.twig', [

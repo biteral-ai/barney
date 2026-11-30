@@ -13,14 +13,17 @@ namespace App\Providers\Domain\Provider;
  * found it refused (expired or revoked; until a new one is given or a turn is let in again), the
  * usage limits as
  * the provider last reported them with a turn, and what its turns cost this month and today (UTC),
- * as their program reckoned it.
+ * as their program reckoned it, and the models its account offers as the last check of its
+ * credential listed them (docs/decisions/2026-11-30-providers-from-the-project.md).
  *
  * Invariants:
  * - the key never changes; the name is 1 to 60 characters and may repeat another provider's;
  * - a version always comes with its release checksum;
  * - the credential is stored only encrypted and is never part of a read model;
  * - limits are replaced as a whole by each report, never mixed from two reports;
- * - spending only grows within its month and its day, and starts again from zero in the next one.
+ * - spending only grows within its month and its day, and starts again from zero in the next one;
+ * - the models are replaced as a whole by each listing, never mixed from two; a check that fails
+ *   or is refused keeps the last listing.
  */
 class Provider
 {
@@ -56,6 +59,17 @@ class Provider
 	private float $daySpent = 0.0;
 
 	private ?\DateTimeImmutable $spendingSince = null;
+
+	/** @var list<array<mixed>>|null the models as ProviderModel::toArray(), null until a check lists them */
+	private ?array $models = null;
+
+	private ?\DateTimeImmutable $modelsListedAt = null;
+
+	/** When a check of the credential was queued, until it ends. */
+	private ?\DateTimeImmutable $checkingSince = null;
+
+	/** Why the last check could not tell (the provider unreachable), or null. */
+	private ?string $checkProblem = null;
 
 	private function __construct(
 		private ProviderId $id,
@@ -116,6 +130,47 @@ class Provider
 	public function credentialAccepted(): void
 	{
 		$this->credentialRefusedAt = null;
+	}
+
+	/**
+	 * A check of the credential is queued; what the last one found stays until it ends.
+	 */
+	public function checkQueued(\DateTimeImmutable $now): void
+	{
+		$this->checkingSince = $now;
+	}
+
+	/**
+	 * The check was let in and listed the account's models, which replace the last listing.
+	 *
+	 * @param list<ProviderModel> $models
+	 */
+	public function modelsListed(array $models, \DateTimeImmutable $now): void
+	{
+		$this->models = array_map(static fn (ProviderModel $model): array => $model->toArray(), $models);
+		$this->modelsListedAt = $now;
+		$this->checkingSince = null;
+		$this->checkProblem = null;
+		$this->credentialRefusedAt = null;
+	}
+
+	/**
+	 * The check found the credential refused by the provider.
+	 */
+	public function checkRefused(\DateTimeImmutable $now): void
+	{
+		$this->credentialRefused($now);
+		$this->checkingSince = null;
+		$this->checkProblem = null;
+	}
+
+	/**
+	 * The check could not tell (the provider did not answer as expected); the last listing stays.
+	 */
+	public function checkFailed(string $problem): void
+	{
+		$this->checkingSince = null;
+		$this->checkProblem = mb_substr($problem, 0, 400);
 	}
 
 	public function reportLimits(?float $weeklyUtilization, ?\DateTimeImmutable $weeklyResetsAt, ?float $sessionUtilization, ?\DateTimeImmutable $sessionResetsAt, \DateTimeImmutable $now): void
@@ -218,6 +273,43 @@ class Provider
 	public function credentialRefusedAt(): ?\DateTimeImmutable
 	{
 		return $this->credentialRefusedAt;
+	}
+
+	/**
+	 * The models the last check listed, or null when no check has listed them yet.
+	 *
+	 * @return list<ProviderModel>|null
+	 */
+	public function models(): ?array
+	{
+		if (null === $this->models) {
+			return null;
+		}
+		$models = [];
+		foreach ($this->models as $stored) {
+			try {
+				$models[] = ProviderModel::fromArray($stored);
+			} catch (\InvalidArgumentException) {
+				// Stored by this class from valid models; one that no longer passes is left out.
+			}
+		}
+
+		return $models;
+	}
+
+	public function modelsListedAt(): ?\DateTimeImmutable
+	{
+		return $this->modelsListedAt;
+	}
+
+	public function checkingSince(): ?\DateTimeImmutable
+	{
+		return $this->checkingSince;
+	}
+
+	public function checkProblem(): ?string
+	{
+		return $this->checkProblem;
 	}
 
 	public function weeklyUtilization(): ?float

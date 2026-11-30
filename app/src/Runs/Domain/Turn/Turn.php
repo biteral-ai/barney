@@ -8,7 +8,8 @@ use App\Shared\Domain\Identifier\ProjectId;
 
 /**
  * Runs, Domain: the aggregate for one turn: the provider's program run once, in a project's
- * environment, on behalf of one job with the owner's message, or to check a new provider.
+ * environment, on behalf of one job with the owner's message. Turns that checked a new provider,
+ * before its credential was checked by Barney itself (2026-11-30), stay in the ledger without a job.
  *
  * It records what the ledger needs: when it ran, what the agent was doing (a short line per action,
  * as it happened), the reply, the session the next turn resumes, and the tokens per model. A turn
@@ -16,9 +17,9 @@ use App\Shared\Domain\Identifier\ProjectId;
  * read, so a worker that restarts goes on where the last one stopped.
  *
  * Invariants:
- * - a turn belongs to one project for its whole life, and to one job unless it checks a provider;
- * - it answers the person (`answer`), names the job (`title`) or checks a provider (`check`); the
- *   last two never resume a session;
+ * - a turn belongs to one project for its whole life, and to one job unless it checked a provider;
+ * - it answers the person (`answer`), names the job (`title`) or checked a provider (`check`, no
+ *   new ones); the last two never resume a session;
  * - it moves queued, running, then finished or failed, never back;
  * - the tokens and the reply are recorded once, when it ends;
  * - progress keeps its last 200 lines.
@@ -81,14 +82,6 @@ class Turn
 	public static function queueTitle(TurnId $id, ProjectId $projectId, string $projectKey, string $jobId, string $provider, string $firstMessage, \DateTimeImmutable $now): self
 	{
 		return new self($id, $projectId, $projectKey, $jobId, $provider, self::validMessage($firstMessage), null, $now, TurnPurpose::Title);
-	}
-
-	/**
-	 * A turn that checks a provider works: one short question in a project's environment, for no job.
-	 */
-	public static function queueCheck(TurnId $id, ProjectId $projectId, string $projectKey, string $provider, string $question, \DateTimeImmutable $now): self
-	{
-		return new self($id, $projectId, $projectKey, null, $provider, self::validMessage($question), null, $now, TurnPurpose::Check);
 	}
 
 	private static function validMessage(string $message): string

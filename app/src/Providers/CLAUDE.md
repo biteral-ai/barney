@@ -15,9 +15,14 @@ The AI providers Barney runs turns with, behind one port so another program is o
   credential or a turn let in), the limits it last reported
   (weekly and five-hour windows: share used, when it starts again, when reported), and what its
   turns cost this month and today (UTC, US dollars; `spend()`, starting again at each new month
-  and day; `spendingSince()`).
-- The credential is never part of a read model. Only `PrepareTurnQuery` decrypts it, into a
-  `PreparedTurn` whose `__debugInfo` hides it.
+  and day; `spendingSince()`), and the models its account offers as the last check of the
+  credential listed them (`models`, JSON of `ProviderModel`s: id, name, `current`, context window,
+  image input, effort levels, each null when the listing does not say; `modelsListedAt`), with
+  the check's state (`checkingSince` while queued, `checkProblem` when it could not tell). A
+  listing replaces the models as a whole and clears a refusal; a refusal or a failure keeps the
+  last listing.
+- The credential is never part of a read model. Only `PrepareTurnQuery` and the check
+  (`CheckCredentialWorkHandler`) decrypt it; `PreparedTurn`'s `__debugInfo` hides it.
 
 ## Where things are
 
@@ -34,28 +39,40 @@ The AI providers Barney runs turns with, behind one port so another program is o
   levels
   (`effortLevels()`, lowest first, empty when it has none, and `recommendedEffort()`; Claude Code:
   low, medium, high, xhigh, max, medium recommended, passed as `--effort`, an unknown level never
-  passed on). Its models (`models()`: the program's name for each => the name people know it by,
-  in the order the box lists them, and `defaultModel()`; Claude Code: Fable 5.2, Opus 5.5, Sonnet 5.5
-  the default, Haiku 5.5; opencode: Gemini 4 Neon the default, Gemini 3.5 Flash Lite). A provider
-  stores no model: it is chosen per message in the box (Runs' `Runs:Model`) and carried in
-  `TurnRequest::$model`; `PrepareTurnHandler::model` passes it only when the program offers it,
-  the default otherwise, and `ReadTurnQuery::$model` gives the same one back. `EffortLevelsQuery`
-  and `ModelsQuery` answer the levels and the models for a provider. `AgentPrograms` picks the adapter
-  for a kind.
+  passed on). The account's models (`ProgramCatalog::listModels()`: one request to the
+  provider's models listing, which spends no tokens; `CredentialRefusedByProvider` when it refuses
+  the credential; the newest of each family marked current). Its own list (`models()`, and
+  `defaultModel()`; Claude Code: Fable 5.2, Opus 5.5, Sonnet 5.5 the default, Haiku 5.5; opencode:
+  Gemini 4 Neon the default, Gemini 3.5 Flash Lite) is used only before any listing. The model is
+  chosen per message in the box (Runs' `Runs:Model`) and carried in `TurnRequest::$model`.
+  **`Application/ModelChoice`** is the one policy for what a turn may run on, for the box
+  (`ModelsQuery`: current models, the rest as `more`, the default, each model's effort levels) and
+  for the turn (`PrepareTurnQuery`, `ReadTurnQuery`): a model not offered becomes the default, an
+  effort level the model refuses is dropped (the program's own default). `EffortLevelsQuery`
+  answers the program's levels. `AgentPrograms` picks the adapter for a kind.
 - **`Application/Port/TurnRequest`** says nothing in any program's terms: `ToolAccess` (`None`,
   `ReadOnly`), the turn's folder, and whether it holds Barney's guidance (`instructions.md`) and
   skills (`skills/<name>/SKILL.md`, the Agent Skills layout). Runs writes those; the adapters map
   them.
-- **Commands**: `AddProviderCommand` (the wizard: a kind, a name and a credential together; pins
+- **Commands**: `AddProviderCommand` (Settings: a kind, a name and a credential together; pins
   the program's `testedVersion()`; the key is made from the name,
-  Shared's `KeyFromName`, `-2`, `-3`... when taken; answers the key),
+  Shared's `KeyFromName`, `-2`, `-3`... when taken; answers the key; queues the check),
+  `CheckCredentialCommand` (marks the check under way and queues `CheckCredentialWork` on the
+  quick worker; also sent by a new credential and by `RefreshModelsCommand`, once a day from
+  `Infrastructure/Schedule/ProvidersSchedule`, transport `scheduler_providers`),
   `ConfigureProviderCommand` (the console: add by key, named after it, or pin another version;
   fetches the checksum once), `SetProviderCredentialCommand` (its check, a kind the program takes
-  and the look of a token, is `SetProviderCredentialHandler::store`, shared with the wizard),
+  and the look of a token, is `CredentialPolicy::store`, shared with adding one; then the
+  credential is checked with the provider),
   `ReportLimitsCommand`, `RecordSpendingCommand`, `ReportCredentialCommand` (all sent by Runs'
   `TurnStepper` when a turn ends; the last when the turn was refused its credential, or let in). **Queries**: `FindProviderQuery`,
   `ProviderImageQuery` (for Environments), `PrepareTurnQuery` and `ReadTurnQuery` (for Runs).
-- **`Infrastructure/ClaudeCode/ClaudeCodeProgram`**: releases from
+- **`Infrastructure/ClaudeCode/ClaudeCodeProgram`**: the models from `api.anthropic.com/v1/models`
+  (an API key as `x-api-key`, a subscription token as a bearer token with the
+  `anthropic-beta: oauth-2025-04-20` header; 401 and 403 are a refusal), page by page; ids
+  `claude-<family>-...` only, families most capable first (Fable, Mythos, Opus, Sonnet, Haiku), the
+  newest by `created_at` current, the name without "Claude ", the effort levels of `--effort` the
+  model's `capabilities.effort` accepts. Releases from
   `downloads.claude.ai/claude-code-releases/<version>/manifest.json` (linux-x64 checksum); the image
   downloads `<version>/linux-x64/claude` to `/usr/local/bin`, checks it, and turns auto-update off.
   A turn is `claude -p ... --output-format stream-json --verbose --setting-sources project
@@ -81,7 +98,11 @@ The AI providers Barney runs turns with, behind one port so another program is o
   Google AI Studio key) only. The output's events (`step_start`, `text`, `tool_use`,
   `step_finish`, `error`) carry `sessionID`; the reply is the last step's text; the tokens are
   every `step_finish`'s, with reasoning added to output (opencode counts input without the cached
-  part, output without the reasoning). No limits, no effort levels.
+  part, output without the reasoning). No limits, no effort levels. The models from
+  `generativelanguage.googleapis.com/v1beta/models` (the key in `x-goog-api-key`, never in the
+  address; 400, 401 and 403 are a refusal), those that `generateContent` named
+  `gemini-<version>[-<family>]`; the newest stable version of each family current (a preview,
+  `exp`, `latest` or numbered snapshot never is); the listing says nothing of images or effort.
 - **Console**: `barney:providers:configure <key> <version> [--kind]`,
   `barney:providers:credential <key> [--kind]` (asks without showing, or reads standard input),
   `barney:providers:show <key>`.
@@ -91,15 +112,24 @@ The AI providers Barney runs turns with, behind one port so another program is o
   `provider_logo`); one (`/settings/new/providers/<kind>`) asks its name (the kind's name by
   default) and its credential (`Providers:Credential`: the kind of credential when the program
   takes more than one, the `claude setup-token` command, or a link to the page that makes the key,
-  `provider_key_page`), then the wizard goes on in Runs (`ProviderSetupController`: projects,
-  check; `docs/decisions/2026-11-29-provider-wizard.md`). A provider's page changes its credential
-  or version and shows its default model and, as it is paid for, its last reported limits (a
-  subscription) or its spending this month and today (an API key). The left column's
+  `provider_key_page`), then lands on the provider's page
+  (`docs/decisions/2026-11-30-providers-from-the-project.md`). A provider's page follows the
+  check while it runs (`refresh_controller.js`), says what it found (models and when, a problem,
+  or the refusal), checks again on demand, changes its credential or version, and shows its
+  default model, its models in the details (current, then the others: the context window and an
+  "Images" badge) and, as it is paid for, its last reported limits (a subscription) or its
+  spending this month and today (an API key). The left column's
   `Providers:Usage` shows the same for every provider (`usage.css`, its week as a `Meter`).
   Its logo shows in the list and its page's heading. A refused credential shows as a red link
   above the usage in the left column, to the provider's page, which says so above the field.
 
 ## Gotchas
+
+- Whether a subscription token (`claude setup-token`) may read Anthropic's models listing was not
+  verified (2026-11-30). If it answers 403 to a good token, every check of a subscription shows it
+  refused: the adapter then needs another check for that kind, not a different reading of 403.
+- A model listed by the provider may be newer than the pinned program knows: Claude Code takes any
+  `--model`, but an unknown one fails the turn with the program's message.
 
 - Pinning another version changes nothing in running environments until they are created again
   (`barney:environments:create`), which rebuilds the image.
@@ -121,7 +151,11 @@ The AI providers Barney runs turns with, behind one port so another program is o
 plugin, the image's checksum, reading tokens, cost and limits, limits only for a subscription),
 `OpencodeGoogleProgramTest` (a read-only
 turn denies first, on the agent and at the top; the light turn; API key only; the release digest
-and the image; reply, tokens and cost), `tests/Providers/Domain/ProviderSpendingTest` (per UTC month
+and the image; reply, tokens and cost); both also the models listing (current per family, the
+credential's header, a refusal), `tests/Providers/Application/ModelChoiceTest` (a turn runs on an
+offered model only, an effort the model refuses is dropped), `tests/Settings/ProviderWizardTest`
+(added from a name and key, checked at once, a refusal shown until a key is let in, an unreachable
+provider keeps its models), all mutation-checked, `tests/Providers/Domain/ProviderSpendingTest` (per UTC month
 and day), `tests/Providers/Presentation/UsageAsPaidForTest` (the week only for a subscription,
 spending for an API key, in the left column and Settings; mutation-checked), and
 `tests/Runs/Application/TryingATurnTest` for both programs; a refused token:
