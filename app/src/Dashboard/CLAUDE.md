@@ -45,7 +45,8 @@ agent's turn and the containers running in its environment. Decision:
 - **`Application/Query/FirstStepsQuery`** (`FirstStepsHandler`, `FirstStepsView`, `FirstStep`): the
   least that makes a project work, as five steps done by what exists, in any order: a work host
   whose check passed, an AI provider, a project, its environment ready with a provider, a job. The
-  first not done is the current one, with a `situation` for its hint (a host whose check failed; a
+  first not done is the current one, with a `situation` for its hint (a host added but not prepared
+  yet, or whose check failed; a
   project being prepared, failed, or ready with no provider). Once any job exists there are no
   steps (it asks only for the projects and their job lists until it finds one).
 - **`Presentation/Twig/FirstSteps`** (`<twig:Dashboard:FirstSteps />`,
@@ -56,8 +57,9 @@ agent's turn and the containers running in its environment. Decision:
 - **`Presentation/Twig/SetupInProgressExtension`**: `setup_in_progress()` for templates; while it is
   true a PictureField without a bucket is left out (owner, 2026-11-30: a new installation's forms
   stay simple).
-- **The welcome**: with no host, provider or project the dashboard draws no map; it shows Barney's
-  mark, "Welcome to your Barney" and a button to add a work host (`dashboard.welcome.*`).
+- **The welcome** (`Presentation/Twig/Welcome`, `<twig:Dashboard:Welcome />`): while the setup steps
+  show, the dashboard draws no map; it shows Barney's mark, what the open step asks and its button
+  (the same step and link as the left column, `FirstStepLinks`), `dashboard.welcome.<step>.*`.
 
 ## Tests
 

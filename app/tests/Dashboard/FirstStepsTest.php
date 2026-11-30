@@ -36,8 +36,8 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * Protects the way to a first working project: a new installation is welcomed instead of an empty
- * map; the steps follow what exists (a host only once its check passed, a project only once it is
+ * Protects the way to a first working project: until a job exists the dashboard welcomes with the
+ * open step and its button instead of the map; the steps follow what exists (a host only once its check passed, a project only once it is
  * ready with a provider), the first not done is the one open, and the last one opens a job on the
  * ready project; once a job exists the steps are gone; until then, without a bucket, no picture
  * field is shown.
@@ -74,19 +74,43 @@ final class FirstStepsTest extends WebTestCase
 		self::signIn($this->browser);
 	}
 
-	public function testANewInstallationIsWelcomedAndShownWhereToStart(): void
+	public function testTheDashboardWelcomesWithTheOpenStepUntilAJobExists(): void
 	{
 		$page = $this->browser->request('GET', '/');
-
 		self::assertResponseIsSuccessful();
-		self::assertSelectorExists('.dashboardWelcome', 'nothing to draw: a welcome instead of the map');
-		self::assertSelectorNotExists('[data-controller=dashboard]');
+		self::assertSelectorNotExists('[data-controller=dashboard]', 'no map while setting up');
 		self::assertSame('1', trim($page->filter('.firstStep.isCurrent .firstStepMark')->text()));
 		self::assertSame('/settings/new/hosts', $page->filter('.firstStep.isCurrent a.firstStepTitle')->attr('href'), 'the open step leads to where its button is');
+		self::assertSame('/settings/new/hosts', $page->filter('.dashboardWelcome a.btn')->attr('href'), 'the welcome\'s button does the open step');
 
 		$this->commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
+		$page = $this->browser->request('GET', '/');
+		self::assertSame('/settings/hosts/sarge', $page->filter('.dashboardWelcome a.btn')->attr('href'), 'a host added but not prepared: back to it');
+		$hosts = self::getContainer()->get(HostRepository::class);
+		$host = $hosts->findByKey(HostKey::fromString('sarge'));
+		self::assertNotNull($host);
+		$host->recordCheck(true, 'Docker', new \DateTimeImmutable());
+		$hosts->save($host);
+		$page = $this->browser->request('GET', '/');
+		self::assertSame('/settings/new/providers', $page->filter('.dashboardWelcome a.btn')->attr('href'), 'then an AI provider');
+
+		$this->commands->dispatch(new ConfigureProviderCommand('claude', 'claude-code', '2.1.289'));
+		$project = $this->commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
+		self::assertInstanceOf(ProjectId::class, $project);
+		$this->commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
+		$page = $this->browser->request('GET', '/');
+		self::assertSame('/settings/projects/litmind', $page->filter('.dashboardWelcome a.btn')->attr('href'), 'then the project\'s page');
+
+		$this->commands->dispatch(new CreateEnvironmentCommand('litmind'));
+		$this->commands->dispatch(new CloneRepositoryCommand('litmind'));
+		$this->commands->dispatch(new RunProjectCommandCommand('litmind', RunProjectCommandCommand::SETUP));
+		$page = $this->browser->request('GET', '/');
+		self::assertSame($project->toString(), $page->filter('.dashboardWelcome button[name=project]')->attr('value'), 'then a job on the ready project');
+
+		$this->commands->dispatch(new OpenJobCommand($project->toString(), 'Castings filter by city', 'backlog'));
 		$this->browser->request('GET', '/');
-		self::assertSelectorExists('[data-controller=dashboard]', 'something to draw: the map');
+		self::assertSelectorNotExists('.dashboardWelcome');
+		self::assertSelectorExists('[data-controller=dashboard]', 'once a job exists, the map');
 	}
 
 	public function testEachStepIsDoneByWhatExistsAndTheStepsGoOnceAJobExists(): void
@@ -98,6 +122,7 @@ final class FirstStepsTest extends WebTestCase
 
 		$this->commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 		self::assertSame('current', $this->step('host')->state, 'a host is done only once its check passed');
+		self::assertSame('preparing', $this->step('host')->situation);
 		$hosts = self::getContainer()->get(HostRepository::class);
 		$host = $hosts->findByKey(HostKey::fromString('sarge'));
 		self::assertNotNull($host);

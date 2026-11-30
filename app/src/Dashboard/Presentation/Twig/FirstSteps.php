@@ -8,7 +8,6 @@ use App\Dashboard\Application\Query\FirstStep;
 use App\Dashboard\Application\Query\FirstStepsQuery;
 use App\Dashboard\Application\Query\FirstStepsView;
 use App\Shared\Application\Bus\QueryBus;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
@@ -25,7 +24,7 @@ final class FirstSteps
 
 	public function __construct(
 		private readonly QueryBus $queries,
-		private readonly UrlGeneratorInterface $urls,
+		private readonly FirstStepLinks $links,
 	) {
 	}
 
@@ -42,15 +41,9 @@ final class FirstSteps
 		return \count(array_filter($this->steps(), static fn (FirstStep $step): bool => 'done' === $step->state));
 	}
 
-	/** Where the step's button is, or null for the last step (a form) and a project's + (in the column). */
+	/** Where the step's button is, or null for the last step (a form). */
 	public function href(FirstStep $step): ?string
 	{
-		return match ($step->name) {
-			'host' => null === $step->hostKey ? $this->urls->generate('settings_hosts_new') : $this->urls->generate('settings_host', ['key' => $step->hostKey]),
-			'provider' => $this->urls->generate('settings_providers_new'),
-			'project' => $this->urls->generate('settings_projects_new'),
-			'ready' => 'noProvider' === $step->situation ? $this->urls->generate('settings_providers') : (null === $step->projectKey ? null : $this->urls->generate('settings_project', ['key' => $step->projectKey])),
-			default => null,
-		};
+		return $this->links->href($step);
 	}
 }

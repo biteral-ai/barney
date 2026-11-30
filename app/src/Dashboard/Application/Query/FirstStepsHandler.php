@@ -45,6 +45,7 @@ final readonly class FirstStepsHandler
 		$hosts = $this->queries->ask(new ListHostsQuery(), HostsView::class)->hosts;
 		$hostDone = [] !== array_filter($hosts, static fn ($host): bool => true === $host->lastCheckOk);
 		$failedHost = array_values(array_filter($hosts, static fn ($host): bool => false === $host->lastCheckOk))[0] ?? null;
+		$pendingHost = $failedHost ?? $hosts[0] ?? null;
 		$providerDone = [] !== $this->queries->ask(new ListProvidersQuery(), ProvidersView::class)->providers;
 
 		$environments = $this->queries->ask(new ListEnvironmentsQuery(), EnvironmentSummaries::class)->byProject;
@@ -75,7 +76,7 @@ final readonly class FirstStepsHandler
 		foreach ($done as $name => $isDone) {
 			$state = $isDone ? 'done' : ($name === $current ? 'current' : 'todo');
 			$steps[] = match ($name) {
-				'host' => new FirstStep($name, $state, $hostDone || null === $failedHost ? null : 'failed', $hostDone ? null : $failedHost?->key),
+				'host' => new FirstStep($name, $state, $hostDone || null === $pendingHost ? null : (null === $failedHost ? 'preparing' : 'failed'), $hostDone ? null : $pendingHost?->key),
 				'ready' => new FirstStep($name, $state, $situation, null, ($ready ?? $preparing)?->key),
 				'job' => new FirstStep($name, $state, null, null, $ready?->key, $ready?->id),
 				default => new FirstStep($name, $state),

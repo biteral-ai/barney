@@ -1,0 +1,22 @@
+{#
+ # Dashboard:Welcome (App\Dashboard\Presentation\Twig\Welcome): the dashboard while the setup steps
+ # show, in place of the map: Barney's mark, a welcome, what the open step asks and its button
+ # (dashboard.css). The last step's button chooses the ready project and opens a new job.
+ #}
+{% set step = this.step %}
+{% if step %}
+	{% set texts = 'dashboard.welcome.' ~ step.name %}
+	<div {{ attributes.defaults({class: 'card-body workspaceScroll dashboardWelcome'}) }}>
+		<div class="dashboardWelcomeMark" aria-hidden="true">{{ ux_icon('barney:mark', {class: 'icon'}) }}</div>
+		<h2 class="dashboardWelcomeTitle">{{ (step.name == 'host' and step.situation is null ? 'dashboard.welcome.title' : texts ~ '.title')|trans }}</h2>
+		<p class="dashboardWelcomeText">{{ (texts ~ '.' ~ (step.situation ?? 'text'))|trans }}</p>
+		{% if step.name == 'job' and step.projectId %}
+			<form method="post" action="{{ path('projects_choose') }}">
+				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Projects\\Presentation\\Http\\ChooseProjectController::CSRF_ID')) }}">
+				<button type="submit" name="project" value="{{ step.projectId }}" class="btn btn-primary">{{ (texts ~ '.action')|trans }}</button>
+			</form>
+		{% elseif this.href(step) %}
+			<twig:Button label="{{ (texts ~ '.' ~ (step.situation ? step.situation ~ '_action' : 'action'))|trans }}" href="{{ this.href(step) }}" />
+		{% endif %}
+	</div>
+{% endif %}

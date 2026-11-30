@@ -648,8 +648,36 @@ dashboard:
     title: Dashboard
     welcome:
         title: Welcome to your Barney
-        text: Start by adding a work host, the machine your projects run on. The setup steps are in the left column.
-        action: Add a work host
+        host:
+            title: Your work host
+            text: Start by adding a work host, the machine your projects run on. The setup steps are in the left column.
+            action: Add a work host
+            preparing: Finish preparing your work host. Run the installation script on it, then continue on its page.
+            preparing_action: Open the host
+            failed: Your work host's check failed. Open it, fix what it says and check it again.
+            failed_action: Open the host
+        provider:
+            title: Now, an AI provider
+            text: Add the AI that works on your projects, with your subscription or API key.
+            action: Add an AI provider
+        project:
+            title: Now, your first project
+            text: Add a project with its repository and the work host it runs on.
+            action: Add a project
+        ready:
+            title: Getting your project ready
+            text: Barney builds the project's container and clones its repository. Follow the steps on the project's page.
+            action: Open the project
+            busy: Barney is preparing your project. Follow along on its page.
+            busy_action: Open the project
+            failed: A step of your project's preparation failed. Its page says why and lets you try again.
+            failed_action: Open the project
+            noProvider: Your project needs an AI provider. Open the provider and tick this project.
+            noProvider_action: Open AI providers
+        job:
+            title: Your project is ready
+            text: Tell Barney what to work on in its first job.
+            action: Create a job
     aria: 'Barney in the middle, the AI providers on its left, and on its right each work host with its projects and the containers running in them'
     figures_old: 'The containers'' figures are not current: the sampler is not running.'
     offline: 'Not updating: Barney does not answer. Trying again.'
@@ -707,6 +735,7 @@ first_steps:
             title: Add a work host
             hint: The machine your projects run on. In Settings, Hosts, press +.
             failed: Its check failed. Open it in Settings, Hosts, fix what it says and check it again.
+            preparing: Run the installation script on it, then continue on its page in Settings, Hosts.
         provider:
             title: Add an AI provider
             hint: The AI that does the work. In Settings, AI providers, press +.

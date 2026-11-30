@@ -8,7 +8,8 @@ namespace App\Dashboard\Application\Query;
  * Dashboard, Application: one of the first steps (FirstStepsView).
  *
  * `name` is host, provider, project, ready or job; `state` done, current or todo. `situation`
- * says more about a step not done yet, for its hint: a host whose check `failed`; a project being
+ * says more about a step not done yet, for its hint: a host added but not prepared yet
+ * (`preparing`) or whose check `failed`; a project being
  * prepared (`busy`), whose last step `failed`, or ready with `noProvider`. What the step points
  * at, when there is one: the host's key, the project's key and id.
  */

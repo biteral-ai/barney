@@ -61,7 +61,7 @@ final class UsageAsPaidForTest extends WebTestCase
 		$project = self::getContainer()->get(CommandBus::class)->dispatch(new AddProjectCommand('litmind', 'Litmind'));
 		\assert($project instanceof ProjectId);
 		self::signIn($this->browser);
-		$this->browser->submit($this->browser->request('GET', '/dashboard')->filter('form[data-dashboard-target=choose]')->form(['project' => $project->toString()]));
+		$this->browser->submit($this->browser->request('GET', '/dashboard')->filter('.projectChoiceItem[value="'.$project->toString().'"]')->form());
 	}
 
 	public function testTheLeftColumnShowsTheWeekOnlyForASubscription(): void

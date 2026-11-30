@@ -50,7 +50,7 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 		$commands->dispatch(new AddProjectCommand('wheeeels', 'Wheeeels'));
 		self::signIn($this->browser);
 		$projects = $this->projects();
-		$this->browser->submit($this->browser->request('GET', '/dashboard')->filter('form[data-dashboard-target=choose]')->form(['project' => $projects[0]->id]));
+		$this->browser->submit($this->browser->request('GET', '/dashboard')->filter('.projectChoiceItem[value="'.$projects[0]->id.'"]')->form());
 		$page = $this->browser->request('GET', '/jobs/new');
 		$token = $page->filter('#composer input[name=_token]')->attr('value');
 		self::assertSame($projects[0]->key, $page->filter('#composer input[name=project]')->attr('value'), 'The form says which project it was drawn for');
