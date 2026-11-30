@@ -43,6 +43,7 @@ final readonly class ProviderViews
 			$provider->spentThisMonth($this->clock->now()),
 			$provider->spentToday($this->clock->now()),
 			$provider->spendingSince(),
+			$provider->credentialRefusedAt(),
 		);
 	}
 }

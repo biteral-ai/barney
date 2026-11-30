@@ -525,6 +525,7 @@ settings:
                 opencode-google:
                     api-key: Create a key in Google AI Studio
             stored: '{kind} stored. Paste a new one to replace it.'
+            refused: '{name} refused this {kind, select, token {token} other {key}} on {when} UTC: it has expired or was revoked. Paste a new one to go on working.'
         program:
             title: Program
             version_help: Environments get a new version when they are rebuilt.
@@ -632,6 +633,11 @@ settings:
             none: does not exist
             running: running
             stopped: stopped
+
+credential_refused:
+    label: '{name}: {kind, select, token {token} other {key}} refused'
+    action: 'Paste a new {kind, select, token {token} other {key}}'
+    title: '{name} refused its {kind, select, token {token} other {key}}: it has expired or was revoked. Its turns fail until a new one is pasted.'
 
 spending:
     label: '{key}, this month'

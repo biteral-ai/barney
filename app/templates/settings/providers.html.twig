@@ -47,6 +47,7 @@
 			</twig:Form:Section>
 		{% else %}
 			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ provider.kind)|trans }}">
+				{% if provider.credentialRefusedAt and provider.credentialKind %}<twig:Notice tone="danger" text="{{ 'settings.providers.credential.refused'|trans({name: provider.name, kind: 'subscription-token' == provider.credentialKind ? 'token' : 'key', when: provider.credentialRefusedAt|date('Y-m-d H:i', 'UTC')}) }}" />{% endif %}
 				{% if provider.credentialKind %}<twig:Status text="{{ 'settings.providers.credential.stored'|trans({kind: ('settings.providers.credential.kind.' ~ provider.credentialKind)|trans}) }}" />{% endif %}
 				<form method="post" autocomplete="off" data-controller="switch">
 					<input type="hidden" name="_token" value="{{ token }}">

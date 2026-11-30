@@ -9,7 +9,9 @@ namespace App\Providers\Domain\Provider;
  *
  * It holds a name the owner gave it (several providers can drive the same program, one per
  * account), the program's pinned version with the checksum of that release (the project image
- * refuses any other binary), how it is paid for and the credential (encrypted), the usage limits as
+ * refuses any other binary), how it is paid for and the credential (encrypted), when a turn last
+ * found it refused (expired or revoked; until a new one is given or a turn is let in again), the
+ * usage limits as
  * the provider last reported them with a turn, and what its turns cost this month and today (UTC),
  * as their program reckoned it.
  *
@@ -31,6 +33,8 @@ class Provider
 	private ?string $credentialKind = null;
 
 	private ?string $encryptedCredential = null;
+
+	private ?\DateTimeImmutable $credentialRefusedAt = null;
 
 	private ?float $weeklyUtilization = null;
 
@@ -94,6 +98,24 @@ class Provider
 	{
 		$this->credentialKind = $kind->value;
 		$this->encryptedCredential = $encryptedCredential;
+		$this->credentialRefusedAt = null;
+	}
+
+	/**
+	 * A turn's program was refused by the provider with this credential (an expired or revoked
+	 * token, a deleted key). Kept until a new credential is given or a turn is let in again.
+	 */
+	public function credentialRefused(\DateTimeImmutable $now): void
+	{
+		$this->credentialRefusedAt ??= $now;
+	}
+
+	/**
+	 * A turn's program was let in with this credential.
+	 */
+	public function credentialAccepted(): void
+	{
+		$this->credentialRefusedAt = null;
 	}
 
 	public function reportLimits(?float $weeklyUtilization, ?\DateTimeImmutable $weeklyResetsAt, ?float $sessionUtilization, ?\DateTimeImmutable $sessionResetsAt, \DateTimeImmutable $now): void
@@ -191,6 +213,11 @@ class Provider
 	public function encryptedCredential(): ?string
 	{
 		return $this->encryptedCredential;
+	}
+
+	public function credentialRefusedAt(): ?\DateTimeImmutable
+	{
+		return $this->credentialRefusedAt;
 	}
 
 	public function weeklyUtilization(): ?float

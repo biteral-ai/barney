@@ -210,6 +210,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		$tokens = [];
 		$limits = null;
 		$cost = null;
+		$refused = false;
 		foreach (explode("\n", $output) as $line) {
 			$event = json_decode(trim($line), true);
 			if (!\is_array($event)) {
@@ -224,10 +225,12 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 				$failed = true === ($event['is_error'] ?? true);
 				$tokens = $this->tokens($event['modelUsage'] ?? []);
 				$cost = $this->float($event['total_cost_usd'] ?? null);
+				// An expired or revoked token, or a deleted key: the API answered 401.
+				$refused = $failed && 401 === ($event['api_error_status'] ?? null);
 			}
 		}
 
-		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits, null === $cost ? null : max(0.0, $cost));
+		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits, null === $cost ? null : max(0.0, $cost), $refused);
 	}
 
 	/**

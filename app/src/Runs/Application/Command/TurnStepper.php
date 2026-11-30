@@ -6,6 +6,7 @@ namespace App\Runs\Application\Command;
 
 use App\Environments\Application\Query\EnvironmentTarget;
 use App\Providers\Application\Command\RecordSpendingCommand;
+use App\Providers\Application\Command\ReportCredentialCommand;
 use App\Providers\Application\Command\ReportLimitsCommand;
 use App\Providers\Application\Port\ModelTokens;
 use App\Providers\Application\Port\TurnOutcome;
@@ -177,6 +178,15 @@ final readonly class TurnStepper
 		}
 		$this->turns->save($turn);
 		$this->tidy($target, $runId, false);
+		// Refused (an expired token): the provider says so until a new one is given. Let in: a
+		// refusal before is over. A turn that failed for another reason says nothing either way.
+		if ($outcome->credentialRefused || !$outcome->failed) {
+			try {
+				$this->commands->dispatch(new ReportCredentialCommand($turn->provider(), $outcome->credentialRefused));
+			} catch (DomainException) {
+				// The provider may be gone since; the turn is kept.
+			}
+		}
 		if (null !== $outcome->limits) {
 			try {
 				$this->commands->dispatch(new ReportLimitsCommand($turn->provider(), $outcome->limits));

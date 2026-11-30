@@ -133,6 +133,26 @@ final class ConversationTest extends KernelTestCase
 		self::assertEqualsWithDelta(0.5, $provider->spentThisMonth, 1e-9);
 	}
 
+	public function testARefusedTokenMarksItsProviderUntilATurnIsLetInAgain(): void
+	{
+		$accepted = $this->runner->answer;
+		$this->runner->answer = '{"type":"system","subtype":"api_retry","error_status":401,"error":"authentication_failed"}'."\n".'{"type":"result","subtype":"success","is_error":true,"result":"Failed to authenticate. API Error: 401 OAuth access token is invalid.","terminal_reason":"api_error","api_error_status":401}'."\n";
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+		self::assertNotNull($this->provider()->credentialRefusedAt, 'Claude Code\'s 401 marks the token refused');
+
+		$this->runner->answer = '{"type":"result","is_error":true,"result":"Overloaded.","api_error_status":529}'."\n";
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Again?'));
+		self::assertNotNull($this->provider()->credentialRefusedAt, 'a turn failing for another reason says nothing about the token');
+
+		$this->runner->answer = $accepted;
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'And now?'));
+		self::assertNull($this->provider()->credentialRefusedAt, 'a turn let in ends the refusal');
+
+		$this->runner->answer = '{"type":"result","is_error":true,"result":"Overloaded.","api_error_status":529}'."\n";
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Once more?'));
+		self::assertNull($this->provider()->credentialRefusedAt, 'and another failure does not mark it');
+	}
+
 	public function testTheNextMessageResumesTheConversation(): void
 	{
 		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
@@ -296,5 +316,10 @@ final class ConversationTest extends KernelTestCase
 	private function thread(): ThreadView
 	{
 		return $this->queries->ask(new ThreadQuery($this->litmind, $this->job), ThreadView::class);
+	}
+
+	private function provider(): ProviderView
+	{
+		return $this->queries->ask(new FindProviderQuery('claude'), ProviderView::class);
 	}
 }

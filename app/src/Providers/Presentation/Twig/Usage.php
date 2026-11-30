@@ -18,6 +18,8 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  *   means the week will run out before it ends. Shown once the limits have been reported.
  * - Paid per token (an API key): what its turns cost this month and today (UTC), as their programs
  *   reckoned it.
+ * - Before both, every provider whose credential a turn found refused (an expired or revoked token,
+ *   a deleted key), linking to its page, where a new one is pasted.
  */
 #[AsTwigComponent('Providers:Usage', template: 'components/Providers/Usage.html.twig')]
 final class Usage
@@ -28,6 +30,23 @@ final class Usage
 		private readonly QueryBus $queries,
 		private readonly Clock $clock,
 	) {
+	}
+
+	/**
+	 * The providers whose credential was refused, until a new one is given or a turn is let in.
+	 *
+	 * @return list<array{key: string, name: string, kind: 'token'|'key'}>
+	 */
+	public function refused(): array
+	{
+		$refused = [];
+		foreach ($this->queries->ask(new ListProvidersQuery(), ProvidersView::class)->providers as $provider) {
+			if (null !== $provider->credentialRefusedAt && null !== $provider->credentialKind) {
+				$refused[] = ['key' => $provider->key, 'name' => $provider->name, 'kind' => 'subscription-token' === $provider->credentialKind ? 'token' : 'key'];
+			}
+		}
+
+		return $refused;
 	}
 
 	/**

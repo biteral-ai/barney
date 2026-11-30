@@ -10,7 +10,9 @@ The AI providers Barney runs turns with, behind one port so another program is o
   (1 to 60 characters, may repeat: one provider per account), kind (`ProviderKind`: the program,
   and whose models for a program that drives several: `claude-code`, `opencode-google`),
   the pinned version with its release checksum, how it is paid for (`CredentialKind`: subscription token or API key) and the
-  credential (encrypted with the shared kernel's `Secrets`), the limits it last reported
+  credential (encrypted with the shared kernel's `Secrets`), when a turn found that credential
+  refused (`credentialRefusedAt`: an expired or revoked token, a deleted key; cleared by a new
+  credential or a turn let in), the limits it last reported
   (weekly and five-hour windows: share used, when it starts again, when reported), and what its
   turns cost this month and today (UTC, US dollars; `spend()`, starting again at each new month
   and day; `spendingSince()`).
@@ -50,7 +52,8 @@ The AI providers Barney runs turns with, behind one port so another program is o
   `ConfigureProviderCommand` (the console: add by key, named after it, or pin another version;
   fetches the checksum once), `SetProviderCredentialCommand` (its check, a kind the program takes
   and the look of a token, is `SetProviderCredentialHandler::store`, shared with the wizard),
-  `ReportLimitsCommand`, `RecordSpendingCommand` (both sent by Runs when a turn ends). **Queries**: `FindProviderQuery`,
+  `ReportLimitsCommand`, `RecordSpendingCommand`, `ReportCredentialCommand` (all sent by Runs'
+  `TurnStepper` when a turn ends; the last when the turn was refused its credential, or let in). **Queries**: `FindProviderQuery`,
   `ProviderImageQuery` (for Environments), `PrepareTurnQuery` and `ReadTurnQuery` (for Runs).
 - **`Infrastructure/ClaudeCode/ClaudeCodeProgram`**: releases from
   `downloads.claude.ai/claude-code-releases/<version>/manifest.json` (linux-x64 checksum); the image
@@ -60,7 +63,11 @@ The AI providers Barney runs turns with, behind one port so another program is o
   `--append-system-prompt-file` and `--plugin-dir` when given. `ReadOnly` is `Read,Grep,Glob,Skill`.
   The skills reach it as a plugin: `turnFiles()` adds `.claude-plugin/plugin.json` to the turn's
   folder, which `--plugin-dir` then names. Credentials: `CLAUDE_CODE_OAUTH_TOKEN` (a token from
-  `claude setup-token`) or `ANTHROPIC_API_KEY`.
+  `claude setup-token`) or `ANTHROPIC_API_KEY`. A refused credential is the result's
+  `api_error_status` 401 (`TurnOutcome::$credentialRefused`; seen 2026-11-30 with Claude Code
+  2.1.289 and an invalid token: `"error":"authentication_failed"`, "401 OAuth access token is
+  invalid"). `claude setup-token` makes tokens valid for a year and takes no option to change it;
+  the token says nothing of its expiry, so Barney learns of it from the first turn refused.
 - **`Infrastructure/Opencode/OpencodeGoogleProgram`** (kind `opencode-google`): releases from
   opencode's GitHub releases (`anomalyco/opencode`), the `opencode-linux-x64-baseline.tar.gz` file
   and the SHA-256 digest GitHub gives for it; the image extracts `opencode` to `/usr/local/bin`,
@@ -89,7 +96,8 @@ The AI providers Barney runs turns with, behind one port so another program is o
   or version and shows its default model and, as it is paid for, its last reported limits (a
   subscription) or its spending this month and today (an API key). The left column's
   `Providers:Usage` shows the same for every provider (`usage.css`, its week as a `Meter`).
-  Its logo shows in the list and its page's heading.
+  Its logo shows in the list and its page's heading. A refused credential shows as a red link
+  above the usage in the left column, to the provider's page, which says so above the field.
 
 ## Gotchas
 
@@ -102,6 +110,8 @@ The AI providers Barney runs turns with, behind one port so another program is o
 - Only the weekly window was reported in the first real turn; the five-hour window may not appear.
 - opencode 1.19.6 has not run a real turn yet (2026-11-29): the adapter was written from its source.
   Check the first one (`barney:runs:try`) before relying on it.
+- opencode's refused key is not recognised yet (its error output was not seen): its turns fail
+  with opencode's own message and the provider is not marked.
 - opencode 2 changes the configuration's format (permissions as a list, `shell` for `bash`):
   pinning a 2.x version needs this adapter changed, not only a new version.
 
@@ -114,4 +124,7 @@ turn denies first, on the agent and at the top; the light turn; API key only; th
 and the image; reply, tokens and cost), `tests/Providers/Domain/ProviderSpendingTest` (per UTC month
 and day), `tests/Providers/Presentation/UsageAsPaidForTest` (the week only for a subscription,
 spending for an API key, in the left column and Settings; mutation-checked), and
-`tests/Runs/Application/TryingATurnTest` for both programs.
+`tests/Runs/Application/TryingATurnTest` for both programs; a refused token:
+`tests/Conversations/ConversationTest` (marked by a 401 only, ended by a turn let in) and
+`tests/Providers/Presentation/RefusedCredentialTest` (the left column, the page, a new token ends
+it); both mutation-checked.

@@ -5,9 +5,17 @@
  #   in the waiting colour when ahead of it; whether it is ahead and when the week starts again are
  #   in the tooltip.
  # - An API key: what was spent this month and today (UTC).
+ # Before them, each provider whose credential a turn found refused, linking to its page.
  # In the rail (the Sidebar folded) only the share or the month's amount stays; the rest is in the
  # tooltip.
  #}
+{% for each in this.refused %}
+	{% set tip = 'credential_refused.title'|trans({name: each.name, kind: each.kind}) %}
+	<a {{ attributes.defaults({class: 'usageBlock usageRefused d-block', href: path('settings_provider', {key: each.key}), title: tip}) }}>
+		<div class="d-flex align-items-center small text-danger">{{ ux_icon('tabler:alert-triangle', {class: 'icon usageIcon'}) }}<span class="usageLabel ms-1">{{ 'credential_refused.label'|trans({name: each.name, kind: each.kind}) }}</span></div>
+		<div class="small usageLine text-secondary mt-1">{{ 'credential_refused.action'|trans({kind: each.kind}) }}</div>
+	</a>
+{% endfor %}
 {% for use in this.uses %}
 	{% if use.used is defined %}
 		{% set tip = 'limits.title'|trans({key: use.key|capitalize, used: use.used, pace: use.pace, when: use.resetsAt|date('D H:i', 'UTC')}) %}
