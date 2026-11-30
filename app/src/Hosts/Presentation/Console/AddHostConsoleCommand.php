@@ -53,7 +53,7 @@ final readonly class AddHostConsoleCommand
 		}
 		$host = $this->queries->ask(new FindHostQuery($key), HostView::class);
 		$io->success('Host "'.$key.'" added.');
-		$io->writeln('Run this as root on '.$address.' (once; it ends by printing the machine\'s own key fingerprint):');
+		$io->writeln('Run this line as root on '.$address.' (once; it downloads Barney\'s host script and ends by printing the machine\'s own key fingerprint):');
 		$io->newLine();
 		$io->writeln(PreparationScript::for($host));
 		$io->newLine();

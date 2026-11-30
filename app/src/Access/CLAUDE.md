@@ -34,7 +34,9 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
 - **`Presentation`**: `/sign-in` (`SignInController`, the firewall checks the post),
   `/sign-in/code` (the bundle's controller, template `access/second-step.html.twig`),
   `/setup/{token}` (`SetupController`: the secret proposed is kept in the session between showing
-  and posting; pages are not cached and send no referrer), `/sign-out` (POST-free link with a CSRF
+  and posting; pages are not cached and send no referrer; a completed setup signs the person in,
+  its passport marked `SecondStep::DONE_AT_SETUP` so the second step is not asked again, and the
+  recovery codes can be saved as a text file), `/sign-out` (POST-free link with a CSRF
   token, handled by the firewall), `barney:access:invite <email> [name]`, `barney:install <email>
   <name>` (a new installation: keys in `.env.local` when missing, database, first setup link), and
   Settings, People (`PeopleController`: who may sign in; inviting, or inviting again, is its own

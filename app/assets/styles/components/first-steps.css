@@ -1,0 +1,26 @@
+/*
+ * Component Dashboard:FirstSteps: the first steps to a working project, the left column's first
+ * block. A numbered mark per step: the accent on the current one, a tick on the soft accent for a
+ * done one, faint for the ones to come; the current one's line on what to do under its title.
+ */
+.firstStepsHeader { display: flex; align-items: center; justify-content: space-between; padding: .25rem .5rem; font-size: .75rem; font-weight: var(--tblr-font-weight-semibold); color: var(--barney-faint); }
+.firstStepsList { display: grid; gap: .125rem; margin: 0; padding: .25rem 0 .25rem; list-style: none; }
+.firstStep { display: flex; align-items: flex-start; gap: .625rem; padding: .375rem .5rem; border-radius: 8px; }
+.firstStep.isCurrent { background: var(--barney-accent-soft); padding-block: .625rem; }
+.firstStepMark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; font-size: .75rem; font-weight: var(--tblr-font-weight-semibold); line-height: 1; color: var(--barney-faint); box-shadow: inset 0 0 0 1px var(--tblr-border-color); }
+.firstStepMark .icon { width: .875rem; height: .875rem; stroke-width: 2.5; }
+.firstStep.isCurrent .firstStepMark { color: var(--tblr-bg-surface); background: var(--tblr-primary); box-shadow: none; }
+.firstStep.isDone .firstStepMark { color: var(--tblr-primary); background: var(--barney-accent-soft); box-shadow: none; }
+.firstStepBody { flex: 1; min-width: 0; padding-top: .0625rem; }
+.firstStepTitle { display: block; padding: 0; border: 0; background: none; font-size: .875rem; line-height: 1.25rem; color: var(--tblr-secondary-color); text-align: start; }
+.firstStep.isCurrent .firstStepTitle { font-weight: var(--tblr-font-weight-semibold); color: var(--tblr-body-color); }
+.firstStep.isDone .firstStepTitle { color: var(--barney-faint); }
+a.firstStepTitle:hover, button.firstStepTitle:hover { color: var(--tblr-primary); text-decoration: none; }
+.firstStepHint { margin: .25rem 0 0; font-size: .8125rem; line-height: 1.35; color: var(--tblr-secondary-color); }
+
+@media (min-width: 992px) {
+	[data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .firstStepsHeader,
+	[data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .firstStep:not(.isCurrent),
+	[data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .firstStepBody { display: none; }
+	[data-barney-sidebar="rail"]:not([data-barney-peek]) .barneySidebar:not(.isPeek) .firstStep.isCurrent { padding: .5rem; background: none; }
+}

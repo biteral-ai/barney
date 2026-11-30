@@ -242,7 +242,8 @@ access:
         title: You are set
         lead: These are your recovery codes. Each one signs you in once, in place of the code from your phone.
         once: Keep them somewhere safe now. They are not shown again.
-        action: Sign in
+        download: Download as a text file
+        action: Continue
 
 settings:
     storage:
@@ -437,17 +438,26 @@ settings:
         its_key: Its own key
         not_trusted: Not trusted yet
         last_check: Last checked
-        help: 'A machine whose Docker runs your projects'' environments. It should hold nothing else: using its Docker equals being root on it.'
+        help: 'A host is a computer or a virtual machine, anywhere, where Barney sets up your projects, works on them and runs them in a development environment. Use a machine set aside for this, with nothing else on it, because the projects Barney runs there have full control over it.'
+        needs:
+            title: What the machine needs
+            system: System
+            system_value: Debian or Ubuntu, on a 64-bit Intel or AMD processor (x86-64).
+            ssh: SSH
+            ssh_value: Reachable from Barney's machine at the address and port you specified.
+            root: Root
+            root_value: You'll need root access once to run the installation script.
         done: This host can run environments.
         done_link: Add a project.
         new:
             title: Add a host
-            lead: Barney then gives you one script to run there as root.
+            lead: After you add it, Barney gives you a short script that prepares the machine; you run it there as the root user.
             action: Add it
         field:
             name: Name
             address: Address
             address_help: Host name or IP address, as seen from Barney's machine.
+            user_help: Barney signs in as this user. It needs no root access; the script creates it if it does not exist and lets it use Docker.
             port: SSH port
             user: Unix user
         step:
@@ -456,13 +466,14 @@ settings:
             trust: Trust
             check: Check
         prepare:
-            title: 1. Run this on the host, as root
-            lead: 'Run it once on {address}, as root. It ends by printing the machine''s key fingerprint.'
+            title: 1. Run the installation script on the host, as root
+            lead: 'Run this line as root on {address}. It downloads Barney''s installation script from GitHub, installs what is missing (Docker, Sysbox, the SSH server) and ends by printing the machine''s key fingerprint.'
         trust:
-            title: 2. Compare the host's key
-            lead: The host answers with the key below. Trust it only if it is the fingerprint the script printed on the host.
-            action: It matches, trust it
-            unreachable: 'Barney cannot reach the host yet ({why}). Check the address and that SSH answers, then reload this page.'
+            waiting: Waiting for the installation script to run
+            unreachable: '{address} does not answer SSH yet.'
+            ready: The installation script has run. The machine is ready.
+            lead: 'This is the machine''s SSH key. It should match the one the installation script printed last.'
+            action: Continue
         check:
             action: Check it again
     providers:
@@ -481,6 +492,7 @@ settings:
                 text: Add a new provider using Gemini, with a Google AI Studio API key.
         field:
             name: Name
+            key: Short name
             program: Program
             version: Version
             default_model: Default model
@@ -566,7 +578,6 @@ settings:
             action: Build its environment
         field:
             name: Name
-            key: Short name
             repository: Repository
             repository_help: Its SSH address.
             host: Host
@@ -635,6 +646,10 @@ limits:
 
 dashboard:
     title: Dashboard
+    welcome:
+        title: Welcome to your Barney
+        text: Start by adding a work host, the machine your projects run on. The setup steps are in the left column.
+        action: Add a work host
     aria: 'Barney in the middle, the AI providers on its left, and on its right each work host with its projects and the containers running in them'
     figures_old: 'The containers'' figures are not current: the sampler is not running.'
     offline: 'Not updating: Barney does not answer. Trying again.'
@@ -683,3 +698,27 @@ dashboard:
         seconds: '{count} s'
         minutes: '{count} min'
         hours: '{count} h'
+
+first_steps:
+    title: Setup steps
+    progress: '{done} of {total}'
+    step:
+        host:
+            title: Add a work host
+            hint: The machine your projects run on. In Settings, Hosts, press +.
+            failed: Its check failed. Open it in Settings, Hosts, fix what it says and check it again.
+        provider:
+            title: Add an AI provider
+            hint: The AI that does the work. In Settings, AI providers, press +.
+        project:
+            title: Add a project
+            hint: Its repository and the host it runs on. Press + beside Projects, just below.
+        ready:
+            title: Get the project ready
+            hint: Barney builds its container and clones the repository. Follow the steps on the project's page.
+            busy: Barney is preparing it. Follow along on the project's page.
+            failed: A step failed. The project's page says why and lets you try again.
+            noProvider: It needs an AI provider. In Settings, AI providers, open one and tick this project.
+        job:
+            title: Create a job
+            hint: Tell Barney what to work on. Choose the project below and press New job at the top of its jobs.

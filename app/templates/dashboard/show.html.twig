@@ -8,6 +8,9 @@
  # changed. A project is chosen by clicking it (the chosen one, `chosen`, is marked) and the page
  # comes back; a provider or a host opens its own page. The texts the script draws are
  # `dashboard.js.*`, handed over as `labels`.
+ #
+ # A new installation, with no host, provider or project yet, has nothing to draw: it is welcomed
+ # instead, Barney's mark and where to start (the first steps in the left column; welcome.css).
  #}
 {% extends 'base.html.twig' %}
 
@@ -20,6 +23,14 @@
 
 {% block body %}
 	<twig:Page active="dashboard" title="{{ 'dashboard.title'|trans }}" :heading="false">
+		{% if snapshot.hosts is empty and snapshot.providers is empty and snapshot.projects is empty %}
+		<div class="card-body workspaceScroll dashboardWelcome">
+			<div class="dashboardWelcomeMark" aria-hidden="true">{{ ux_icon('barney:mark', {class: 'icon'}) }}</div>
+			<h2 class="dashboardWelcomeTitle">{{ 'dashboard.welcome.title'|trans }}</h2>
+			<p class="dashboardWelcomeText">{{ 'dashboard.welcome.text'|trans }}</p>
+			<twig:Button label="{{ 'dashboard.welcome.action'|trans }}" href="{{ path('settings_hosts_new') }}" />
+		</div>
+		{% else %}
 		<div class="dashboard" data-controller="dashboard" data-dashboard-snapshot-value="{{ snapshot|json_encode }}" data-dashboard-labels-value="{{ labels|json_encode }}" data-dashboard-url-value="{{ path('dashboard_live') }}" data-dashboard-every-value="{{ pollSeconds * 1000 }}" data-dashboard-chosen-value="{{ chosen ?? '' }}">
 			<div class="card-body workspaceScroll">
 				<p class="dashboardNotice" data-dashboard-target="notice" role="status" hidden></p>
@@ -40,5 +51,6 @@
 				<li data-dashboard-target="tokens"></li>
 			</ul>
 		</div>
+		{% endif %}
 	</twig:Page>
 {% endblock %}

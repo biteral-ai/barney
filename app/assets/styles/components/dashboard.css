@@ -59,7 +59,6 @@
 /* Hovered: a light tint of the waiting colour, outlined in it; after the states, so it wins. */
 .dashboardProvider:hover .dashboardBox, .dashboardProject:hover .dashboardBox { fill: color-mix(in oklab, var(--barney-waiting) 2.5%, var(--tblr-bg-surface)); stroke: var(--barney-waiting); }
 .dashboardBoxName { font-size: 15px; font-weight: 600; }
-.dashboardBar { fill: var(--dashboard-flow); opacity: .75; }
 
 /* Barney: the filled cell of its mark, its workers as the cells around it. */
 .dashboardCoreCell { fill: var(--tblr-primary); }
@@ -107,3 +106,10 @@
 	.dashboardProject .dashboardDot { animation: none !important; }
 	.dashboardLink, .dashboardBox, .dashboardWorkerCell { transition: none; }
 }
+
+/* A new installation's welcome, in place of the map: Barney's mark in its rounded hexagon, centred. */
+.dashboardWelcome { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; text-align: center; }
+.dashboardWelcomeMark { display: flex; align-items: center; justify-content: center; width: 8rem; height: 8rem; margin-bottom: .75rem; color: var(--tblr-bg-surface); background: var(--tblr-primary); mask: url("../../images/hexagon.svg") center / 100% 100% no-repeat; }
+.dashboardWelcomeMark .icon { width: 3.5rem; height: 3.5rem; }
+.dashboardWelcomeTitle { margin: 0; font-size: 1.75rem; font-weight: var(--tblr-font-weight-bold); }
+.dashboardWelcomeText { max-width: 28rem; margin: 0 0 .75rem; color: var(--tblr-secondary-color); }

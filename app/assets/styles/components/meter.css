@@ -1,13 +1,13 @@
 /*
- * Component Meter: a row of 5px square boxes filling its width (meter_controller.js lays them
+ * Component Meter: a row of 6px square boxes, 2px apart, filling its width (meter_controller.js lays them
  * out), the size of every meter's boxes, the dashboard's included; lit in the accent (or the
  * waiting colour) as far as the value goes, the rest a faint wash of the same colour, as the
  * dashboard's grids. The end boxes lose their outer corners, deeply, as a hexagon's. A mark is a
  * short tick in the text's colour after the box it falls in.
  */
-.barneyMeter { --meter-color: var(--tblr-primary); display: flex; gap: 2px; height: 5px; overflow: visible; }
+.barneyMeter { --meter-color: var(--tblr-primary); display: flex; gap: 2px; height: 6px; overflow: visible; }
 .barneyMeter.isWaiting { --meter-color: var(--barney-waiting); }
-.barneyMeterBox { position: relative; flex: none; width: 5px; height: 5px; background: color-mix(in oklab, var(--meter-color) 16%, transparent); }
+.barneyMeterBox { position: relative; flex: none; width: 6px; height: 6px; background: color-mix(in oklab, var(--meter-color) 16%, transparent); }
 .barneyMeterBox.isOn { background: var(--meter-color); }
 .barneyMeterBox:first-child { clip-path: polygon(40% 0, 100% 0, 100% 100%, 40% 100%, 0 60%, 0 40%); }
 .barneyMeterBox:last-child { clip-path: polygon(0 0, 60% 0, 100% 40%, 100% 60%, 60% 100%, 0 100%); }

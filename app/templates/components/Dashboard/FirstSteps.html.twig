@@ -1,0 +1,41 @@
+{#
+ # Dashboard:FirstSteps (App\Dashboard\Presentation\Twig\FirstSteps): the setup steps to a working
+ # project, the left column's first block until the first job exists. Each step numbered; the
+ # current one open, its title a link to where its button is and a line on what to do there; a
+ # done one folded to its title with a tick; the ones to come quiet. In the rail (the column
+ # folded) only the current step's number stays (first-steps.css).
+ #}
+{% set steps = this.steps %}
+{% if steps is not empty %}
+<section {{ attributes.defaults({class: 'sidebarBlock firstSteps', 'aria-label': 'first_steps.title'|trans}) }}>
+	<div class="firstStepsHeader">
+		<span>{{ 'first_steps.title'|trans }}</span>
+		<span>{{ 'first_steps.progress'|trans({done: this.done, total: steps|length}) }}</span>
+	</div>
+	<ol class="firstStepsList">
+		{% for step in steps %}
+			{% set href = this.href(step) %}
+			<li class="firstStep is{{ step.state|capitalize }}"{% if step.state == 'current' %} aria-current="step"{% endif %}>
+				<span class="firstStepMark" aria-hidden="true">
+					{%- if step.state == 'done' %}{{ ux_icon('tabler:check', {class: 'icon'}) }}{% else %}{{ loop.index }}{% endif -%}
+				</span>
+				<div class="firstStepBody">
+					{% if step.state == 'current' and step.name == 'job' and step.projectId %}
+						<form method="post" action="{{ path('projects_choose') }}">
+							<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Projects\\Presentation\\Http\\ChooseProjectController::CSRF_ID')) }}">
+							<button type="submit" name="project" value="{{ step.projectId }}" class="firstStepTitle">{{ ('first_steps.step.' ~ step.name ~ '.title')|trans }}</button>
+						</form>
+					{% elseif step.state == 'current' and href %}
+						<a class="firstStepTitle" href="{{ href }}">{{ ('first_steps.step.' ~ step.name ~ '.title')|trans }}</a>
+					{% else %}
+						<span class="firstStepTitle">{{ ('first_steps.step.' ~ step.name ~ '.title')|trans }}</span>
+					{% endif %}
+					{% if step.state == 'current' %}
+						<p class="firstStepHint">{{ ('first_steps.step.' ~ step.name ~ '.' ~ (step.situation ?? 'hint'))|trans }}</p>
+					{% endif %}
+				</div>
+			</li>
+		{% endfor %}
+	</ol>
+</section>
+{% endif %}

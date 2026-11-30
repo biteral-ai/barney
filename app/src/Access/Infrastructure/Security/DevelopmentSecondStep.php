@@ -17,6 +17,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * installation's own `.env.local` says `BARNEY_DEV_PASSWORD_ONLY=1`. Anywhere else, or by default,
  * the second step is always asked. Every page shows a "dev" badge in development, so the weaker
  * door is never mistaken for the real one.
+ *
+ * The one sign-in that skips it everywhere is the one a setup makes as it completes
+ * (`SecondStep::DONE_AT_SETUP`, set by SetupController on a passport only the server makes): that
+ * form has just checked the password and the authenticator's code itself.
  */
 final readonly class DevelopmentSecondStep implements TwoFactorConditionInterface, SecondStep
 {
@@ -30,6 +34,10 @@ final readonly class DevelopmentSecondStep implements TwoFactorConditionInterfac
 
 	public function shouldPerformTwoFactorAuthentication(AuthenticationContextInterface $context): bool
 	{
+		if (true === $context->getPassport()->getAttribute(self::DONE_AT_SETUP)) {
+			return false;
+		}
+
 		return $this->isRequired();
 	}
 

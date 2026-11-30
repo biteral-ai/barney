@@ -10,5 +10,11 @@ namespace App\Access\Application\Port;
  */
 interface SecondStep
 {
+	/**
+	 * Marks a sign-in whose code was checked already (the end of a setup, which proves the password
+	 * and the authenticator's code on its own form): its second step is not asked again.
+	 */
+	public const string DONE_AT_SETUP = 'access.secondStepDoneAtSetup';
+
 	public function isRequired(): bool;
 }

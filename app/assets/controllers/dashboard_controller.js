@@ -24,18 +24,24 @@ import { hexagonPath } from '../lib/hexagon.js';
  * tenth of a processor (a box from half a percent); under it, in a second colour, the memory rises
  * one box per tenth of the container's own limit, or per 100 MB when it has none (the sampler's
  * reckoning), shown only in the boxes the CPU leaves; the rest are faint. Its name turns red when
- * its memory nears its limit.
+ * its memory nears its limit. A provider's last 24 hours of tokens are a grid the same way, an
+ * hour a column, HOUR_LEVELS boxes for the busiest hour.
  */
 const NS = 'http://www.w3.org/2000/svg';
 const MIN_WIDTH = 1080;
-const PROVIDER = { x: 16, w: 260, h: 156, gap: 24 };
 const CORE = { x: 470, r: 62 };
 const HOSTS = { x: 660, gap: 28, header: 64, inset: 22, right: 8 };
-const PANEL = { gap: 18, head: 100, row: 94, least: 330, chamfer: 16 };
-const CELL = 64;
-const CELL_STEP = 84;
+const PANEL = { gap: 18, head: 100, row: 108, least: 330, chamfer: 16 };
 const METER = 10;
-const BOX_GAP = 1.4;
+/** Every box of every meter and grid: BOX units square, BOX_GAP apart, as the page's Meter's (meter.css). */
+const BOX = 6;
+const BOX_GAP = 2;
+const PITCH = BOX + BOX_GAP;
+const CELL = METER * PITCH - BOX_GAP;
+const CELL_STEP = CELL + 20;
+const HOUR_LEVELS = 6;
+// A provider's panel is as wide as its 24 hours' grid and its margins.
+const PROVIDER = { x: 16, w: 24 * PITCH - BOX_GAP + 36, h: 156, gap: 24 };
 const PULSE_EVERY = [160, 420];
 
 const svg = (tag, attributes = {}, parent = null, text = null) => {
@@ -68,14 +74,13 @@ const boxPath = (x, y, w, h, cut = '', c = 2) => {
 	].join('L') + 'Z';
 };
 /**
- * A meter: as many 5-unit square boxes as fit `width`, as the page's Meter's, centred on `middle`,
+ * A meter: as many BOX-unit square boxes as fit `width`, as the page's Meter's, centred on `middle`,
  * its ends deeply chamfered (meterShow lights it).
  */
-const METER_BOX = 5;
 const meterRow = (parent, x, middle, width) => {
-	const size = METER_BOX;
-	const pitch = size + 2;
-	const boxes = Math.max(1, Math.floor((width + 2) / pitch));
+	const size = BOX;
+	const pitch = PITCH;
+	const boxes = Math.max(1, Math.floor((width + BOX_GAP) / pitch));
 	const group = svg('g', {}, parent);
 	const cells = Array.from({ length: boxes }, (_, i) => svg('path', {
 		class: 'dashboardMeterBox',
@@ -91,6 +96,20 @@ const meterShow = (row, share) => {
 		row.lit = lit;
 		row.cells.forEach((cell, i) => cell.classList.toggle('isOn', i < lit));
 	}
+};
+/**
+ * A grid of `columns` x `levels` BOX-unit square boxes, its bottom-left at (left, bottom): a
+ * list of columns, each its boxes from the bottom up. The four corner boxes are cut on their outer
+ * corner, so the grid reads as chamfered.
+ */
+const boxGrid = (parent, left, bottom, columns, levels) => {
+	const size = BOX;
+	const pitch = PITCH;
+	const corner = (column, level) => (0 === column ? (0 === level ? 'bl' : (levels - 1 === level ? 'tl' : '')) : (columns - 1 === column ? (0 === level ? 'br' : (levels - 1 === level ? 'tr' : '')) : ''));
+	return Array.from({ length: columns }, (_, column) => Array.from({ length: levels }, (_, level) => svg('path', {
+		class: 'dashboardMeterBox',
+		d: boxPath(left + column * pitch, bottom - (level + 1) * pitch + BOX_GAP, size, size, corner(column, level), size / 2),
+	}, parent)));
 };
 /** A panel's outline: a rectangle with its corners cut at 45 degrees. */
 const chamfered = (w, h, c = PANEL.chamfer) => `M${c},0H${(w - c).toFixed(1)}L${w.toFixed(1)},${c}V${(h - c).toFixed(1)}L${(w - c).toFixed(1)},${h.toFixed(1)}H${c}L0,${(h - c).toFixed(1)}V${c}Z`;
@@ -387,12 +406,13 @@ export default class extends Controller {
 			name: svg('text', { class: 'dashboardBoxName', x: 18, y: 32 }, node, ''),
 			kind: svg('text', { class: 'dashboardSmall isMuted', x: 18, y: 51 }, node, ''),
 			tokens: svg('text', { class: 'dashboardSmall dashboardMono', x: PROVIDER.w - 18, y: 32, 'text-anchor': 'end' }, node, ''),
-			bars: svg('g', {}, node),
+			hours: null,
 			week: svg('g', {}, node),
 			alpha: 0, y: null, yTo: 0,
 		};
-		shape.barRects = Array.from({ length: 24 }, (_, i) => svg('rect', { class: 'dashboardBar', x: 18 + i * ((PROVIDER.w - 36) / 24), width: (PROVIDER.w - 36) / 24 - 2, rx: 1, y: 108, height: 0 }, shape.bars));
-		shape.heights = Array(24).fill(0);
+		// The last 24 hours' tokens, an hour a column, the newest on the right, as the containers' grids.
+		shape.hours = boxGrid(svg('g', {}, node), 18, 108, 24, HOUR_LEVELS);
+		shape.lit = Array(24).fill(-1);
 		return shape;
 	}
 
@@ -402,8 +422,15 @@ export default class extends Controller {
 		shape.name.textContent = cut(provider.name, 22);
 		shape.kind.textContent = this.say('kind_' + provider.kind);
 		shape.tokens.textContent = this.say('provider_tokens', { count: this.constructor.tokens(provider.tokens) });
+		// Each hour lights as many boxes as its share of the busiest hour, a box from any use at all.
 		const top = Math.max(1, ...provider.tokensByHour);
-		shape.heightsTo = provider.tokensByHour.map((n) => (0 === n ? 0 : Math.max(2, 44 * n / top)));
+		provider.tokensByHour.forEach((n, hour) => {
+			const lit = 0 === n ? 0 : Math.max(1, Math.ceil(HOUR_LEVELS * n / top));
+			if (lit !== shape.lit[hour]) {
+				shape.lit[hour] = lit;
+				shape.hours[hour].forEach((box, level) => box.classList.toggle('isOn', level < lit));
+			}
+		});
 		shape.week.replaceChildren();
 		// A subscription: the week's limit as a meter. An API key: what was spent this month and today.
 		if (provider.reportsLimits && null !== provider.weekly) {
@@ -707,14 +734,7 @@ export default class extends Controller {
 		// The whole cell answers the pointer, gaps between its boxes and its name included, so its
 		// tooltip holds while the pointer crosses the grid.
 		svg('rect', { class: 'dashboardCellHit', x: -CELL / 2, y: -CELL / 2, width: CELL, height: CELL + 22 }, node);
-		const pitch = (CELL + BOX_GAP) / METER;
-		const meter = svg('g', {}, node);
-		const size = pitch - BOX_GAP;
-		const corner = (column, level) => (0 === column ? (0 === level ? 'bl' : (METER - 1 === level ? 'tl' : '')) : (METER - 1 === column ? (0 === level ? 'br' : (METER - 1 === level ? 'tr' : '')) : ''));
-		const columns = Array.from({ length: METER }, (_, column) => Array.from({ length: METER }, (_, level) => svg('path', {
-			class: 'dashboardMeterBox',
-			d: boxPath(-CELL / 2 + column * pitch, CELL / 2 - (level + 1) * pitch + BOX_GAP, size, size, corner(column, level), size / 2),
-		}, meter)));
+		const columns = boxGrid(svg('g', {}, node), -CELL / 2, CELL / 2, METER, METER);
 		return {
 			node,
 			columns,
@@ -847,11 +867,6 @@ export default class extends Controller {
 			shape.node.setAttribute('transform', `translate(${PROVIDER.x},${shape.y.toFixed(1)})`);
 			const from = shape.y + PROVIDER.h / 2;
 			shape.link.setAttribute('d', `M${PROVIDER.x + PROVIDER.w},${from.toFixed(1)} C${CORE.x - 130},${from.toFixed(1)} ${CORE.x - 130},${this.coreY.toFixed(1)} ${CORE.x - CORE.r},${this.coreY.toFixed(1)}`);
-			shape.heights = shape.heights.map((h, i) => ease(h, shape.heightsTo ? shape.heightsTo[i] : 0, k));
-			shape.barRects.forEach((bar, i) => {
-				bar.setAttribute('y', (108 - shape.heights[i]).toFixed(1));
-				bar.setAttribute('height', shape.heights[i].toFixed(1));
-			});
 		}, (shape) => shape.link.remove());
 
 		this.step(this.hosts, k, (shape) => {

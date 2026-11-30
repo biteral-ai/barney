@@ -63,7 +63,7 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (Settings, Projects; console); a project's own network and a bound on processes |
 | Storage | The installation's S3 or S3-compatible bucket, its folders (`project-logos/`, `profile-images/`, `backups/`), pictures served through Barney | Built: connect and check, pictures (`docs/decisions/2026-11-28-storage-and-backups.md`) |
 | Backups | Backing the database and the sealed installation key up into the bucket on a schedule, keeping the last N or all; restoring | Built: passphrase, plan, back up now, restore (screen and console) |
-| Dashboard | Nothing: it reads the others' queries into one live picture of the installation | Built: the map, polled every two seconds (`docs/decisions/2026-11-29-dashboard.md`) |
+| Dashboard | Nothing: it reads the others' queries into one live picture of the installation | Built: the map, polled every two seconds (`docs/decisions/2026-11-29-dashboard.md`); a new installation's welcome and the first steps in the left column until the first job |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each job | Planned |
 | Settings (not a context: each section lives in its context's Presentation) | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people, storage, backups (`docs/decisions/2026-11-27-setup-wizards.md`); each opens on what it holds, adding behind + (`docs/decisions/2026-11-29-settings-open-empty.md`) |

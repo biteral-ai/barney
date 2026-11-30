@@ -5,26 +5,27 @@ declare(strict_types=1);
 namespace App\Hosts\Application\Query;
 
 /**
- * Hosts, Application: what the owner runs as root on a new work host, once: create the unix user,
- * let it use Docker, and allow Barney's key to talk to Docker and nothing else. Safe to run again.
- * Docker and Sysbox are the host's own to install; the script says so when they are missing.
+ * Hosts, Application: the one short line the owner runs as root on a new work host, once.
+ *
+ * The script itself is `app/scripts/prepare-host.sh` in Barney's repository (what it installs and
+ * refuses is written there). The line pipes it from the repository's main branch on GitHub into
+ * bash with the host's unix user and Barney's public key (its base64 part; the script writes the
+ * restricted `authorized_keys` line). Unchecked, by the owner's choice (2026-11-30): what runs as
+ * root is whatever `main` holds at that moment, so whoever can push to the repository decides it.
  */
 final class PreparationScript
 {
+	public const string URL = 'https://raw.githubusercontent.com/biteral-ai/barney/main/app/scripts/prepare-host.sh';
+	public const string FILE = __DIR__.'/../../../../scripts/prepare-host.sh';
+
 	public static function for(HostView $host): string
 	{
-		$user = $host->user;
+		// Both are plain words (a unix user name, base64), checked again here: nothing to quote.
+		if (1 !== preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', $host->user)
+			|| 1 !== preg_match('/ ssh-ed25519 ([A-Za-z0-9+\/]+=*)( |$)/D', $host->authorizedKeysLine, $match)) {
+			throw new \LogicException('Host '.$host->key.' has no plain user or no ed25519 key.');
+		}
 
-		return implode("\n", [
-			'command -v docker >/dev/null || { echo "Install Docker first: https://docs.docker.com/engine/install/"; exit 1; }',
-			'docker info --format "{{json .Runtimes}}" | grep -q sysbox-runc || echo "Note: Sysbox is not installed yet; environments need it (https://github.com/nestybox/sysbox)."',
-			'id '.$user.' >/dev/null 2>&1 || useradd --create-home --shell /bin/bash '.$user,
-			'usermod -aG docker '.$user,
-			'install -d -o '.$user.' -g '.$user.' -m 700 /home/'.$user.'/.ssh',
-			'touch /home/'.$user.'/.ssh/authorized_keys',
-			"grep -qxF '".$host->authorizedKeysLine."' /home/".$user."/.ssh/authorized_keys || echo '".$host->authorizedKeysLine."' >> /home/".$user.'/.ssh/authorized_keys',
-			'chown '.$user.':'.$user.' /home/'.$user.'/.ssh/authorized_keys && chmod 600 /home/'.$user.'/.ssh/authorized_keys',
-			'ssh-keygen -l -E sha256 -f /etc/ssh/ssh_host_ed25519_key.pub',
-		]);
+		return 'curl -fsSL '.self::URL.' | bash -s '.$host->user.' '.$match[1];
 	}
 }

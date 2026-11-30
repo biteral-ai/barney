@@ -40,9 +40,30 @@ agent's turn and the containers running in its environment. Decision:
   foot that stays while the map scrolls. The texts the script draws are `dashboard.js.*`. The logo opens `/`, the Dashboard entry of the
   left column `/dashboard`.
 
+## First steps and the welcome
+
+- **`Application/Query/FirstStepsQuery`** (`FirstStepsHandler`, `FirstStepsView`, `FirstStep`): the
+  least that makes a project work, as five steps done by what exists, in any order: a work host
+  whose check passed, an AI provider, a project, its environment ready with a provider, a job. The
+  first not done is the current one, with a `situation` for its hint (a host whose check failed; a
+  project being prepared, failed, or ready with no provider). Once any job exists there are no
+  steps (it asks only for the projects and their job lists until it finds one).
+- **`Presentation/Twig/FirstSteps`** (`<twig:Dashboard:FirstSteps />`,
+  `templates/components/Dashboard/FirstSteps.html.twig`, `first-steps.css`): the left column's first
+  block on every page until then, headed "Setup steps"; numbered, the current step open with what to do and where its
+  button is (its title a link there; the last one chooses the ready project and opens a new job),
+  done ones folded to a tick. Texts `first_steps.*`.
+- **`Presentation/Twig/SetupInProgressExtension`**: `setup_in_progress()` for templates; while it is
+  true a PictureField without a bucket is left out (owner, 2026-11-30: a new installation's forms
+  stay simple).
+- **The welcome**: with no host, provider or project the dashboard draws no map; it shows Barney's
+  mark, "Welcome to your Barney" and a button to add a work host (`dashboard.welcome.*`).
+
 ## Tests
 
 `tests/Dashboard/DashboardTest` (a stranger gets nothing; a turn shown only in its project, under
 its job's title, with its last action; tokens of the last day only, per project; old figures not
 shown; the root with no project chosen, a project chosen on the map chosen and back to it;
+mutation-checked); `tests/Dashboard/FirstStepsTest` (the welcome; each step done by what exists, a host
+only once checked, a project only ready with a provider; the steps gone once a job exists;
 mutation-checked).

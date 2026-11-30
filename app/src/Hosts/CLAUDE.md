@@ -25,7 +25,9 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   $arguments, ...)` runs one Docker command there, arguments as a list, never through a shell;
   `WorkHostStreams::open()` starts one that keeps writing (`docker stats`) and answers a
   `DockerStream` read without waiting (`ProcessDockerStream`, which drops what was read).
-- **`Infrastructure/Ssh`**: `SshWorkHosts` runs `docker -H ssh://barney-host-<key> ...`. It writes,
+- **`Infrastructure/Ssh`**: `SshWorkHosts` runs `docker -H ssh://barney-host-<key> ...`;
+  `SshHostProbe` runs `docker -H ssh://barney-probe-<key> ...` for a host not trusted yet, its own
+  block knowing only the key just scanned, no shared connection. `SshHostFiles` writes,
   from the database, under `app/var/ssh/` (mode 0700): the decrypted private key, a known_hosts
   holding only the pinned key, and a `Host barney-host-<key>` block (strict host key checking, one
   shared connection kept a minute: about 50 ms per command). The image's
@@ -43,11 +45,29 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   dashboard's map. `HostView::$image`.
 - **Settings, Hosts** (`Presentation/Http/HostsController`): opens on its empty state; +
   (`/settings/new/hosts`) adds a host (its key made from its name, Shared's `KeyFromName`), then its page walks the
-  steps: the script to run as root (`PreparationScript`, which ends by printing the host's own key
-  fingerprint), the key the host answers with to compare and trust (scanned again on confirmation,
-  so what is trusted is what was shown), the check.
+  steps: one short line to run as root (`PreparationScript`: `curl ... | bash -s <user> <key>`,
+  piping `app/scripts/prepare-host.sh` from the repository's main branch on GitHub, unchecked by
+  the owner's choice (2026-11-30): whoever can push to `main` decides what new hosts run as root.
+  The script, on Debian or Ubuntu on x86-64, installs what is missing, Docker Engine from Docker's
+  apt repository and Sysbox from its pinned GitHub release with the published SHA-256 checked,
+  then the user and Barney's key, restricted to `docker system dial-stdio` as
+  `Host::authorizedKeysLine()` is; it refuses other systems saying why, and ends by printing the
+  host's own key fingerprint; tried in Debian 13 and Ubuntu 24.04 containers), then the page follows the script (`HostPreparationQuery`, refreshing every three seconds): it
+  scans the machine's key and asks its Docker for Sysbox with Barney's key, trusting that scanned
+  key for this one question only (`HostProbe`, `SshHostProbe`, its own SSH block); once Docker
+  answers with Sysbox it stops and shows the machine's key fingerprint and "Continue", which
+  trusts that key (scanned again, so what is trusted is what was shown) and checks the host.
 
 ## Gotchas
+
+- **A Mac is refused, on purpose** (owner, 2026-11-30): Sysbox needs a Linux kernel, and running
+  projects without it would mean privileged containers. A Mac serves only through a Linux virtual
+  machine the owner makes and adds as the host; the script does not make one.
+- **The repository must stay public**: a new host downloads `app/scripts/prepare-host.sh` from GitHub
+  with no login, and every installation's line runs what `main` holds then: keep the script's
+  arguments (user, bare key) compatible with older installations.
+- **Sysbox is pinned** (`SYSBOX_VERSION`, `SYSBOX_SHA256` in `app/scripts/prepare-host.sh`, from the
+  release's own asset digest). A newer Sysbox is a deliberate change of both, after trying it on a host.
 
 - The private key exists decrypted on disk under `app/var/ssh/keys/` while Barney runs, because
   ssh reads keys from files. It is inside the app's private data, never in git.

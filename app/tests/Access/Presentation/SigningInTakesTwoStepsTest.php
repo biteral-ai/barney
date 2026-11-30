@@ -151,11 +151,19 @@ final class SigningInTakesTwoStepsTest extends WebTestCase
 		$form = $this->browser->getCrawler()->filter('form')->form(['password' => 'four unrelated words here', 'password_again' => 'four unrelated words here', 'code' => '000000']);
 		$this->browser->submit($form);
 		self::assertSelectorExists('.alert-danger', 'A wrong authenticator code must be refused');
+		$this->browser->request('GET', '/');
+		self::assertResponseRedirects('/sign-in', null, 'A refused setup signs nobody in');
+		$this->browser->request('GET', '/setup/'.$token);
 
 		$form = $this->browser->getCrawler()->filter('form')->form(['password' => 'four unrelated words here', 'password_again' => 'four unrelated words here', 'code' => self::codeFor($secret)]);
 		$done = $this->browser->submit($form);
 		self::assertResponseIsSuccessful();
 		self::assertCount(10, $done->filter('li'), 'The recovery codes are shown');
+		$file = rawurldecode(substr((string) $done->filter('a[download]')->attr('href'), \strlen('data:text/plain;charset=utf-8,')));
+		self::assertSame($done->filter('li')->each(static fn ($code): string => trim($code->text())), explode("\n", trim($file)), 'the codes can be saved as a text file, one per line');
+		$this->browser->request('GET', '/');
+		self::assertResponseIsSuccessful('A completed setup signs the person in, past the second step: its form has just checked the code');
+		$this->browser->restart();
 
 		$this->browser->request('GET', '/setup/'.$token);
 		self::assertResponseStatusCodeSame(404, 'A used setup link must be dead');

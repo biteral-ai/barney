@@ -9,6 +9,8 @@ use App\Hosts\Application\Command\CheckHostCommand;
 use App\Hosts\Application\Command\TrustHostKeyCommand;
 use App\Hosts\Application\Port\ScannedHostKey;
 use App\Hosts\Application\Query\FindHostQuery;
+use App\Hosts\Application\Query\HostPreparation;
+use App\Hosts\Application\Query\HostPreparationQuery;
 use App\Hosts\Application\Query\HostsView;
 use App\Hosts\Application\Query\HostView;
 use App\Hosts\Application\Query\ListHostsQuery;
@@ -111,23 +113,16 @@ final readonly class HostsController
 			}
 		}
 
-		$scanned = null;
-		$unreachable = null;
-		if (null === $host->trustedFingerprint) {
-			try {
-				$scanned = $this->queries->ask(new ScanHostKeyQuery($key), ScannedHostKey::class);
-			} catch (\RuntimeException $failed) {
-				$unreachable = $failed->getMessage();
-			}
-		}
+		// Until its key is trusted, the page follows the preparation script (it refreshes itself until
+		// the machine is ready, then offers to continue).
+		$preparation = null === $host->trustedFingerprint ? $this->queries->ask(new HostPreparationQuery($key), HostPreparation::class) : null;
 
 		return new Response($this->twig->render('settings/hosts.html.twig', [
 			'hosts' => $this->hosts(),
 			'host' => $host,
 			'adding' => false,
 			'script' => PreparationScript::for($host),
-			'scanned' => $scanned,
-			'unreachable' => $unreachable,
+			'preparation' => $preparation,
 			'problem' => $problem,
 			'form' => [],
 		]));

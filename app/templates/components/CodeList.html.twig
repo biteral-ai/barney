@@ -1,9 +1,14 @@
 {#
  # CodeList: a short list of codes to copy or write down, in a fixed-width face, two to a row.
+ # With `download` (a file name) and `downloadLabel`, a button under them saves them as that text
+ # file, one code per line; made in the page itself, so nothing is asked of the server again.
  #}
-{% props codes %}
+{% props codes, download = null, downloadLabel = null %}
 <ul {{ attributes.defaults({class: 'list-unstyled row row-cols-2 g-2 font-monospace fs-3 text-center'}) }}>
 	{% for code in codes %}
 		<li class="col"><span class="d-block border rounded py-2">{{ code }}</span></li>
 	{% endfor %}
 </ul>
+{% if download %}
+	<a class="btn w-100" href="data:text/plain;charset=utf-8,{{ (codes|join("\n") ~ "\n")|url_encode }}" download="{{ download }}">{{ ux_icon('tabler:download', {class: 'icon'}) }}{{ downloadLabel }}</a>
+{% endif %}

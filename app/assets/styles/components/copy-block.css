@@ -1,0 +1,5 @@
+/*
+ * Component CopyBlock: the text keeps its own lines, so what is selected by hand is what is meant
+ * to be run (a script pasted into a shell needs its line breaks); a long line wraps anywhere.
+ */
+.copyBlockText { white-space: pre-wrap; overflow-wrap: anywhere; }

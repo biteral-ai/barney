@@ -27,13 +27,19 @@
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 
 		{% if host is null %}
+			<twig:Steps :steps="[
+				{label: 'settings.hosts.step.describe'|trans, state: 'current'},
+				{label: 'settings.hosts.step.prepare'|trans, state: 'todo'},
+				{label: 'settings.hosts.step.trust'|trans, state: 'todo'},
+				{label: 'settings.hosts.step.check'|trans, state: 'todo'},
+			]" />
 			<twig:Form:Section lead="{{ 'settings.hosts.help'|trans }} {{ 'settings.hosts.new.lead'|trans }}">
 				<form method="post">
 					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
 					<twig:Form:Row><twig:Field label="{{ 'settings.hosts.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" /></twig:Form:Row>
 					<twig:Form:Row><twig:Field label="{{ 'settings.hosts.field.address'|trans }}" name="address" width="wide" value="{{ form.address ?? '' }}" help="{{ 'settings.hosts.field.address_help'|trans }}" /></twig:Form:Row>
 					<twig:Form:Row>
-						<twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'barney' }}" />
+						<twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'barney' }}" help="{{ 'settings.hosts.field.user_help'|trans }}" />
 						<twig:Field label="{{ 'settings.hosts.field.port'|trans }}" name="port" width="short" type="number" value="{{ form.port ?? 22 }}" min="1" max="65535" />
 					</twig:Form:Row>
 					<twig:Form:Actions><twig:Button label="{{ 'settings.hosts.new.action'|trans }}" /></twig:Form:Actions>
@@ -54,19 +60,21 @@
 				<p class="text-secondary">{{ 'settings.hosts.prepare.lead'|trans({address: host.address}) }}</p>
 				<twig:CopyBlock text="{{ script }}" label="{{ 'settings.copy'|trans }}" />
 
-				<h3 class="mt-4">{{ 'settings.hosts.trust.title'|trans }}</h3>
-				{% if unreachable %}
-					<twig:Notice tone="warning" text="{{ 'settings.hosts.trust.unreachable'|trans({why: unreachable}) }}" />
-				{% elseif scanned %}
-					<p class="text-secondary">{{ 'settings.hosts.trust.lead'|trans }}</p>
-					<twig:CopyBlock text="{{ scanned.fingerprint }}" label="{{ 'settings.copy'|trans }}" />
-					<form method="post">
-						<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
-						<input type="hidden" name="step" value="trust">
-						<input type="hidden" name="fingerprint" value="{{ scanned.fingerprint }}">
-						<twig:Button label="{{ 'settings.hosts.trust.action'|trans }}" />
-					</form>
-				{% endif %}
+				<div id="host-preparation" class="mt-4"{% if not preparation.ready %} data-controller="refresh" data-refresh-every-value="3000"{% endif %}>
+					{% if preparation.ready %}
+						<twig:Status text="{{ 'settings.hosts.trust.ready'|trans }}" />
+						<p class="text-secondary mt-3">{{ 'settings.hosts.trust.lead'|trans }}</p>
+						<twig:CopyBlock text="{{ preparation.scanned.fingerprint }}" label="{{ 'settings.copy'|trans }}" />
+						<form method="post">
+							<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
+							<input type="hidden" name="step" value="trust">
+							<input type="hidden" name="fingerprint" value="{{ preparation.scanned.fingerprint }}">
+							<twig:Button label="{{ 'settings.hosts.trust.action'|trans }}" />
+						</form>
+					{% else %}
+						<twig:Working label="{{ 'settings.hosts.trust.waiting'|trans }}" detail="{{ preparation.state == 'unreachable' ? 'settings.hosts.trust.unreachable'|trans({address: host.address}) : null }}" />
+					{% endif %}
+				</div>
 			{% else %}
 				{% if host.lastCheckReport %}
 					{% if host.lastCheckOk %}<twig:Status text="{{ host.lastCheckReport }}" />{% else %}<twig:Notice tone="danger" text="{{ host.lastCheckReport }}" />{% endif %}
@@ -91,6 +99,17 @@
 						('settings.hosts.its_key'|trans): host.trustedFingerprint ?? {badge: 'settings.hosts.not_trusted'|trans, state: 'waiting'},
 						('settings.hosts.last_check'|trans): host.lastCheckAt ? host.lastCheckAt|waited : null,
 					}" />
+				{% endif %}
+				{% if host is null or not host.lastCheckOk %}
+					<section class="{{ host ? 'mt-4' }}">
+						<h4 class="text-secondary">{{ 'settings.hosts.needs.title'|trans }}</h4>
+						<dl class="mb-0">
+							{% for need in ['system', 'ssh', 'root'] %}
+								<dt>{{ ('settings.hosts.needs.' ~ need)|trans }}</dt>
+								<dd class="text-secondary mb-2">{{ ('settings.hosts.needs.' ~ need ~ '_value')|trans }}</dd>
+							{% endfor %}
+						</dl>
+					</section>
 				{% endif %}
 		</twig:block>
 	</twig:Page>

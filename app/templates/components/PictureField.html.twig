@@ -8,9 +8,11 @@
  # JavaScript an "Upload" button sends the file as it is. The form posts to `action` with the CSRF token `token`;
  # `problem` is said above it. `shape` is the Avatar's: `hexagon` for a project's logo.
  # Without a bucket (`connected` false) the controls are disabled and a line says a bucket is needed
- # and where to connect it (picture-field.css).
+ # and where to connect it (picture-field.css); while the setup steps show (`setup_in_progress()`),
+ # it is left out altogether instead, so a new installation's forms ask only what they need.
  #}
 {% props title, name, image = null, action, token, connected, letters = 1, tone = 'strong', problem = null, shape = 'circle' %}
+{% if connected or not setup_in_progress() %}
 <section {{ attributes.defaults({class: 'pictureField mb-4'}) }}>
 	<twig:Avatar name="{{ name }}" size="lg" tone="{{ tone }}" letters="{{ letters }}" image="{{ image }}" shape="{{ shape }}" />
 	<div class="pictureFieldBody">
@@ -68,3 +70,4 @@
 		</form>
 	</div>
 </section>
+{% endif %}

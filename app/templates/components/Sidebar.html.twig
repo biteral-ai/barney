@@ -15,6 +15,8 @@
  # rail unfolds the whole column over the page while it is used. Each component draws its own rail
  # form in its own stylesheet.
  #
+ # Until the first job exists, the first steps to a working project come first (Dashboard:FirstSteps).
+ #
  # With no project chosen (Barney opened at its root) the project, its jobs and the week's use are
  # left out: their place holds every project to choose from (Projects:Choose).
  #}
@@ -32,6 +34,7 @@
 			<twig:IconButton icon="tabler:chevron-right" label="{{ 'nav.unfold'|trans }}" class="sidebarUnfold" data-action="sidebar#unfold" />
 		</div>
 		<div class="collapse navbar-collapse" id="sidebar-menu">
+			<twig:Dashboard:FirstSteps />
 			{% if current_project() %}
 				<section class="sidebarBlock"><twig:Projects:Header /></section>
 				<section class="sidebarBlock sidebarJobs"><twig:Jobs:List :current="openJob" /></section>
