@@ -22,6 +22,7 @@ page:
 
 time:
     now: just now
+    ago: '{when} ago'
     minutes: '{count} min'
     hours: '{count} h'
     days: '{count} d'
@@ -106,7 +107,7 @@ job:
         title: Delete
         text: '"{title}" and its whole conversation will be deleted for good. This cannot be undone.'
         action: Delete for good
-    opened: 'From {source}, opened {when} ago.'
+    opened: 'From {source}, opened {when}.'
     source:
         backlog: your backlog
         sentry: Sentry
@@ -159,7 +160,6 @@ job:
             outside: Waiting outside for
             nobody: Closed for
     conversation:
-        when: '{when} ago'
         queued: Waiting for the worker...
         working: Barney is working on it
         since: 'for {when}'
@@ -322,7 +322,6 @@ settings:
             empty: No backups yet.
             made: Made
             size: Size
-            ago: '{when} ago'
         facts:
             space: Space used
             state: Backing up on its own
@@ -431,6 +430,11 @@ settings:
             order: A project's instructions come after those for every project; its skill replaces one of the same name.
             kinds: Guides and rules are read every turn; a skill only when its description fits the task.
     hosts:
+        remove:
+            title: Remove host
+            lead: Barney forgets this host. To take its access away on the machine, run this as root there.
+            text: '{name} is forgotten: its address, its key and Barney''s key for it. Nothing on the machine changes.'
+            action: Remove
         image:
             title: Picture
         empty:
@@ -477,6 +481,8 @@ settings:
             action: Continue
         check:
             action: Check it again
+            running: 'Checking {name}'
+            result: '{report} Checked {when}.'
     providers:
         empty:
             choose: Choose an AI provider
@@ -521,16 +527,25 @@ settings:
                     api-key: Create a key in the Claude Console
                 opencode-google:
                     api-key: Create a key in Google AI Studio
-            stored: '{kind} stored. Paste a new one to replace it.'
-            refused: '{name} refused this {kind, select, token {token} other {key}} on {when} UTC: it has expired or was revoked. Paste a new one to go on working.'
+            state: '{kind}{hint, select, none {} other { ending …{hint}}} · {when, select, never {not checked yet} other {{count, plural, =0 {no models} one {# model} other {# models}}, checked {when}}}'
+            refused: '{name} refused this {kind, select, token {token} other {key}} on {when} UTC{why, select, none {: it has expired or was revoked} other {. “{why}”}}. Paste a new one to reconnect.'
+            rejected: '{name} refused the last turn on {when} UTC: “{why}”'
+            limit: 'Usage limit reached.{when, select, none {} other { It starts again {when} UTC.}}'
+            reconnect: Reconnect
+            replace: Replace
         program:
             title: Program
-            version_help: Environments get a new version when they are rebuilt.
+            newer: 'Barney is tested with {program} {version}. The projects using this provider are rebuilt with it.'
+            update: 'Update to {version}'
+        remove:
+            title: Remove provider
+            text: '{name} and its credential are removed. Its past turns stay in the ledger.'
+            action: Remove
         limits:
             title: Usage limits
             weekly: This week
             resets: 'Starts again {when} UTC.'
-            reported: 'As reported with the last turn, {when} ago.'
+            reported: 'As reported with the last turn, {when}.'
             none: Reported with the first turn.
         spending:
             title: Spending
@@ -540,14 +555,25 @@ settings:
             none: Counted from the first turn.
         check:
             running: 'Checking the key with {name}'
-            done: '{count, plural, one {# model} other {# models}} found, {when} ago.'
             problem: 'The key could not be checked: {why}'
             again: Check again
         models:
-            current: Models
-            more: Other models
-            context: '{tokens, number} tokens'
+            title: Models
+            model: Model
+            context: Context
+            output: Longest answer
             images: Images
+            effort: Effort
+            current: Current
+            tokens: '{tokens, number, ::compact-short}'
+            'yes': 'Yes'
+            'no': 'No'
+            level:
+                low: Low
+                medium: Medium
+                high: High
+                xhigh: Extra high
+                max: Max
     projects:
         empty:
             choose: Choose a project
@@ -556,6 +582,10 @@ settings:
         no_environment: No environment yet
         needs_host: Add a work host first, in Hosts.
         needs_provider: Add an AI provider first, in AI providers.
+        remove:
+            title: Remove project
+            lead: Its jobs, their conversations, its instructions and its container on the host, with the clone, go for good. Backups made before keep them.
+            action: 'Remove {name}'
         provider:
             lead: Rebuilds the container; the clone and its setup are kept.
             action: Switch provider
@@ -606,7 +636,7 @@ settings:
             clone: Cloning the repository
             setup: Running the setup command
             start: Running the start command
-            since: 'started {when} ago'
+            since: 'started {when}'
         build:
             lead: 'Builds the project image and starts its container on {host}.'
             action: Build it

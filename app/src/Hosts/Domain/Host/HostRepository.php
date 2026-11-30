@@ -16,6 +16,8 @@ interface HostRepository
 
 	public function save(Host $host): void;
 
+	public function remove(Host $host): void;
+
 	public function find(HostId $id): ?Host;
 
 	public function findByKey(HostKey $key): ?Host;

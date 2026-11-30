@@ -64,6 +64,8 @@ services:
     App\Environments\Application\Port\WatchedContainers: '@App\Environments\Infrastructure\Persistence\DoctrineWatchedContainers'
     App\Environments\Application\Port\FiguresStore: '@App\Environments\Infrastructure\Figures\FileFiguresStore'
     App\Environments\Application\Port\TurnsInProgress: '@App\Runs\Infrastructure\Environments\RunsTurnsInProgress'
+    App\Providers\Application\Port\ProviderUsers: '@App\Environments\Infrastructure\Usage\EnvironmentsProviderUsers'
+    App\Hosts\Application\Port\HostUsers: '@App\Environments\Infrastructure\Usage\EnvironmentsHostUsers'
 
     # ── Providers ──
     App\Providers\Domain\Provider\ProviderRepository: '@App\Providers\Infrastructure\Persistence\DoctrineProviderRepository'

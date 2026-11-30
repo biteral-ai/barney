@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Hosts\Presentation\Http;
 
 use App\Hosts\Application\Command\AddHostCommand;
-use App\Hosts\Application\Command\CheckHostCommand;
+use App\Hosts\Application\Command\QueueHostCheckCommand;
+use App\Hosts\Application\Command\RemoveHostCommand;
 use App\Hosts\Application\Command\TrustHostKeyCommand;
 use App\Hosts\Application\Port\ScannedHostKey;
 use App\Hosts\Application\Query\FindHostQuery;
@@ -25,6 +26,7 @@ use App\Shared\Presentation\Http\FormGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -104,7 +106,7 @@ final readonly class HostsController
 					$this->commands->dispatch(new TrustHostKeyCommand($key, $scanned->key, $scanned->fingerprint));
 				}
 				if (\in_array($request->request->getString('step'), ['trust', 'check'], true)) {
-					$this->commands->dispatch(new CheckHostCommand($key));
+					$this->commands->dispatch(new QueueHostCheckCommand($key));
 				}
 
 				return new RedirectResponse($this->urls->generate('settings_host', ['key' => $key]));
@@ -122,10 +124,34 @@ final readonly class HostsController
 			'host' => $host,
 			'adding' => false,
 			'script' => PreparationScript::for($host),
+			'revoke' => PreparationScript::revoke($host),
 			'preparation' => $preparation,
 			'problem' => $problem,
 			'form' => [],
 		]));
+	}
+
+	/**
+	 * Forgets the host, once confirmed (the page's dialog); refused, with why, while a project's
+	 * environment is on it.
+	 */
+	#[Route('/settings/hosts/{key}/remove', name: 'settings_host_remove', methods: ['POST'])]
+	public function remove(Request $request, string $key): Response
+	{
+		$this->guard->check($request, self::CSRF_ID);
+		$this->find($key);
+		try {
+			$this->commands->dispatch(new RemoveHostCommand($key));
+		} catch (DomainException $refused) {
+			$session = $request->getSession();
+			if ($session instanceof FlashBagAwareSessionInterface) {
+				$session->getFlashBag()->add('host_remove', $refused->getMessage());
+			}
+
+			return new RedirectResponse($this->urls->generate('settings_host', ['key' => $key]));
+		}
+
+		return new RedirectResponse($this->urls->generate('settings_hosts'));
 	}
 
 	/**

@@ -55,3 +55,5 @@ Deleting a job is for good and takes its conversation and turns with it: Convers
 Pinned by `tests/Jobs/Domain/JobLifeTest` (the life's rules, a person's title kept),
 `tests/Jobs/Application/FoldersStayInTheirProjectTest` (folders, removing one, the archive) and
 `tests/Jobs/Presentation/JobListShowsOneProjectTest` (one project at a time).
+- **A project removed** (Projects' `ProjectRemoved`, `Application/Event/ProjectRemovedHandler`)
+  takes its jobs and folders with it. Pinned by `tests/Settings/RemovingTest`.

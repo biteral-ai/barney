@@ -15,6 +15,8 @@ interface EnvironmentRepository
 
 	public function save(Environment $environment): void;
 
+	public function remove(Environment $environment): void;
+
 	public function ofProject(ProjectId $projectId): ?Environment;
 
 	/**

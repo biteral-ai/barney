@@ -119,7 +119,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 				$response = $this->http->request('GET', self::MODELS, ['timeout' => 20, 'headers' => $headers, 'query' => ['limit' => 1000] + (null === $after ? [] : ['after_id' => $after])]);
 				$status = $response->getStatusCode();
 				if (401 === $status || 403 === $status) {
-					throw new CredentialRefusedByProvider(CredentialKind::ApiKey === $kind ? 'Anthropic refused the API key (wrong, revoked, or without access to the models).' : 'Anthropic refused the subscription token (wrong, expired or revoked).');
+					throw new CredentialRefusedByProvider(self::said($response->getContent(false)) ?? (CredentialKind::ApiKey === $kind ? 'Anthropic refused the API key (wrong, revoked, or without access to the models).' : 'Anthropic refused the subscription token (wrong, expired or revoked).'));
 				}
 				if (200 !== $status) {
 					throw new \RuntimeException('Anthropic\'s models listing answered with status '.$status.'.');
@@ -140,6 +140,17 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		} catch (HttpFailure $failure) {
 			throw new \RuntimeException('Anthropic\'s models listing could not be read: '.$failure->getMessage(), 0, $failure);
 		}
+	}
+
+	/**
+	 * What an error answer of the API says (`error.message`), or null when it is not one.
+	 */
+	private static function said(string $content): ?string
+	{
+		$body = json_decode($content, true);
+		$message = \is_array($body) && \is_array($body['error'] ?? null) ? ($body['error']['message'] ?? null) : null;
+
+		return \is_string($message) && '' !== trim($message) ? 'Anthropic: '.trim($message) : null;
 	}
 
 	/**
@@ -183,6 +194,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 					\is_int($model['max_input_tokens'] ?? null) && $model['max_input_tokens'] > 0 ? $model['max_input_tokens'] : null,
 					null === $capabilities ? null : self::supported($capabilities['image_input'] ?? null),
 					null === $capabilities ? null : $this->efforts($capabilities['effort'] ?? null),
+					\is_int($model['max_tokens'] ?? null) && $model['max_tokens'] > 0 ? $model['max_tokens'] : null,
 				);
 			} catch (\InvalidArgumentException) {
 				// A name or id Barney would not put on a command line is left out.
@@ -339,6 +351,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		$limits = null;
 		$cost = null;
 		$refused = false;
+		$providerError = null;
 		foreach (explode("\n", $output) as $line) {
 			$event = json_decode(trim($line), true);
 			if (!\is_array($event)) {
@@ -355,10 +368,14 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 				$cost = $this->float($event['total_cost_usd'] ?? null);
 				// An expired or revoked token, or a deleted key: the API answered 401.
 				$refused = $failed && 401 === ($event['api_error_status'] ?? null);
+				// Any other refusal by the API that lasts (no credit left, no access): a 4xx but the
+				// rate limit's 429, which passes.
+				$status = $event['api_error_status'] ?? null;
+				$providerError = $failed && \is_int($status) && $status >= 400 && $status < 500 && 401 !== $status && 429 !== $status && '' !== trim($reply) ? $reply : null;
 			}
 		}
 
-		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits, null === $cost ? null : max(0.0, $cost), $refused);
+		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits, null === $cost ? null : max(0.0, $cost), $refused, $providerError);
 	}
 
 	/**

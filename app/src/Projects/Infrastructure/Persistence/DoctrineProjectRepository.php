@@ -20,6 +20,12 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
 	{
 	}
 
+	public function remove(Project $project): void
+	{
+		$this->entities->remove($project);
+		$this->entities->flush();
+	}
+
 	public function add(Project $project): void
 	{
 		if (null !== $this->findByKey($project->key())) {

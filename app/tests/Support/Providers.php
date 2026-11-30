@@ -24,10 +24,10 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 trait Providers
 {
-	protected static function provider(string $key = 'claude', ProviderKind $kind = ProviderKind::ClaudeCode): Provider
+	protected static function provider(string $key = 'claude', ProviderKind $kind = ProviderKind::ClaudeCode, ?string $version = null): Provider
 	{
 		$container = self::getContainer();
-		$provider = Provider::add(ProviderId::generate(), $key, ucfirst($key), $kind, ProviderKind::ClaudeCode === $kind ? '2.1.289' : '1.19.6', str_repeat('b', 64), new \DateTimeImmutable());
+		$provider = Provider::add(ProviderId::generate(), $key, ucfirst($key), $kind, $version ?? (ProviderKind::ClaudeCode === $kind ? '2.1.289' : '1.19.6'), str_repeat('b', 64), new \DateTimeImmutable());
 		$provider->setCredential(CredentialKind::ApiKey, $container->get(Secrets::class)->encrypt('a-credential-that-is-not-real-but-long-enough'));
 		$container->get(ProviderRepository::class)->add($provider);
 

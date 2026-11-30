@@ -15,6 +15,7 @@ use App\Projects\Application\Command\AddProjectCommand;
 use App\Projects\Application\Query\ListProjectsQuery;
 use App\Projects\Application\Query\ProjectsView;
 use App\Providers\Domain\Provider\ProviderKind;
+use App\Providers\Domain\Provider\ProviderRepository;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Tests\Support\FreshDatabase;
@@ -26,12 +27,15 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Protects which AI provider a project uses (docs/decisions/2026-11-30-providers-from-the-project.md),
  * with the work host replaced by a stand-in (the work runs at once in tests): a project is added
  * with one of the providers configured and none without one; its page switches it to another
- * provider, rebuilding the container while keeping the stage it reached (its clone and setup).
+ * provider, rebuilding the container while keeping the stage it reached (its clone and setup);
+ * updating a provider's program goes only to the version Barney was tested with and rebuilds the
+ * projects using it.
  */
 final class ProjectProviderTest extends WebTestCase
 {
@@ -90,6 +94,27 @@ final class ProjectProviderTest extends WebTestCase
 		self::assertSame('gemini', $environment->provider);
 		self::assertSame('cloned', $environment->stage, 'The clone is kept: no new deploy key, no new clone');
 		self::assertCount(2, $this->containers->created, 'The container was built again, with the new program');
+	}
+
+	public function testUpdatingAProgramToTheTestedVersionRebuildsTheProjectsUsingIt(): void
+	{
+		self::programsAnswering(static fn (): MockResponse => new MockResponse((string) json_encode(['platforms' => ['linux-x64' => ['checksum' => str_repeat('c', 64)]]])));
+		self::provider('claude', ProviderKind::ClaudeCode, '2.1.200');
+		$commands = self::getContainer()->get(CommandBus::class);
+		$commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
+		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
+		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
+		$commands->dispatch(new CloneRepositoryCommand('litmind'));
+
+		$this->browser->request('POST', '/settings/providers/claude', ['_token' => $this->token('/settings/providers/claude'), 'action' => 'update', 'version' => '9.9.9']);
+
+		self::assertSame('2.1.289', self::getContainer()->get(ProviderRepository::class)->findByKey('claude')?->version(), 'Only to the version Barney was tested with, never one sent');
+		self::assertCount(2, $this->containers->created, 'The project using it was rebuilt');
+		self::assertSame('cloned', $this->environment()->stage, 'Its clone is kept');
+
+		$this->browser->request('POST', '/settings/providers/claude', ['_token' => $this->token('/settings/providers/claude'), 'action' => 'update']);
+		self::assertSelectorExists('.alert-danger', 'Nothing to update to once there');
+		self::assertCount(2, $this->containers->created);
 	}
 
 	private function token(string $page): string

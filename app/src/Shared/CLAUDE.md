@@ -12,8 +12,10 @@ contexts need the very same concept.
 - **`Application/Bus`**: the `CommandBus`, `QueryBus` and `EventBus` ports, the `Command`, `Query`
   and `DomainEvent` markers, and the `#[AsCommandHandler]`, `#[AsQueryHandler]`,
   `#[AsEventHandler]` attributes. `QueryBus::ask($query, View::class)` checks the answer's class.
-- **`Infrastructure/Bus`**: the Messenger adapters; they unwrap `HandlerFailedException`, so a
-  caller catches the domain exception itself.
+- **`Infrastructure/Bus`**: the Messenger adapters; the command and event buses unwrap
+  `HandlerFailedException`, so a caller catches the domain exception itself, a subscriber's
+  refusal included (an event published inside a command runs in its transaction: one subscriber
+  throwing undoes the command).
 - **`Infrastructure/Doctrine/UuidType`**: base of every id column type (36-character text).
 - **`Presentation/Http/HealthController`**: `GET /health`, 200 only when the database answers.
 - **`Presentation/Http/AppearanceController`**: `GET /settings/appearance`, the themes, light or
@@ -21,7 +23,9 @@ contexts need the very same concept.
   Its `THEMES` list, the inline script of `base.html.twig` and `assets/styles/themes.css` must name
   the same themes; its `CHAT_FONTS`, the same script and `assets/styles/chat-fonts.css` the same
   fonts.
-- **`Presentation/Twig/WaitedExtension`**: the `waited` filter ("38 min", "2 h", "3 d").
+- **`Presentation/Twig/WaitedExtension`**: the `waited` filter ("38 min", "2 h", "3 d"), and
+  `ago` for a sentence that says when something happened ("38 min ago", "just now"; never write
+  "{when} ago" around `waited`, which gives "just now ago").
 - **`Presentation/Twig/MarkdownExtension`** (`|markdown`, for what an agent wrote): HTML escaped,
   links only to web and mail addresses, opened without a referrer, and an image shown as a link to
   it, never fetched (`SafeLinkRenderer`): a reply cannot make the browser send what the agent read.

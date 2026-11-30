@@ -19,7 +19,7 @@ use Symfony\Component\Translation\TranslatorBagInterface;
 
 /**
  * Protects the words of every screen whose key is made from a value (a job's phase, a provider's
- * kind, an environment's step): a new value without its text would show its raw key, and no
+ * kind, an environment's step, a program's effort level): a new value without its text would show its raw key, and no
  * template check notices. Each value of each list has its text.
  */
 final class TranslationKeysTest extends KernelTestCase
@@ -59,6 +59,9 @@ final class TranslationKeysTest extends KernelTestCase
 		}
 		foreach (ProviderKind::cases() as $kind) {
 			array_push($keys, 'settings.providers.kind.'.$kind->value, 'settings.providers.choice.'.$kind->value.'.title', 'settings.providers.choice.'.$kind->value.'.text', 'settings.providers.credential.lead.'.$kind->value);
+			foreach ($programs->for($kind)->effortLevels() as $level) {
+				array_push($keys, 'effort.level.'.$level, 'settings.providers.models.level.'.$level);
+			}
 			foreach ($programs->for($kind)->credentialKinds() as $credential) {
 				array_push($keys, 'settings.providers.credential.field.'.$kind->value.'.'.$credential->value, 'settings.providers.credential.get.'.$kind->value.'.'.$credential->value);
 			}

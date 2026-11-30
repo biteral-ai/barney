@@ -41,3 +41,5 @@ one generated plugin for now.
 
 `tests/Instructions/Application/InstructionSetTest` (globals then the project's, never another
 project's; project skills replace global ones; a skill needs a description).
+- **A project removed** (Projects' `ProjectRemoved`, `Application/Event/ProjectRemovedHandler`)
+  takes its own instructions (the global ones stay) with it. Pinned by `tests/Settings/RemovingTest`.

@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
  * Protects what a new host runs as root: one short line giving the script only plain words (the
  * user, the key's base64), and a script that refuses what it cannot serve before installing
  * anything, installs Sysbox only once its published checksum matches, and gives Barney's key no
- * more than the Hosts context allows it. The script is run for real in throwaway containers when
+ * more than the Hosts context allows it; the line that takes the access away deletes Barney's line
+ * and nothing else. The script is run for real in throwaway containers when
  * it changes (src/Hosts/CLAUDE.md).
  */
 final class PreparationScriptTest extends TestCase
@@ -29,6 +30,23 @@ final class PreparationScriptTest extends TestCase
 	{
 		$this->expectException(\LogicException::class);
 		PreparationScript::for($this->host('barney; reboot', 'restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA barney@test'));
+	}
+
+	public function testTheRevokeLineDeletesExactlyTheLineTheScriptWrote(): void
+	{
+		$key = 'AAAAC3NzaC1lZDI1NTE5AAAAIOsK6IUj+c6F1J0pRL/x==';
+		$line = PreparationScript::revoke($this->host('barney', 'restrict,command="docker system dial-stdio" ssh-ed25519 '.$key.' barney@test'));
+		self::assertSame("sed -i '\\#ssh-ed25519 ".$key." barney#d' ~barney/.ssh/authorized_keys", $line);
+
+		$file = tempnam(sys_get_temp_dir(), 'keys');
+		file_put_contents($file, "ssh-ed25519 AAAAOther owner@laptop\nrestrict,command=\"docker system dial-stdio\" ssh-ed25519 ".$key." barney\n");
+		exec('sed -i '.escapeshellarg('\\#ssh-ed25519 '.$key.' barney#d').' '.escapeshellarg($file), $output, $status);
+		self::assertSame(0, $status);
+		self::assertSame("ssh-ed25519 AAAAOther owner@laptop\n", file_get_contents($file), 'Only Barney\'s line goes');
+		unlink($file);
+
+		$this->expectException(\LogicException::class);
+		PreparationScript::revoke($this->host('barney; reboot', 'restrict ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA barney@test'));
 	}
 
 	public function testTheScriptRefusesWhatItCannotServeBeforeInstallingAnythingAndChecksSysbox(): void

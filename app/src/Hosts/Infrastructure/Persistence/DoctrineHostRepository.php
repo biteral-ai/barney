@@ -34,6 +34,12 @@ final readonly class DoctrineHostRepository implements HostRepository
 		$this->entities->flush();
 	}
 
+	public function remove(Host $host): void
+	{
+		$this->entities->remove($host);
+		$this->entities->flush();
+	}
+
 	public function find(HostId $id): ?Host
 	{
 		return $this->entities->find(Host::class, $id);

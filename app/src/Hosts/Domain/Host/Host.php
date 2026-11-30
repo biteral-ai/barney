@@ -17,7 +17,7 @@ namespace App\Hosts\Domain\Host;
  * - the key never changes;
  * - the host's own SSH key is trusted once (pinHostKey), by the owner after comparing its
  *   fingerprint; Barney never connects to a host whose key is not pinned, and never re-pins;
- * - the last check is replaced by each new one.
+ * - the last check is replaced by each new one, which also ends a check under way.
  *
  * Its picture, when it has one, is a file Barney named in the installation's bucket (Storage's
  * `host-images` folder), shown beside its name to tell hosts apart at a glance.
@@ -37,6 +37,9 @@ class Host
 	private ?bool $lastCheckOk = null;
 
 	private ?string $lastCheckReport = null;
+
+	/** When a check was queued, until it ends (recordCheck). */
+	private ?\DateTimeImmutable $checkingSince = null;
 
 	private ?string $image = null;
 
@@ -111,8 +114,22 @@ class Host
 		$this->pinnedFingerprint = $fingerprint;
 	}
 
+	/**
+	 * A check is queued; the last one's result stays until it ends.
+	 */
+	public function checkQueued(\DateTimeImmutable $now): void
+	{
+		$this->checkingSince = $now;
+	}
+
+	public function checkingSince(): ?\DateTimeImmutable
+	{
+		return $this->checkingSince;
+	}
+
 	public function recordCheck(bool $ok, string $report, \DateTimeImmutable $now): void
 	{
+		$this->checkingSince = null;
 		$this->lastCheckOk = $ok;
 		$this->lastCheckReport = mb_substr($report, 0, 2000);
 		$this->lastCheckAt = $now;

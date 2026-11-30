@@ -10,7 +10,9 @@ use Twig\Attribute\AsTwigFilter;
 
 /**
  * Shared kernel, Presentation: the `waited` Twig filter, how long ago a moment was, in the
- * shortest words that still read at a glance ("38 min", "2 h", "3 d"), as the job list shows it.
+ * shortest words that still read at a glance ("38 min", "2 h", "3 d"), as the job list shows it;
+ * and `ago`, the same said as a moment in the past ("38 min ago", or "just now", never "just now
+ * ago"), for a sentence that tells when something happened.
  */
 final readonly class WaitedExtension
 {
@@ -31,5 +33,11 @@ final readonly class WaitedExtension
 			$minutes < 60 * 48 => $this->translator->trans('time.hours', ['count' => intdiv($minutes, 60)]),
 			default => $this->translator->trans('time.days', ['count' => intdiv($minutes, 60 * 24)]),
 		};
+	}
+
+	#[AsTwigFilter('ago')]
+	public function ago(\DateTimeImmutable $moment): string
+	{
+		return $this->clock->now()->getTimestamp() - $moment->getTimestamp() < 60 ? $this->translator->trans('time.now') : $this->translator->trans('time.ago', ['when' => $this->waited($moment)]);
 	}
 }

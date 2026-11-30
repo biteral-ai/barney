@@ -28,4 +28,20 @@ final class PreparationScript
 
 		return 'curl -fsSL '.self::URL.' | bash -s '.$host->user.' '.$match[1];
 	}
+
+	/**
+	 * The line the owner runs as root on the machine to take Barney's access away once the host is
+	 * removed: the `authorized_keys` line the script wrote, deleted. Docker, Sysbox and the unix
+	 * user stay; they may serve something else.
+	 */
+	public static function revoke(HostView $host): string
+	{
+		// Checked as in for(): base64 holds no `#`, the sed address's delimiter.
+		if (1 !== preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', $host->user)
+			|| 1 !== preg_match('/ ssh-ed25519 ([A-Za-z0-9+\/]+=*)( |$)/D', $host->authorizedKeysLine, $match)) {
+			throw new \LogicException('Host '.$host->key.' has no plain user or no ed25519 key.');
+		}
+
+		return "sed -i '\\#ssh-ed25519 ".$match[1]." barney#d' ~".$host->user.'/.ssh/authorized_keys';
+	}
 }

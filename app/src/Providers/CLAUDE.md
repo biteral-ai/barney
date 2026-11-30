@@ -20,7 +20,10 @@ The AI providers Barney runs turns with, behind one port so another program is o
   image input, effort levels, each null when the listing does not say; `modelsListedAt`), with
   the check's state (`checkingSince` while queued, `checkProblem` when it could not tell). A
   listing replaces the models as a whole and clears a refusal; a refusal or a failure keeps the
-  last listing.
+  last listing. Also the credential's last four characters (`credentialHint`, kept apart when it
+  is pasted, so showing them never decrypts it), the provider's words for a refusal
+  (`credentialProblem`), and for a turn it refused for another lasting reason (`rejection`,
+  `rejectedAt`: no credit left, no access; cleared by a turn that goes through or a new credential).
 - The credential is never part of a read model. Only `PrepareTurnQuery` and the check
   (`CheckCredentialWorkHandler`) decrypt it; `PreparedTurn`'s `__debugInfo` hides it.
 
@@ -64,6 +67,9 @@ The AI providers Barney runs turns with, behind one port so another program is o
   fetches the checksum once), `SetProviderCredentialCommand` (its check, a kind the program takes
   and the look of a token, is `CredentialPolicy::store`, shared with adding one; then the
   credential is checked with the provider),
+  `RemoveProviderCommand` (refused while a project uses it: `ProviderUsers` port, answered by
+  Environments, `ProviderInUse` naming them; the ledger keeps its turns), `ConfigureProviderCommand`
+  publishing `ProgramUpdated` when an existing provider changes version (Environments rebuild),
   `ReportLimitsCommand`, `RecordSpendingCommand`, `ReportCredentialCommand` (all sent by Runs'
   `TurnStepper` when a turn ends; the last when the turn was refused its credential, or let in). **Queries**: `FindProviderQuery`,
   `ProviderImageQuery` (for Environments), `PrepareTurnQuery` and `ReadTurnQuery` (for Runs).
@@ -113,11 +119,17 @@ The AI providers Barney runs turns with, behind one port so another program is o
   default) and its credential (`Providers:Credential`: the kind of credential when the program
   takes more than one, the `claude setup-token` command, or a link to the page that makes the key,
   `provider_key_page`), then lands on the provider's page
-  (`docs/decisions/2026-11-30-providers-from-the-project.md`). A provider's page follows the
-  check while it runs (`refresh_controller.js`), says what it found (models and when, a problem,
-  or the refusal), checks again on demand, changes its credential or version, and shows its
-  default model, its models in the details (current, then the others: the context window and an
-  "Images" badge) and, as it is paid for, its last reported limits (a subscription) or its
+  (`docs/decisions/2026-11-30-providers-from-the-project.md`). A provider's page
+  (`docs/decisions/2026-11-30-removing-and-credentials.md`) says in one line how the credential
+  stands (its kind and last four characters, the models found and when) and follows the check while
+  it runs (`refresh_controller.js`); the field shows only to reconnect a refused credential (with
+  the provider's words) or, folded, to replace it; a turn refused for another reason and a usage
+  limit reached (from the reported windows) show as notices. It checks again on demand, offers
+  "Update to X" only when Barney's tested version is newer than the pinned one (`newerVersion`;
+  never a typed version), removes the provider (`/settings/providers/<key>/remove`, the confirm
+  dialog with this page's token), and shows its
+  default model, its models as a table (`Providers:Models`: current ones first, the context window
+  and longest answer short, as "1M", images, the effort levels) and, as it is paid for, its last reported limits (a subscription) or its
   spending this month and today (an API key). The left column's
   `Providers:Usage` shows the same for every provider (`usage.css`, its week as a `Meter`).
   Its logo shows in the list and its page's heading. A refused credential shows as a red link
@@ -125,9 +137,8 @@ The AI providers Barney runs turns with, behind one port so another program is o
 
 ## Gotchas
 
-- Whether a subscription token (`claude setup-token`) may read Anthropic's models listing was not
-  verified (2026-11-30). If it answers 403 to a good token, every check of a subscription shows it
-  refused: the adapter then needs another check for that kind, not a different reading of 403.
+- A subscription token (`claude setup-token`) reads Anthropic's models listing as a bearer token
+  with the OAuth beta header: verified on sarge, 2026-11-30 (14 models, effort and images given).
 - A model listed by the provider may be newer than the pinned program knows: Claude Code takes any
   `--model`, but an unknown one fails the turn with the program's message.
 

@@ -42,9 +42,10 @@ deptrac:
     Projects: [Shared, Vendor, Php, ProjectsApi, StorageApi]
     ProjectsApi: [Shared, Vendor, Php, Projects, StorageApi]
     # Jobs' pages and commands are scoped to the current project (Projects' CurrentProject port)
-    # and resolve a project by key (its FindProjectByKey query).
+    # and resolve a project by key (its FindProjectByKey query); a project removed takes its jobs
+    # (Projects' ProjectRemoved).
     Jobs: [Shared, Vendor, Php, JobsApi, ProjectsApi]
-    JobsApi: [Shared, Vendor, Php, Jobs]
+    JobsApi: [Shared, Vendor, Php, Jobs, ProjectsApi]
     # Access stands alone: the firewall keeps every other context's pages behind it, so none of
     # them names it.
     Access: [Shared, Vendor, Php, AccessApi, StorageApi]
@@ -53,8 +54,10 @@ deptrac:
     HostsApi: [Shared, Vendor, Php, Hosts, StorageApi]
     # Environments resolve their project by key (Projects' FindProjectByKey), act on their host
     # only through Hosts' WorkHosts port and FindHost query, and get their AI program's install
-    # lines from Providers' ProviderImage query.
-    Environments: [Shared, Vendor, Php, EnvironmentsApi, ProjectsApi, HostsApi, ProvidersApi]
+    # lines from Providers' ProviderImage query. They answer Hosts' and Providers' usage ports
+    # (Infrastructure/Usage), and removing a project from its page asks who it is (Access'
+    # ConfirmIdentityCommand).
+    Environments: [Shared, Vendor, Php, EnvironmentsApi, ProjectsApi, HostsApi, ProvidersApi, AccessApi]
     EnvironmentsApi: [Shared, Vendor, Php, Environments, ProjectsApi, HostsApi, ProvidersApi]
     Providers: [Shared, Vendor, Php, ProvidersApi]
     ProvidersApi: [Shared, Vendor, Php, Providers]
@@ -62,9 +65,10 @@ deptrac:
     Instructions: [Shared, Vendor, Php, InstructionsApi, ProjectsApi]
     InstructionsApi: [Shared, Vendor, Php, Instructions, ProjectsApi]
     # A turn brings the others together: where the project runs (Environments), what Barney gives it
-    # (Instructions), the program and credential (Providers), and the host it runs on (Hosts).
-    Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
-    RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
+    # (Instructions), the program and credential (Providers), and the host it runs on (Hosts); a
+    # project removed takes its turns (Projects' ProjectRemoved).
+    Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
+    RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
     # A conversation lives on a job of the current project (Jobs, Projects), starts the agent's
     # turns and shows them (Runs), and names who wrote (Access).
     Conversations: [Shared, Vendor, Php, ConversationsApi, JobsApi, ProjectsApi, RunsApi, AccessApi]

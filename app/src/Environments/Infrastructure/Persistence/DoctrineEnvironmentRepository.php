@@ -29,6 +29,12 @@ final readonly class DoctrineEnvironmentRepository implements EnvironmentReposit
 		$this->entities->flush();
 	}
 
+	public function remove(Environment $environment): void
+	{
+		$this->entities->remove($environment);
+		$this->entities->flush();
+	}
+
 	public function ofProject(ProjectId $projectId): ?Environment
 	{
 		return $this->entities->getRepository(Environment::class)->findOneBy(['projectId' => $projectId]);

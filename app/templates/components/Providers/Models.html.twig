@@ -1,0 +1,36 @@
+{#
+ # Providers:Models: the models a provider's account offers, as the last check of its credential
+ # listed them, as a table (Tabler `table`): each its name and the program's name for it, a
+ # "Current" badge on the newest of each family (the ones the message box shows first; the rows
+ # come first too), its context window and longest answer in tokens, short ("1M", "64K"), whether it
+ # reads images, and the effort levels it accepts. What the listing does not say is left blank. In a
+ # `table-responsive` wrapper, so a narrow pane scrolls the table, never the page.
+ #}
+{% props models %}
+<div {{ attributes.defaults({class: 'table-responsive'}) }}>
+	<table class="table table-vcenter">
+		<thead>
+			<tr>
+				<th>{{ 'settings.providers.models.model'|trans }}</th>
+				<th class="text-end">{{ 'settings.providers.models.context'|trans }}</th>
+				<th class="text-end">{{ 'settings.providers.models.output'|trans }}</th>
+				<th>{{ 'settings.providers.models.images'|trans }}</th>
+				<th>{{ 'settings.providers.models.effort'|trans }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for model in models|filter(model => model.current)|merge(models|filter(model => not model.current)) %}
+				<tr>
+					<td>
+						<div>{{ model.name }}{% if model.current %} <twig:Badge text="{{ 'settings.providers.models.current'|trans }}" state="ok" /> {% endif %}</div>
+						<div class="text-secondary small font-monospace">{{ model.id }}</div>
+					</td>
+					<td class="text-end">{{ model.contextWindow is not null ? 'settings.providers.models.tokens'|trans({tokens: model.contextWindow}) }}</td>
+					<td class="text-end">{{ model.maxOutput is not null ? 'settings.providers.models.tokens'|trans({tokens: model.maxOutput}) }}</td>
+					<td>{{ model.images is null ? '' : (model.images ? 'settings.providers.models.yes' : 'settings.providers.models.no')|trans }}</td>
+					<td>{{ model.effortLevels is null ? '' : (model.effortLevels is empty ? 'settings.providers.models.no'|trans : model.effortLevels|map(level => ('settings.providers.models.level.' ~ level)|trans)|join(', ')) }}</td>
+				</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+</div>

@@ -10,7 +10,9 @@ namespace App\Providers\Domain\Provider;
  * It holds a name the owner gave it (several providers can drive the same program, one per
  * account), the program's pinned version with the checksum of that release (the project image
  * refuses any other binary), how it is paid for and the credential (encrypted), when a turn last
- * found it refused (expired or revoked; until a new one is given or a turn is let in again), the
+ * found it refused (expired or revoked; until a new one is given or a turn is let in again) and the
+ * provider's words for it, its last four characters, why the provider refused the last turn
+ * otherwise (no credit left), the
  * usage limits as
  * the provider last reported them with a turn, and what its turns cost this month and today (UTC),
  * as their program reckoned it, and the models its account offers as the last check of its
@@ -38,6 +40,17 @@ class Provider
 	private ?string $encryptedCredential = null;
 
 	private ?\DateTimeImmutable $credentialRefusedAt = null;
+
+	/** The credential's last four characters, to tell which one is stored without decrypting it. */
+	private ?string $credentialHint = null;
+
+	/** The provider's own words for refusing the credential, when it gave them. */
+	private ?string $credentialProblem = null;
+
+	/** The provider's own words for refusing the last turn for another reason (no credit, no access). */
+	private ?string $rejection = null;
+
+	private ?\DateTimeImmutable $rejectedAt = null;
 
 	private ?float $weeklyUtilization = null;
 
@@ -108,28 +121,54 @@ class Provider
 		$this->releaseChecksum = $releaseChecksum;
 	}
 
-	public function setCredential(CredentialKind $kind, string $encryptedCredential): void
+	/**
+	 * @param string|null $hint the credential's last four characters, or null when not known
+	 *
+	 * @throws \InvalidArgumentException when the hint is not four plain characters
+	 */
+	public function setCredential(CredentialKind $kind, string $encryptedCredential, ?string $hint = null): void
 	{
+		if (null !== $hint && 1 !== preg_match('/^[A-Za-z0-9_-]{4}$/D', $hint)) {
+			throw new \InvalidArgumentException('A credential\'s hint is its last four characters.');
+		}
 		$this->credentialKind = $kind->value;
 		$this->encryptedCredential = $encryptedCredential;
+		$this->credentialHint = $hint;
 		$this->credentialRefusedAt = null;
+		$this->credentialProblem = null;
+		$this->rejection = null;
+		$this->rejectedAt = null;
 	}
 
 	/**
-	 * A turn's program was refused by the provider with this credential (an expired or revoked
-	 * token, a deleted key). Kept until a new credential is given or a turn is let in again.
+	 * The provider refused this credential (an expired or revoked token, a deleted key), in its own
+	 * words when it gave them. Kept until a new credential is given or it is let in again.
 	 */
-	public function credentialRefused(\DateTimeImmutable $now): void
+	public function credentialRefused(\DateTimeImmutable $now, ?string $reason = null): void
 	{
 		$this->credentialRefusedAt ??= $now;
+		$this->credentialProblem = self::words($reason) ?? $this->credentialProblem;
 	}
 
 	/**
-	 * A turn's program was let in with this credential.
+	 * A turn's program was let in with this credential and its turn went through.
 	 */
 	public function credentialAccepted(): void
 	{
 		$this->credentialRefusedAt = null;
+		$this->credentialProblem = null;
+		$this->rejection = null;
+		$this->rejectedAt = null;
+	}
+
+	/**
+	 * The provider let the credential in but refused the turn for another reason it gave (no credit
+	 * left, no access to the model). Kept until a turn goes through or a new credential is given.
+	 */
+	public function turnRejected(string $reason, \DateTimeImmutable $now): void
+	{
+		$this->rejection = self::words($reason);
+		$this->rejectedAt = $now;
 	}
 
 	/**
@@ -152,14 +191,15 @@ class Provider
 		$this->checkingSince = null;
 		$this->checkProblem = null;
 		$this->credentialRefusedAt = null;
+		$this->credentialProblem = null;
 	}
 
 	/**
 	 * The check found the credential refused by the provider.
 	 */
-	public function checkRefused(\DateTimeImmutable $now): void
+	public function checkRefused(\DateTimeImmutable $now, ?string $reason = null): void
 	{
-		$this->credentialRefused($now);
+		$this->credentialRefused($now, $reason);
 		$this->checkingSince = null;
 		$this->checkProblem = null;
 	}
@@ -297,6 +337,26 @@ class Provider
 		return $models;
 	}
 
+	public function credentialHint(): ?string
+	{
+		return $this->credentialHint;
+	}
+
+	public function credentialProblem(): ?string
+	{
+		return $this->credentialProblem;
+	}
+
+	public function rejection(): ?string
+	{
+		return $this->rejection;
+	}
+
+	public function rejectedAt(): ?\DateTimeImmutable
+	{
+		return $this->rejectedAt;
+	}
+
 	public function modelsListedAt(): ?\DateTimeImmutable
 	{
 		return $this->modelsListedAt;
@@ -340,6 +400,16 @@ class Provider
 	public function createdAt(): \DateTimeImmutable
 	{
 		return $this->createdAt;
+	}
+
+	/**
+	 * A provider's words as kept: one line, 400 characters at most, null when there are none.
+	 */
+	private static function words(?string $text): ?string
+	{
+		$text = trim((string) preg_replace('/\s+/u', ' ', (string) $text));
+
+		return '' === $text ? null : mb_substr($text, 0, 400);
 	}
 
 	private static function checkRelease(string $version, string $checksum): void

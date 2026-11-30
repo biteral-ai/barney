@@ -60,7 +60,7 @@
 						<tbody>
 							{% for backup in backups.backups %}
 								<tr>
-									<td>{{ backup.moment|date('Y-m-d H:i', 'UTC') }} UTC <span class="text-secondary small">({{ 'settings.backups.list.ago'|trans({when: backup.moment|waited}) }})</span></td>
+									<td>{{ backup.moment|date('Y-m-d H:i', 'UTC') }} UTC <span class="text-secondary small">({{ backup.moment|ago }})</span></td>
 									<td>{{ backup.size|bytes }}</td>
 									<td class="text-end"><a class="btn btn-sm btn-ghost-danger" href="{{ path('settings_backup_restore', {name: backup.name}) }}">{{ 'settings.backups.restore.action'|trans }}</a></td>
 								</tr>
@@ -76,7 +76,7 @@
 				('settings.backups.facts.state'|trans): {badge: (backups.enabled ? 'settings.backups.facts.on' : 'settings.backups.facts.off')|trans, state: backups.enabled ? 'ok' : null},
 				('settings.backups.plan.frequency'|trans): ('settings.backups.frequency.' ~ backups.frequency)|trans,
 				('settings.backups.plan.retention'|trans): backups.keep is null ? 'settings.backups.retention.all'|trans : 'settings.backups.facts.keep'|trans({count: backups.keep}),
-				('settings.backups.facts.last'|trans): backups.lastStartedAt ? 'settings.backups.list.ago'|trans({when: backups.lastStartedAt|waited}) : 'settings.backups.facts.never'|trans,
+				('settings.backups.facts.last'|trans): backups.lastStartedAt ? backups.lastStartedAt|ago : 'settings.backups.facts.never'|trans,
 				('settings.backups.facts.space'|trans): backups.listProblem ? null : 'settings.storage.usage.size'|trans({size: backups.backups|reduce((sum, backup) => sum + backup.size, 0)|bytes, files: backups.backups|length}),
 			}" />
 			{% if backups.lastReport %}

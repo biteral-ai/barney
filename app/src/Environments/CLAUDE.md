@@ -52,6 +52,15 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   deploy key), `CloneRepositoryCommand`, `RunProjectCommandCommand` (setup or start; carries an
   optional closure for live output, used by the console), `ShowEnvironmentQuery`. Port
   `ProjectContainers`; every step is safe to repeat, and a failure is kept on the environment.
+  A provider's program updated (Providers' `ProgramUpdated`, `Application/Event/
+  ProgramUpdatedHandler`) marks every built environment using it to be rebuilt and rebuilds the
+  idle ones at once. A project removed: `ProjectRemovingHandler` refuses while a step runs,
+  `ProjectRemovedHandler` deletes the environment and queues `RemoveContainerWork` (steps worker:
+  `ProjectContainers::remove()`, the container, network, image and volumes, passing over what is
+  gone; a failure is retried, then kept in `failed`).
+- **`Infrastructure/Usage`**: the answers to Providers' `ProviderUsers` and Hosts' `HostUsers`
+  (which projects use a provider, which have their environment on a host), so neither is removed
+  from under a project.
 - **`Infrastructure/Docker`**: `DockerProjectContainers` (through Hosts' `WorkHosts`): builds the
   image from `ProjectImage`'s recipe sent as text (no files), makes the volumes and the
   project's own network (`barney-<key>-net`: no project reaches another's services), recreates the

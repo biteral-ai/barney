@@ -15,6 +15,10 @@
         <field name="credentialKind" type="string" length="20" nullable="true"/>
         <field name="encryptedCredential" type="text" nullable="true"/>
         <field name="credentialRefusedAt" type="datetime_immutable" nullable="true"/>
+        <field name="credentialHint" type="string" length="4" nullable="true"/>
+        <field name="credentialProblem" type="string" length="400" nullable="true"/>
+        <field name="rejection" type="string" length="400" nullable="true"/>
+        <field name="rejectedAt" type="datetime_immutable" nullable="true"/>
         <field name="weeklyUtilization" type="float" nullable="true"/>
         <field name="weeklyResetsAt" type="datetime_immutable" nullable="true"/>
         <field name="sessionUtilization" type="float" nullable="true"/>

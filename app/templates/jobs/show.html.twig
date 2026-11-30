@@ -14,7 +14,7 @@
 				<h1 class="jobHeaderTitle"><twig:Jobs:Title :title="job.title" /></h1>
 				<twig:IconButton icon="tabler:pencil" label="{{ 'job.rename.title'|trans }}" class="ms-auto" data-bs-toggle="modal" data-bs-target="#nameDialog" data-action="dialog#name" data-dialog-url-param="{{ path('jobs_rename', {id: job.id}) }}" data-dialog-title-param="{{ 'job.rename.title'|trans }}" data-dialog-label-param="{{ 'job.rename.label'|trans }}" data-dialog-value-param="{{ job.title ?? '' }}" data-dialog-action-param="{{ 'job.rename.action'|trans }}" />
 			</div>
-			<div class="text-secondary small">{{ 'job.opened'|trans({source: ('job.source.' ~ job.source)|trans, when: job.openedAt|waited}) }}{% if job.archived %} · {{ 'job.archived'|trans }}{% endif %}</div>
+			<div class="text-secondary small">{{ 'job.opened'|trans({source: ('job.source.' ~ job.source)|trans, when: job.openedAt|ago}) }}{% if job.archived %} · {{ 'job.archived'|trans }}{% endif %}</div>
 			{% for problem in app.flashes('jobs') %}<twig:Notice tone="warning" text="{{ problem }}" class="mt-2 mb-0" />{% endfor %}
 			<twig:Jobs:Track :job="job" :track="track" />
 		</header>

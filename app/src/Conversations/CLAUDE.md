@@ -50,3 +50,5 @@ resumes the session; another project's job refused; one turn at a time; a turn t
 says why; a job started by writing is named by the lightest model with no tools and its own
 session left alone, the naming's tokens counted; a job that cannot be named takes its first words;
 deleting a job takes its conversation and turns, and is refused while Barney works on it).
+- **A project removed** (Projects' `ProjectRemoved`, `Application/Event/ProjectRemovedHandler`)
+  takes its messages with it. Pinned by `tests/Settings/RemovingTest`.

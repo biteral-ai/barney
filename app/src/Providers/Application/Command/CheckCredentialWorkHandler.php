@@ -16,7 +16,8 @@ use App\Shared\Domain\Time\Clock;
  * the models its account offers (ProgramCatalog): a listing replaces the provider's models and
  * clears a refusal; a refusal is kept as a turn's would be; anything else (the provider down, an
  * answer Barney cannot read) is kept as the check's problem, with the last listing left as it was.
- * Every outcome ends the check, so the page following it never waits forever.
+ * Every outcome ends the check, the check breaking included, so the page following it never waits
+ * forever.
  */
 #[AsWorkHandler]
 final readonly class CheckCredentialWorkHandler
@@ -43,10 +44,16 @@ final readonly class CheckCredentialWorkHandler
 			}
 			$models = $this->programs->for($provider->kind())->listModels($kind, $this->secrets->decrypt($encrypted));
 			$provider->modelsListed($models, $this->clock->now());
-		} catch (CredentialRefusedByProvider) {
-			$provider->checkRefused($this->clock->now());
+		} catch (CredentialRefusedByProvider $refused) {
+			$provider->checkRefused($this->clock->now(), $refused->getMessage());
 		} catch (\RuntimeException|\InvalidArgumentException $failure) {
 			$provider->checkFailed($failure->getMessage());
+		} catch (\Throwable $failure) {
+			// Not the provider's answer: the check itself broke. It still ends, and the failure
+			// goes on to the `failed` transport.
+			$provider->checkFailed('The check could not run: '.$failure->getMessage());
+
+			throw $failure;
 		} finally {
 			$this->providers->save($provider);
 		}

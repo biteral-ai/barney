@@ -162,7 +162,9 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 				$response = $this->http->request('GET', self::MODELS, ['timeout' => 20, 'headers' => ['x-goog-api-key' => $credential], 'query' => ['pageSize' => 1000] + (null === $token ? [] : ['pageToken' => $token])]);
 				$status = $response->getStatusCode();
 				if (400 === $status || 401 === $status || 403 === $status) {
-					throw new CredentialRefusedByProvider('Google refused the API key (wrong, deleted, or without access to the Gemini API).');
+					$body = json_decode($response->getContent(false), true);
+					$said = \is_array($body) && \is_array($body['error'] ?? null) && \is_string($body['error']['message'] ?? null) && '' !== trim($body['error']['message']) ? 'Google: '.trim($body['error']['message']) : null;
+					throw new CredentialRefusedByProvider($said ?? 'Google refused the API key (wrong, deleted, or without access to the Gemini API).');
 				}
 				if (200 !== $status) {
 					throw new \RuntimeException('Google\'s models listing answered with status '.$status.'.');
@@ -219,6 +221,7 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 					\is_string($model['displayName'] ?? null) && '' !== trim($model['displayName']) ? $model['displayName'] : $each['id'],
 					$each['stable'] && ($newest[$each['family']] ?? null) === $each['version'],
 					\is_int($model['inputTokenLimit'] ?? null) && $model['inputTokenLimit'] > 0 ? $model['inputTokenLimit'] : null,
+					maxOutput: \is_int($model['outputTokenLimit'] ?? null) && $model['outputTokenLimit'] > 0 ? $model['outputTokenLimit'] : null,
 				);
 			} catch (\InvalidArgumentException) {
 				// A name or id Barney would not put on a command line is left out.

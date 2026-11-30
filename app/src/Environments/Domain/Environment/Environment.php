@@ -144,6 +144,15 @@ class Environment
 	/**
 	 * The container no longer matches what the environment should be (its AI provider changed).
 	 */
+	/**
+	 * Its provider's program changed version: the container must be built again to install it,
+	 * keeping the stage reached (a configured environment installs it when first built).
+	 */
+	public function programUpdated(): void
+	{
+		$this->rebuildNeeded = $this->rebuildNeeded || Stage::Configured !== $this->stage();
+	}
+
 	public function rebuildNeeded(): bool
 	{
 		return $this->rebuildNeeded;

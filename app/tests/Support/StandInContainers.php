@@ -22,6 +22,9 @@ final class StandInContainers implements ProjectContainers
 
 	public ?string $failure = null;
 
+	/** @var list<string> the containers removed, by name */
+	public array $removed = [];
+
 	public function create(EnvironmentSpec $spec, ?callable $onOutput = null): void
 	{
 		if (null !== $this->failure) {
@@ -55,5 +58,10 @@ final class StandInContainers implements ProjectContainers
 	public function isRunning(EnvironmentSpec $spec): ?bool
 	{
 		return [] === $this->created ? null : true;
+	}
+
+	public function remove(string $hostId, string $projectKey, string $containerName, string $imageName, array $volumes): void
+	{
+		$this->removed[] = $containerName;
 	}
 }

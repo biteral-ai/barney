@@ -19,7 +19,7 @@
 					{% set turn = turns[message.turnId] ?? null %}
 					<article class="conversationBarney{{ message.failure ? ' isFailure' }}">
 						<span class="conversationMark">{{ ux_icon('barney:mark', {class: 'icon'}) }}</span>
-						<header><strong>{{ 'app.name'|trans }}</strong> <time title="{{ message.createdAt|date('Y-m-d H:i', 'UTC') }} UTC">{{ 'job.conversation.when'|trans({when: message.createdAt|waited}) }}</time></header>
+						<header><strong>{{ 'app.name'|trans }}</strong> <time title="{{ message.createdAt|date('Y-m-d H:i', 'UTC') }} UTC">{{ message.createdAt|ago }}</time></header>
 						{% if turn and turn.progress %}
 							{% set read = turn.progress|filter(l => l starts with 'Read ')|length %}
 							{% set searched = turn.progress|filter(l => l starts with 'Grep ' or l starts with 'Glob ')|length %}

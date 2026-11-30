@@ -21,6 +21,8 @@ interface ProjectRepository
 	 */
 	public function save(Project $project): void;
 
+	public function remove(Project $project): void;
+
 	public function find(ProjectId $id): ?Project;
 
 	public function findByKey(ProjectKey $key): ?Project;

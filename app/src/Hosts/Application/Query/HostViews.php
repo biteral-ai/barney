@@ -26,6 +26,7 @@ final class HostViews
 			$host->lastCheckOk(),
 			$host->lastCheckReport(),
 			$host->image(),
+			$host->checkingSince(),
 		);
 	}
 }

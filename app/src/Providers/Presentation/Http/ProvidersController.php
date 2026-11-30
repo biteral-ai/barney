@@ -7,6 +7,7 @@ namespace App\Providers\Presentation\Http;
 use App\Providers\Application\Command\AddProviderCommand;
 use App\Providers\Application\Command\CheckCredentialCommand;
 use App\Providers\Application\Command\ConfigureProviderCommand;
+use App\Providers\Application\Command\RemoveProviderCommand;
 use App\Providers\Application\Command\SetProviderCredentialCommand;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Application\Query\FindProviderQuery;
@@ -35,7 +36,10 @@ use Twig\Environment;
  * account); the chosen one asks only for a name, its own name by default, and its credential, of a
  * kind its program takes. Barney pins the version it was last tested with and lands on the
  * provider's page, which follows the check of the credential (CheckCredentialCommand) and lists the
- * models it found. A provider's page changes its credential or version, checks it again, and shows
+ * models it found. A provider's page says how its credential stands (its last four characters,
+ * checked when, or refused and why, a limit reached, the last turn refused and why), offers the
+ * field only to reconnect or, folded, to replace it, checks it again, updates its program to the
+ * version Barney was tested with when that is newer (never a typed version), removes it, and shows
  * its default model and the limits it last reported. Which provider a project uses is chosen with
  * the project (Settings, Projects); the model per message, in the box (Runs:Model).
  */
@@ -114,13 +118,12 @@ final readonly class ProvidersController
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
 			try {
-				if ('check' === $request->request->getString('action')) {
-					$this->commands->dispatch(new CheckCredentialCommand($key));
-				} elseif ($request->request->has('credential')) {
-					$this->commands->dispatch(new SetProviderCredentialCommand($key, $request->request->getString('credentialKind'), $request->request->getString('credential')));
-				} else {
-					$this->commands->dispatch(new ConfigureProviderCommand($key, $provider->kind, $request->request->getString('version')));
-				}
+				match ($request->request->getString('action')) {
+					'check' => $this->commands->dispatch(new CheckCredentialCommand($key)),
+					// Only to the version Barney was tested with: no version is typed.
+					'update' => $this->commands->dispatch(new ConfigureProviderCommand($key, $provider->kind, $provider->newerVersion ?? throw new \InvalidArgumentException('The program is already at the version Barney was tested with.'))),
+					default => $this->commands->dispatch(new SetProviderCredentialCommand($key, $request->request->getString('credentialKind'), $request->request->getString('credential'))),
+				};
 
 				return new RedirectResponse($this->urls->generate('settings_provider', ['key' => $key]));
 			} catch (DomainException|\InvalidArgumentException|\RuntimeException $refused) {
@@ -129,6 +132,28 @@ final readonly class ProvidersController
 		}
 
 		return $this->page('provider', ['provider' => $provider, 'problem' => $problem]);
+	}
+
+	/**
+	 * Removes the provider, once confirmed (the page's dialog); refused, with why, while a project
+	 * uses it.
+	 */
+	#[Route('/settings/providers/{key}/remove', name: 'settings_provider_remove', methods: ['POST'])]
+	public function remove(Request $request, string $key): Response
+	{
+		$this->guard->check($request, self::CSRF_ID);
+		try {
+			$provider = $this->queries->ask(new FindProviderQuery($key), ProviderView::class);
+		} catch (DomainException) {
+			throw new NotFoundHttpException('No such provider.');
+		}
+		try {
+			$this->commands->dispatch(new RemoveProviderCommand($key));
+		} catch (DomainException $refused) {
+			return $this->page('provider', ['provider' => $provider, 'problem' => $refused->getMessage()]);
+		}
+
+		return new RedirectResponse($this->urls->generate('settings_providers'));
 	}
 
 	/**

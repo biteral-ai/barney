@@ -12,7 +12,10 @@ namespace App\Providers\Application\Query;
  * null otherwise), what its turns cost this month and today (UTC, US dollars),
  * counted since `spendingSince`, and its credential's check: under way since `checkingSince`, why
  * the last one could not tell (`checkProblem`), and the models it listed at `modelsListedAt`
- * (empty before any listing).
+ * (empty before any listing); the version of its program Barney was tested with, when newer
+ * than the pinned one (`newerVersion`, the update offered); the
+ * credential's last characters; the provider's own words for why it refused the credential, and
+ * for why it refused the last turn otherwise (no credit left, no access) and when.
  */
 final readonly class ProviderView
 {
@@ -43,6 +46,11 @@ final readonly class ProviderView
 		public ?\DateTimeImmutable $modelsListedAt = null,
 		public ?\DateTimeImmutable $checkingSince = null,
 		public ?string $checkProblem = null,
+		public ?string $newerVersion = null,
+		public ?string $credentialHint = null,
+		public ?string $credentialProblem = null,
+		public ?string $rejection = null,
+		public ?\DateTimeImmutable $rejectedAt = null,
 	) {
 	}
 }

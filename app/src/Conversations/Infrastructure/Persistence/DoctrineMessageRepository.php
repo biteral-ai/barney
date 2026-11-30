@@ -29,6 +29,16 @@ final readonly class DoctrineMessageRepository implements MessageRepository
 		return array_values($this->entities->getRepository(Message::class)->findBy(['projectId' => $projectId, 'jobId' => $jobId], ['createdAt' => 'ASC']));
 	}
 
+	public function removeOfProject(ProjectId $projectId): void
+	{
+		$this->entities->createQueryBuilder()
+			->delete(Message::class, 'message')
+			->where('message.projectId = :project')
+			->setParameter('project', $projectId, 'project_id')
+			->getQuery()
+			->execute();
+	}
+
 	public function removeOfJob(ProjectId $projectId, string $jobId): void
 	{
 		$this->entities->createQueryBuilder()

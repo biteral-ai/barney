@@ -12,7 +12,7 @@ use App\Shared\Application\Port\Secrets;
 /**
  * Providers, Application: what a provider's credential must be, and how it is kept: a kind its
  * program can be paid with (another would be stored and then fail every turn), the look of a token
- * or a key, and only ever encrypted. Used when a provider is added and when its credential changes.
+ * or a key, and only ever encrypted, its last four characters kept apart to tell it by. Used when a provider is added and when its credential changes.
  */
 final readonly class CredentialPolicy
 {
@@ -37,6 +37,6 @@ final readonly class CredentialPolicy
 		if (1 !== preg_match('/^[A-Za-z0-9_\-]{20,400}$/D', $credential)) {
 			throw new \InvalidArgumentException('That does not look like a token or a key.');
 		}
-		$provider->setCredential($kind, $this->secrets->encrypt($credential));
+		$provider->setCredential($kind, $this->secrets->encrypt($credential), substr($credential, -4));
 	}
 }

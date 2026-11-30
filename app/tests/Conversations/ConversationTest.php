@@ -52,7 +52,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * its project; one turn at a time per job; a turn that cannot start says why, in the conversation.
  * Starting a job by writing: it is named by the program's lightest model, with no tools and no
  * session of its own, the naming's tokens counted in the job's cost; when it cannot be named, the
- * message's first words stand in. Deleting a job takes its conversation and turns with it, and is
+ * message's first words stand in. A provider refusing a turn is kept in its own words: the key
+ * (401) until a turn is let in, another lasting reason (no credit) until a turn goes through. Deleting a job takes its conversation and turns with it, and is
  * refused while Barney works on it.
  */
 final class ConversationTest extends KernelTestCase
@@ -139,6 +140,7 @@ final class ConversationTest extends KernelTestCase
 		$this->runner->answer = '{"type":"system","subtype":"api_retry","error_status":401,"error":"authentication_failed"}'."\n".'{"type":"result","subtype":"success","is_error":true,"result":"Failed to authenticate. API Error: 401 OAuth access token is invalid.","terminal_reason":"api_error","api_error_status":401}'."\n";
 		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
 		self::assertNotNull($this->provider()->credentialRefusedAt, 'Claude Code\'s 401 marks the token refused');
+		self::assertStringContainsString('OAuth access token is invalid', (string) $this->provider()->credentialProblem, 'in the provider\'s own words');
 
 		$this->runner->answer = '{"type":"result","is_error":true,"result":"Overloaded.","api_error_status":529}'."\n";
 		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Again?'));
@@ -151,6 +153,23 @@ final class ConversationTest extends KernelTestCase
 		$this->runner->answer = '{"type":"result","is_error":true,"result":"Overloaded.","api_error_status":529}'."\n";
 		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Once more?'));
 		self::assertNull($this->provider()->credentialRefusedAt, 'and another failure does not mark it');
+	}
+
+	public function testATurnRefusedForALastingReasonIsShownInTheProvidersWordsUntilOneGoesThrough(): void
+	{
+		$accepted = $this->runner->answer;
+		$this->runner->answer = '{"type":"result","is_error":true,"result":"API Error: 400 Your credit balance is too low to access the Anthropic API.","api_error_status":400}'."\n";
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+		self::assertStringContainsString('credit balance is too low', (string) $this->provider()->rejection);
+		self::assertNull($this->provider()->credentialRefusedAt, 'Not a refused key');
+
+		$this->runner->answer = '{"type":"result","is_error":true,"result":"Rate limited.","api_error_status":429}'."\n";
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Again?'));
+		self::assertStringContainsString('credit balance is too low', (string) $this->provider()->rejection, 'A passing refusal (429) says nothing');
+
+		$this->runner->answer = $accepted;
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'And now?'));
+		self::assertNull($this->provider()->rejection, 'A turn that goes through ends it');
 	}
 
 	public function testTheNextMessageResumesTheConversation(): void

@@ -2,8 +2,8 @@
  # Dialogs: the two dialogs every screen inside Barney shares (Tabler's modal), filled by the button
  # that opens them (dialog_controller.js, on Page's root): one asks for a name (renaming a job, a
  # new folder, renaming a folder) and one asks to confirm what cannot be undone (deleting a job,
- # removing a folder). Each posts to the URL its button gave, with the CSRF token of job actions
- # and the page to come back to.
+ # removing a folder, removing a provider or a host). Each posts to the URL its button gave, with the
+ # CSRF token of job actions, or the one the button gives (`token`), and the page to come back to.
  #}
 {% props token %}
 <div class="modal fade" id="nameDialog" tabindex="-1" aria-labelledby="nameDialogTitle" aria-hidden="true" data-dialog-target="nameDialog">

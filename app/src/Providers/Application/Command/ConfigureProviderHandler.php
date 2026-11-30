@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Providers\Application\Command;
 
+use App\Providers\Application\Event\ProgramUpdated;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Domain\Provider\Provider;
 use App\Providers\Domain\Provider\ProviderId;
 use App\Providers\Domain\Provider\ProviderKind;
 use App\Providers\Domain\Provider\ProviderRepository;
 use App\Shared\Application\Bus\AsCommandHandler;
+use App\Shared\Application\Bus\EventBus;
 use App\Shared\Domain\Time\Clock;
 
 /**
- * Providers, Application: handles ConfigureProviderCommand.
+ * Providers, Application: handles ConfigureProviderCommand. Another version of an existing
+ * provider's program is announced (ProgramUpdated), for its environments to be rebuilt with it.
  */
 #[AsCommandHandler]
 final readonly class ConfigureProviderHandler
@@ -22,6 +25,7 @@ final readonly class ConfigureProviderHandler
 		private ProviderRepository $providers,
 		private AgentPrograms $programs,
 		private Clock $clock,
+		private EventBus $events,
 	) {
 	}
 
@@ -39,7 +43,11 @@ final readonly class ConfigureProviderHandler
 
 			return;
 		}
+		$before = $provider->version();
 		$provider->pin($command->version, $checksum);
 		$this->providers->save($provider);
+		if ($before !== $command->version) {
+			$this->events->publish(new ProgramUpdated($command->key, $command->version));
+		}
 	}
 }

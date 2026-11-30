@@ -76,7 +76,7 @@
 				]" />
 
 				{% if environment.activity %}
-					<twig:Working class="mb-3" label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|waited}) }}" />
+					<twig:Working class="mb-3" label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|ago}) }}" />
 					{% if environment.activityLog %}<twig:Log text="{{ environment.activityLog }}" />{% endif %}
 				{% else %}
 					{% if environment.lastFailure %}<twig:Notice tone="danger" text="{{ environment.lastFailure }}" />{% endif %}
@@ -122,6 +122,16 @@
 					{% endif %}
 				{% endif %}
 			</div>
+		{% endif %}
+		{% if project %}
+			<twig:Form:Section title="{{ 'settings.projects.remove.title'|trans }}" lead="{{ 'settings.projects.remove.lead'|trans }}">
+				<form method="post" autocomplete="off">
+					<input type="hidden" name="_token" value="{{ token }}">
+					<input type="hidden" name="action" value="remove">
+					<twig:Access:Confirm />
+					<twig:Form:Actions><button class="btn btn-danger" type="submit">{{ 'settings.projects.remove.action'|trans({name: project.name}) }}</button></twig:Form:Actions>
+				</form>
+			</twig:Form:Section>
 		{% endif %}
 		</div></div>
 		{% endif %}

@@ -27,7 +27,9 @@ final readonly class ReportCredentialHandler
 	{
 		$provider = $this->providers->findByKey($command->key) ?? throw ProviderNotReady::unknown($command->key);
 		if ($command->refused) {
-			$provider->credentialRefused($this->clock->now());
+			$provider->credentialRefused($this->clock->now(), $command->reason);
+		} elseif (null !== $command->rejection) {
+			$provider->turnRejected($command->rejection, $this->clock->now());
 		} else {
 			$provider->credentialAccepted();
 		}

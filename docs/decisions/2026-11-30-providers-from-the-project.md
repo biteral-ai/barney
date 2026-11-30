@@ -38,3 +38,5 @@ the projects.
   verified when this was built. If a good token is answered 403, subscriptions need another check.
 - The context window and image support are shown, not used yet: nothing in a conversation measures
   its context, and messages take no images.
+
+Verified on sarge the same day: a subscription token reads the models listing (14 models).

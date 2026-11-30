@@ -19,7 +19,11 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
 ## Where things are
 
 - **`Application`**: `AddHostCommand` (makes the key pair), `TrustHostKeyCommand`,
-  `CheckHostCommand` (Docker answers and offers `sysbox-runc`), `FindHostQuery` (by key or id),
+  `CheckHostCommand` (Docker answers and offers `sysbox-runc`; synchronous, for the console),
+  `QueueHostCheckCommand` (the page's: marks `checkingSince` and queues `CheckHostWork` on the
+  quick worker, which runs `CheckHostCommand`; a check that breaks still records a result, so the
+  page following it never waits forever; `tests/Hosts/Presentation/CheckingAHostTest`),
+  `FindHostQuery` (by key or id),
   `ListHostsQuery`, `ScanHostKeyQuery`. Ports `KeyPairs`, `HostKeyScanner`, and **`WorkHosts`, the
   one way anything in Barney acts on a host** (with `WorkHostStreams`): `docker($hostId,
   $arguments, ...)` runs one Docker command there, arguments as a list, never through a shell;
@@ -43,6 +47,12 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   content; the files before stay for the backups. Uploaded on its page (`Hosts:ImageField`,
   `HostImageController`), shown as a rounded square beside its name: the hosts list and the
   dashboard's map. `HostView::$image`.
+- **Removing** (`RemoveHostCommand`, the host page's last section, behind the confirm dialog):
+  refused while a project's environment is on it (`HostUsers` port, answered by Environments;
+  `HostInUse` names them); Barney forgets the host, its pinned key and its key pair; its picture
+  stays in the bucket. Nothing on the machine changes: the section shows the line to run there as
+  root to take the access away (`PreparationScript::revoke()`: the `authorized_keys` line
+  deleted). Pinned by `tests/Settings/RemovingTest`.
 - **Settings, Hosts** (`Presentation/Http/HostsController`): opens on its empty state; +
   (`/settings/new/hosts`) adds a host (its key made from its name, Shared's `KeyFromName`), then its page walks the
   steps: one short line to run as root (`PreparationScript`: `curl ... | bash -s <user> <key>`,

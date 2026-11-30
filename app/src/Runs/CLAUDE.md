@@ -76,6 +76,14 @@ minutes at most, keeps the tokens (the job's cost lists it as "Naming the job") 
 (`JobTurnsView::open`), and its session is never resumed. `ForgetJobTurnsCommand` deletes a job's
 turns when the job is deleted.
 
+## A project removed
+
+`Application/Event/ProjectRemovingHandler` refuses the removal while a turn of the project is
+queued or running (`TurnsStillOpen`); `ProjectRemovedHandler` then deletes its turns, the ledger
+of what they cost with them. A turn that ends refused by its provider reports it in the
+provider's words (`ReportCredentialCommand`: the key refused on a 401, another lasting refusal,
+any other 4xx but 429, as `rejection`).
+
 ## Turns that checked a provider
 
 Until 2026-11-30 a new provider was checked with a turn in a project's environment (purpose

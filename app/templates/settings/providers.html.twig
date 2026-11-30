@@ -42,37 +42,69 @@
 				</form>
 			</twig:Form:Section>
 		{% else %}
-			<div id="provider-check-{{ provider.key }}"{% if provider.checkingSince %} data-controller="refresh" data-refresh-also="provider-models-{{ provider.key }}"{% endif %}>
-				{% if provider.checkingSince %}
-					<twig:Working class="mb-3" label="{{ 'settings.providers.check.running'|trans({name: provider.name}) }}" />
-				{% elseif provider.checkProblem %}
-					<twig:Notice tone="warning" text="{{ 'settings.providers.check.problem'|trans({why: provider.checkProblem}) }}" />
-				{% elseif provider.modelsListedAt and not provider.credentialRefusedAt %}
-					<twig:Status class="mb-3" text="{{ 'settings.providers.check.done'|trans({count: provider.models|length, when: provider.modelsListedAt|waited}) }}" />
-				{% endif %}
-				{% if not provider.checkingSince and provider.credentialKind %}
-					<form method="post" class="mb-3">
+			{% set refused = provider.credentialRefusedAt is not null %}
+			{% set sessionFull = provider.reportsLimits and (provider.sessionUtilization ?? 0) >= 1 %}
+			{% set limitReached = sessionFull or (provider.reportsLimits and (provider.weeklyUtilization ?? 0) >= 1) %}
+			{% set limitResets = sessionFull ? provider.sessionResetsAt : provider.weeklyResetsAt %}
+			{% set kindName = ('settings.providers.credential.kind.' ~ (provider.credentialKind ?? provider.credentialKinds|first))|trans %}
+			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}">
+				<div id="provider-check-{{ provider.key }}"{% if provider.checkingSince %} data-controller="refresh" data-refresh-also="provider-models-{{ provider.key }}"{% endif %}>
+					{% if refused %}
+						<twig:Notice tone="danger" text="{{ 'settings.providers.credential.refused'|trans({name: provider.name, kind: 'subscription-token' == provider.credentialKind ? 'token' : 'key', when: provider.credentialRefusedAt|date('Y-m-d H:i', 'UTC'), why: provider.credentialProblem ?? 'none'}) }}" />
+					{% elseif provider.checkingSince %}
+						<twig:Working class="mb-3" label="{{ 'settings.providers.check.running'|trans({name: provider.name}) }}" />
+					{% else %}
+						<twig:Status class="mb-3" state="{{ provider.modelsListedAt ? 'ok' : 'waiting' }}" text="{{ 'settings.providers.credential.state'|trans({kind: kindName, hint: provider.credentialHint ?? 'none', count: provider.models|length, when: provider.modelsListedAt ? provider.modelsListedAt|ago : 'never'}) }}" />
+						{% if provider.checkProblem %}<twig:Notice tone="warning" text="{{ 'settings.providers.check.problem'|trans({why: provider.checkProblem}) }}" />{% endif %}
+						{% if limitReached %}<twig:Notice tone="warning" text="{{ 'settings.providers.credential.limit'|trans({when: limitResets ? limitResets|date('Y-m-d H:i', 'UTC') : 'none'}) }}" />{% endif %}
+						{% if provider.rejection %}<twig:Notice tone="warning" text="{{ 'settings.providers.credential.rejected'|trans({name: provider.name, when: provider.rejectedAt|date('Y-m-d H:i', 'UTC'), why: provider.rejection}) }}" />{% endif %}
+					{% endif %}
+				</div>
+				{% if refused %}
+					<form method="post" autocomplete="off" data-controller="switch">
 						<input type="hidden" name="_token" value="{{ token }}">
-						<button class="btn" type="submit" name="action" value="check">{{ 'settings.providers.check.again'|trans }}</button>
+						<twig:Providers:Credential provider="{{ provider.kind }}" :kinds="provider.credentialKinds" value="{{ provider.credentialKind ?? provider.credentialKinds|first }}" />
+						<twig:Form:Actions><twig:Button label="{{ 'settings.providers.credential.reconnect'|trans }}" /></twig:Form:Actions>
 					</form>
+				{% else %}
+					{% if not provider.checkingSince %}
+						<form method="post" class="mb-3">
+							<input type="hidden" name="_token" value="{{ token }}">
+							<button class="btn" type="submit" name="action" value="check">{{ 'settings.providers.check.again'|trans }}</button>
+						</form>
+					{% endif %}
+					<details id="provider-replace-{{ provider.key }}">
+						<summary class="text-secondary small mb-2">{{ 'settings.providers.credential.replace'|trans }}</summary>
+						<form method="post" autocomplete="off" data-controller="switch">
+							<input type="hidden" name="_token" value="{{ token }}">
+							<twig:Providers:Credential provider="{{ provider.kind }}" :kinds="provider.credentialKinds" value="{{ provider.credentialKind ?? provider.credentialKinds|first }}" />
+							<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
+						</form>
+					</details>
 				{% endif %}
-			</div>
-			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}" lead="{{ ('settings.providers.credential.lead.' ~ provider.kind)|trans }}">
-				{% if provider.credentialRefusedAt and provider.credentialKind %}<twig:Notice tone="danger" text="{{ 'settings.providers.credential.refused'|trans({name: provider.name, kind: 'subscription-token' == provider.credentialKind ? 'token' : 'key', when: provider.credentialRefusedAt|date('Y-m-d H:i', 'UTC')}) }}" />{% endif %}
-				{% if provider.credentialKind %}<twig:Status text="{{ 'settings.providers.credential.stored'|trans({kind: ('settings.providers.credential.kind.' ~ provider.credentialKind)|trans}) }}" />{% endif %}
-				<form method="post" autocomplete="off" data-controller="switch">
-					<input type="hidden" name="_token" value="{{ token }}">
-					<twig:Providers:Credential provider="{{ provider.kind }}" :kinds="provider.credentialKinds" value="{{ provider.credentialKind ?? provider.credentialKinds|first }}" />
-					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
-				</form>
 			</twig:Form:Section>
 
-			<twig:Form:Section title="{{ 'settings.providers.program.title'|trans }}" lead="{{ 'settings.providers.program.version_help'|trans }}">
-				<form method="post">
-					<input type="hidden" name="_token" value="{{ token }}">
-					<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" width="short" value="{{ provider.version }}" pattern="\d+\.\d+\.\d+" />
-					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
-				</form>
+			<div id="provider-models-{{ provider.key }}">
+				{% if provider.models is not empty %}
+					<twig:Form:Section title="{{ 'settings.providers.models.title'|trans }}">
+						<twig:Providers:Models :models="provider.models" />
+					</twig:Form:Section>
+				{% endif %}
+			</div>
+
+			{% if provider.newerVersion %}
+				<twig:Form:Section title="{{ 'settings.providers.program.title'|trans }}" lead="{{ 'settings.providers.program.newer'|trans({program: ('settings.providers.kind.' ~ provider.kind)|trans, version: provider.newerVersion}) }}">
+					<form method="post">
+						<input type="hidden" name="_token" value="{{ token }}">
+						<twig:Form:Actions><twig:Button label="{{ 'settings.providers.program.update'|trans({version: provider.newerVersion}) }}" name="action" value="update" /></twig:Form:Actions>
+					</form>
+				</twig:Form:Section>
+			{% endif %}
+
+			<twig:Form:Section>
+				<twig:Form:Actions>
+					<button type="button" class="btn btn-ghost-danger" data-bs-toggle="modal" data-bs-target="#confirmDialog" data-action="dialog#confirm" data-dialog-url-param="{{ path('settings_provider_remove', {key: provider.key}) }}" data-dialog-token-param="{{ token }}" data-dialog-title-param="{{ 'settings.providers.remove.title'|trans }}" data-dialog-text-param="{{ 'settings.providers.remove.text'|trans({name: provider.name}) }}" data-dialog-action-param="{{ 'settings.providers.remove.action'|trans }}">{{ 'settings.providers.remove.title'|trans }}</button>
+				</twig:Form:Actions>
 			</twig:Form:Section>
 		{% endif %}
 		</div></div>
@@ -86,7 +118,7 @@
 							<div class="d-flex mb-1"><span class="text-secondary">{{ 'settings.providers.limits.weekly'|trans }}</span><strong class="ms-auto">{{ (provider.weeklyUtilization * 100)|round }}%</strong></div>
 							<twig:Meter :value="provider.weeklyUtilization" class="mb-2" label="{{ 'settings.providers.limits.weekly'|trans }}" />
 							{% if provider.weeklyResetsAt %}<div class="text-secondary small">{{ 'settings.providers.limits.resets'|trans({when: provider.weeklyResetsAt|date('Y-m-d H:i', 'UTC')}) }}</div>{% endif %}
-							<div class="text-secondary small mb-4">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|waited}) }}</div>
+							<div class="text-secondary small mb-4">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|ago}) }}</div>
 						{% else %}
 							<p class="text-secondary mb-4">{{ 'settings.providers.limits.none'|trans }}</p>
 						{% endif %}
@@ -96,18 +128,6 @@
 						<div class="d-flex mb-2"><span class="text-secondary">{{ 'settings.providers.spending.today'|trans }}</span><strong class="ms-auto">${{ provider.spentToday|number_format(2) }}</strong></div>
 						<div class="text-secondary small mb-4">{{ provider.spendingSince ? 'settings.providers.spending.since'|trans({when: provider.spendingSince|date('Y-m-d', 'UTC')}) : 'settings.providers.spending.none'|trans }}</div>
 					{% endif %}
-					<div id="provider-models-{{ provider.key }}">
-						{% for current in [true, false] %}
-							{% set models = provider.models|filter(model => model.current == current) %}
-							{% if models is not empty %}
-								{% set facts = {} %}
-								{% for model in models %}
-									{% set facts = facts|merge({(model.name): {text: model.contextWindow ? 'settings.providers.models.context'|trans({tokens: model.contextWindow}) : model.id, code: not model.contextWindow, badge: model.images ? 'settings.providers.models.images'|trans : null}}) %}
-								{% endfor %}
-								<twig:Facts class="mb-4" title="{{ (current ? 'settings.providers.models.current' : 'settings.providers.models.more')|trans }}" :facts="facts" />
-							{% endif %}
-						{% endfor %}
-					</div>
 					<twig:Facts :facts="{
 						('settings.providers.field.key'|trans): {text: provider.key, code: true},
 						('settings.providers.field.program'|trans): ('settings.providers.kind.' ~ provider.kind)|trans,

@@ -159,6 +159,29 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		return $result->succeeded() ? 'true' === trim($result->output) : null;
 	}
 
+	public function remove(string $hostId, string $projectKey, string $containerName, string $imageName, array $volumes): void
+	{
+		$steps = [
+			['container', $containerName, ['rm', '--force', '--volumes', $containerName]],
+			['network', self::network($projectKey), ['network', 'rm', self::network($projectKey)]],
+			['image', $imageName, ['image', 'rm', '--force', $imageName]],
+		];
+		foreach ($volumes as $volume) {
+			$steps[] = ['volume', $volume, ['volume', 'rm', '--force', $volume]];
+		}
+		$failures = [];
+		foreach ($steps as [$what, $name, $arguments]) {
+			$result = $this->hosts->docker($hostId, $arguments, null, 120);
+			// Gone already is fine: removing again after a failure halfway must work.
+			if (!$result->succeeded() && 1 !== preg_match('/no such|not found/i', $result->failure())) {
+				$failures[] = 'the '.$what.' '.$name.': '.$result->failure();
+			}
+		}
+		if ([] !== $failures) {
+			throw new ContainerFailure('Could not remove '.implode('; ', $failures));
+		}
+	}
+
 	/**
 	 * @param list<string>                  $arguments
 	 * @param (callable(string): void)|null $onOutput

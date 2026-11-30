@@ -55,13 +55,13 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Context | What it owns | Status |
 |---|---|---|
 | Shared | The shared kernel: typed ids (`ProjectId`), the clock, domain exceptions, the three buses, `Secrets` (encryption and fingerprints with the installation's key), the health check, the `waited` filter | Built |
-| Projects | The projects and which one the person is looking at | Built: add, list, choose |
+| Projects | The projects and which one the person is looking at | Built: add, list, choose, remove (every context deletes its share on `ProjectRemoved`, after any could refuse on `ProjectRemoving`; `docs/decisions/2026-11-30-removing-and-credentials.md`) |
 | Jobs | Work jobs: their phase and turn, their titles, folders and archive | Built: open, start by writing, titles, folders, archive, delete; the job list |
 | Conversations | The messages of a job, drafts and studies attached to it | Built: messages, Barney's answers, the thread on the job's page |
 | Runs | What the roles did on a job: each turn, its actions, its tokens; naming a job | Built: turns in the worker, followed live, resumed, the ledger; read-only; namings on the quick worker |
 | Providers | The AI providers: program and pinned version, credential, last reported limits, the models the account offers | Built: Claude Code, Gemini through opencode; added from a name and a key, which Barney checks with the provider itself, listing the account's models; a project chooses its provider (`docs/decisions/2026-11-30-providers-from-the-project.md`) |
 | Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (Settings, Instructions; console) |
-| Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check (Settings, Hosts; console) |
+| Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check, remove while no project is on it (Settings, Hosts; console) |
 | Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (Settings, Projects; console); a project's own network and a bound on processes |
 | Storage | The installation's S3 or S3-compatible bucket, its folders (`project-logos/`, `profile-images/`, `backups/`), pictures served through Barney | Built: connect and check, pictures (`docs/decisions/2026-11-28-storage-and-backups.md`) |
 | Backups | Backing the database and the sealed installation key up into the bucket on a schedule, keeping the last N or all; restoring | Built: passphrase, plan, back up now, restore (screen and console) |

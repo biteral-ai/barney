@@ -178,11 +178,12 @@ final readonly class TurnStepper
 		}
 		$this->turns->save($turn);
 		$this->tidy($target, $runId, false);
-		// Refused (an expired token): the provider says so until a new one is given. Let in: a
-		// refusal before is over. A turn that failed for another reason says nothing either way.
-		if ($outcome->credentialRefused || !$outcome->failed) {
+		// Refused (an expired token): the provider says so, in its words, until a new one is given.
+		// Refused for another lasting reason (no credit left): said until a turn goes through. Let
+		// in: a refusal before is over. A turn that failed for any other reason says nothing.
+		if ($outcome->credentialRefused || null !== $outcome->providerError || !$outcome->failed) {
 			try {
-				$this->commands->dispatch(new ReportCredentialCommand($turn->provider(), $outcome->credentialRefused));
+				$this->commands->dispatch(new ReportCredentialCommand($turn->provider(), $outcome->credentialRefused, $outcome->credentialRefused ? $outcome->reply : null, $outcome->credentialRefused ? null : $outcome->providerError));
 			} catch (DomainException) {
 				// The provider may be gone since; the turn is kept.
 			}

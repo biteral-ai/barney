@@ -24,4 +24,9 @@ interface MessageRepository
 	 * Deletes every message of the job, for good.
 	 */
 	public function removeOfJob(ProjectId $projectId, string $jobId): void;
+
+	/**
+	 * Deletes every message of the project (when it is removed).
+	 */
+	public function removeOfProject(ProjectId $projectId): void;
 }

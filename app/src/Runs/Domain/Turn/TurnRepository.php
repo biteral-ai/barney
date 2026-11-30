@@ -23,6 +23,16 @@ interface TurnRepository
 	public function anyRunningIn(string $projectKey): bool;
 
 	/**
+	 * Whether a turn of the project is open (queued or running).
+	 */
+	public function anyOpenIn(ProjectId $projectId): bool;
+
+	/**
+	 * Deletes every turn of the project (when it is removed).
+	 */
+	public function removeOfProject(ProjectId $projectId): void;
+
+	/**
 	 * Turns still open that should have ended: running since before `$startedBefore`, or queued
 	 * since before `$queuedBefore`.
 	 *

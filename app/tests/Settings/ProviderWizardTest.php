@@ -26,8 +26,9 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * from its name and key alone, at the version Barney was tested with, under a key of its own even
  * when another provider has the same name, and lands on its page; a credential its program cannot
  * take adds nothing; the key is checked with the provider right away and the account's models are
- * kept; a key the provider refuses is shown until a new one, or the same one checked again, is let
- * in; a provider that cannot be reached keeps the models it listed last.
+ * kept; the key is shown by its last characters only; a key the provider refuses is shown, in
+ * the provider's words, until a new one, or the same one checked again, is let in; a provider that
+ * cannot be reached keeps the models it listed last.
  */
 final class ProviderWizardTest extends WebTestCase
 {
@@ -96,14 +97,26 @@ final class ProviderWizardTest extends WebTestCase
 		self::assertSame(2097152, $provider->models[0]->contextWindow);
 
 		$this->browser->request('GET', '/settings/providers/gemini');
-		self::assertSelectorTextContains('.barneyFactsGroup', 'Gemini 4 Neon');
+		self::assertSelectorTextContains('.workspaceMain table tbody tr:first-child', 'Gemini 4 Neon', 'The current model first');
+		self::assertSelectorTextContains('.workspaceMain table tbody tr:first-child', '2.1M', 'Its context, short');
+	}
+
+	public function testTheKeyIsShownByItsLastCharactersOnly(): void
+	{
+		$this->add('Gemini', 'api-key', self::KEY);
+
+		self::assertSame('ough', $this->provider()->credentialHint);
+		$page = $this->browser->request('GET', '/settings/providers/gemini')->html();
+		self::assertStringContainsString('…ough', $page);
+		self::assertStringNotContainsString(self::KEY, $page, 'The key itself never reaches a page');
 	}
 
 	public function testAKeyTheProviderRefusesIsShownUntilANewOneIsLetIn(): void
 	{
-		$this->listing = static fn (): MockResponse => new MockResponse('{"error":{"code":400,"status":"INVALID_ARGUMENT"}}', ['http_code' => 400]);
+		$this->listing = static fn (): MockResponse => new MockResponse('{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}', ['http_code' => 400]);
 		$this->add('Gemini', 'api-key', self::KEY);
 		self::assertNotNull($this->provider()->credentialRefusedAt, 'A refused key is shown');
+		self::assertStringContainsString('API key not valid', (string) $this->provider()->credentialProblem, 'in the provider\'s own words');
 		self::assertSame([], $this->provider()->models);
 
 		$this->listing = self::models(...);

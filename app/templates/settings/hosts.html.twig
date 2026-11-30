@@ -76,29 +76,47 @@
 					{% endif %}
 				</div>
 			{% else %}
-				{% if host.lastCheckReport %}
-					{% if host.lastCheckOk %}<twig:Status text="{{ host.lastCheckReport }}" />{% else %}<twig:Notice tone="danger" text="{{ host.lastCheckReport }}" />{% endif %}
-				{% endif %}
-				{% if host.lastCheckOk %}
-					<p>{{ 'settings.hosts.done'|trans }} <a href="{{ path('settings_projects_new') }}">{{ 'settings.hosts.done_link'|trans }}</a></p>
-				{% endif %}
-				<form method="post">
-					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
-					<input type="hidden" name="step" value="check">
-					<twig:Button label="{{ 'settings.hosts.check.action'|trans }}" />
-				</form>
+				<twig:Form:Section title="{{ 'settings.hosts.step.check'|trans }}">
+					<div id="host-check-{{ host.key }}"{% if host.checkingSince %} data-controller="refresh" data-refresh-also="host-facts-{{ host.key }}"{% endif %}>
+						{% if host.checkingSince %}
+							<twig:Working class="mb-3" label="{{ 'settings.hosts.check.running'|trans({name: host.name}) }}" />
+						{% else %}
+							{% if host.lastCheckReport %}
+								{% if host.lastCheckOk %}<twig:Status class="mb-3" text="{{ 'settings.hosts.check.result'|trans({report: host.lastCheckReport, when: host.lastCheckAt|ago}) }}" />{% else %}<twig:Notice tone="danger" text="{{ 'settings.hosts.check.result'|trans({report: host.lastCheckReport, when: host.lastCheckAt|ago}) }}" />{% endif %}
+							{% endif %}
+							{% if host.lastCheckOk %}
+								<p>{{ 'settings.hosts.done'|trans }} <a href="{{ path('settings_projects_new') }}">{{ 'settings.hosts.done_link'|trans }}</a></p>
+							{% endif %}
+							<form method="post">
+								<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
+								<input type="hidden" name="step" value="check">
+								<button class="btn" type="submit">{{ 'settings.hosts.check.action'|trans }}</button>
+							</form>
+						{% endif %}
+					</div>
+				</twig:Form:Section>
 			{% endif %}
+
+			<twig:Form:Section title="{{ 'settings.hosts.remove.title'|trans }}" lead="{{ 'settings.hosts.remove.lead'|trans }}">
+				{% for message in app.flashes('host_remove') %}<twig:Notice tone="danger" text="{{ message }}" />{% endfor %}
+				<twig:CopyBlock text="{{ revoke }}" label="{{ 'settings.copy'|trans }}" />
+				<twig:Form:Actions>
+					<button type="button" class="btn btn-ghost-danger" data-bs-toggle="modal" data-bs-target="#confirmDialog" data-action="dialog#confirm" data-dialog-url-param="{{ path('settings_host_remove', {key: host.key}) }}" data-dialog-token-param="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}" data-dialog-title-param="{{ 'settings.hosts.remove.title'|trans }}" data-dialog-text-param="{{ 'settings.hosts.remove.text'|trans({name: host.name}) }}" data-dialog-action-param="{{ 'settings.hosts.remove.action'|trans }}">{{ 'settings.hosts.remove.title'|trans }}</button>
+				</twig:Form:Actions>
+			</twig:Form:Section>
 		{% endif %}
 		</div></div>
 		{% endif %}
 
 		<twig:block name="details">
 				{% if host %}
-					<twig:Facts :facts="{
-						('settings.hosts.field.address'|trans): {text: host.user ~ '@' ~ host.address ~ ':' ~ host.port, code: true},
-						('settings.hosts.its_key'|trans): host.trustedFingerprint ?? {badge: 'settings.hosts.not_trusted'|trans, state: 'waiting'},
-						('settings.hosts.last_check'|trans): host.lastCheckAt ? host.lastCheckAt|waited : null,
-					}" />
+					<div id="host-facts-{{ host.key }}">
+						<twig:Facts :facts="{
+							('settings.hosts.field.address'|trans): {text: host.user ~ '@' ~ host.address ~ ':' ~ host.port, code: true},
+							('settings.hosts.its_key'|trans): host.trustedFingerprint ?? {badge: 'settings.hosts.not_trusted'|trans, state: 'waiting'},
+							('settings.hosts.last_check'|trans): host.lastCheckAt ? host.lastCheckAt|ago : null,
+						}" />
+					</div>
 				{% endif %}
 				{% if host is null or not host.lastCheckOk %}
 					<section class="{{ host ? 'mt-4' }}">

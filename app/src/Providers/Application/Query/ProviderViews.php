@@ -48,10 +48,15 @@ final readonly class ProviderViews
 			$provider->spentToday($this->clock->now()),
 			$provider->spendingSince(),
 			$provider->credentialRefusedAt(),
-			array_map(static fn (ProviderModel $model): ModelView => new ModelView($model->id, $model->name, $model->current, $model->contextWindow, $model->images), $provider->models() ?? []),
+			array_map(static fn (ProviderModel $model): ModelView => new ModelView($model->id, $model->name, $model->current, $model->contextWindow, $model->images, $model->maxOutput, $model->effortLevels), $provider->models() ?? []),
 			$provider->modelsListedAt(),
 			$provider->checkingSince(),
 			$provider->checkProblem(),
+			version_compare($program->testedVersion(), $provider->version(), '>') ? $program->testedVersion() : null,
+			$provider->credentialHint(),
+			$provider->credentialProblem(),
+			$provider->rejection(),
+			$provider->rejectedAt(),
 		);
 	}
 }

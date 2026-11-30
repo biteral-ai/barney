@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Environments\Presentation\Http;
 
+use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Environments\Application\Command\AddProjectWithEnvironmentCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\EnvironmentNotConfigured;
@@ -16,6 +17,7 @@ use App\Environments\Application\Query\ListEnvironmentsQuery;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
 use App\Hosts\Application\Query\HostsView;
 use App\Hosts\Application\Query\ListHostsQuery;
+use App\Projects\Application\Command\RemoveProjectCommand;
 use App\Projects\Application\Query\FindProjectByKeyQuery;
 use App\Projects\Application\Query\ListProjectsQuery;
 use App\Projects\Application\Query\ProjectsView;
@@ -28,6 +30,7 @@ use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Presentation\Http\FormGuard;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,7 +46,9 @@ use Twig\Environment;
  * build its environment, add its deploy key, clone, confirm its setup and start commands (guessed
  * from the repository), set it up. Once built, its page switches it to another provider
  * (SwitchProviderCommand: the container rebuilt, the clone and setup kept;
- * docs/decisions/2026-11-30-providers-from-the-project.md). Every step on the host runs in the
+ * docs/decisions/2026-11-30-providers-from-the-project.md), and removes the project, once the
+ * person has confirmed who they are (RemoveProjectCommand: everything Barney holds of it, its
+ * container removed from the host in the background). Every step on the host runs in the
  * worker; the page follows it live and shows whichever step it has reached.
  */
 final readonly class ProjectsController
@@ -57,6 +62,7 @@ final readonly class ProjectsController
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
 		private TranslatorInterface $translator,
+		private Security $security,
 	) {
 	}
 
@@ -103,6 +109,13 @@ final readonly class ProjectsController
 				$action = $request->request->getString('action');
 				if ('describe' === $action) {
 					return $this->describeAndBuild($request, $key);
+				}
+				if ('remove' === $action) {
+					// Losing the clone, the jobs and their conversations: who asks is confirmed first.
+					$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
+					$this->commands->dispatch(new RemoveProjectCommand($key));
+
+					return new RedirectResponse($this->urls->generate('settings_projects'));
 				}
 				if ('provider' === $action) {
 					$this->commands->dispatch(new SwitchProviderCommand($key, $this->chosenProvider($request)));

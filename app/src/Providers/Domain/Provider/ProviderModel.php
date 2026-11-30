@@ -13,7 +13,8 @@ namespace App\Providers\Domain\Provider;
  *   dashes and slashes, starting with a letter or digit: it reaches the program's command line;
  * - the name is 1 to 80 characters;
  * - `current` marks the newest model of its family, the ones the message box shows first;
- * - the context window, image input and effort levels are null when the listing does not say.
+ * - the context window, the longest answer (`maxOutput`), image input and effort levels are null
+ *   when the listing does not say.
  */
 final readonly class ProviderModel
 {
@@ -34,6 +35,7 @@ final readonly class ProviderModel
 		public ?int $contextWindow = null,
 		public ?bool $images = null,
 		public ?array $effortLevels = null,
+		public ?int $maxOutput = null,
 	) {
 		if (1 !== preg_match('/^[a-z0-9][a-z0-9.\/-]{0,99}$/D', $id)) {
 			throw new \InvalidArgumentException('A model\'s id is 1 to 100 lowercase letters, digits, dots, dashes and slashes.');
@@ -42,8 +44,8 @@ final readonly class ProviderModel
 		if ('' === $name || mb_strlen($name) > 80) {
 			throw new \InvalidArgumentException('A model\'s name is 1 to 80 characters.');
 		}
-		if (null !== $contextWindow && $contextWindow < 1) {
-			throw new \InvalidArgumentException('A context window is a positive number of tokens.');
+		if ((null !== $contextWindow && $contextWindow < 1) || (null !== $maxOutput && $maxOutput < 1)) {
+			throw new \InvalidArgumentException('A context window or an output limit is a positive number of tokens.');
 		}
 		$this->id = $id;
 		$this->name = $name;
@@ -52,11 +54,11 @@ final readonly class ProviderModel
 	/**
 	 * As the provider stores it.
 	 *
-	 * @return array{id: string, name: string, current: bool, contextWindow: int|null, images: bool|null, effortLevels: list<string>|null}
+	 * @return array{id: string, name: string, current: bool, contextWindow: int|null, images: bool|null, effortLevels: list<string>|null, maxOutput: int|null}
 	 */
 	public function toArray(): array
 	{
-		return ['id' => $this->id, 'name' => $this->name, 'current' => $this->current, 'contextWindow' => $this->contextWindow, 'images' => $this->images, 'effortLevels' => $this->effortLevels];
+		return ['id' => $this->id, 'name' => $this->name, 'current' => $this->current, 'contextWindow' => $this->contextWindow, 'images' => $this->images, 'effortLevels' => $this->effortLevels, 'maxOutput' => $this->maxOutput];
 	}
 
 	/**
@@ -77,6 +79,7 @@ final readonly class ProviderModel
 			\is_int($stored['contextWindow'] ?? null) ? $stored['contextWindow'] : null,
 			\is_bool($stored['images'] ?? null) ? $stored['images'] : null,
 			\is_array($levels) ? array_values(array_filter($levels, \is_string(...))) : null,
+			\is_int($stored['maxOutput'] ?? null) ? $stored['maxOutput'] : null,
 		);
 	}
 }

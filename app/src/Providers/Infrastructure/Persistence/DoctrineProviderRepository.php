@@ -28,6 +28,12 @@ final readonly class DoctrineProviderRepository implements ProviderRepository
 		$this->entities->flush();
 	}
 
+	public function remove(Provider $provider): void
+	{
+		$this->entities->remove($provider);
+		$this->entities->flush();
+	}
+
 	public function findByKey(string $key): ?Provider
 	{
 		return $this->entities->getRepository(Provider::class)->findOneBy(['key' => $key]);

@@ -41,6 +41,28 @@ final readonly class DoctrineTurnRepository implements TurnRepository
 		return null !== $this->entities->getRepository(Turn::class)->findOneBy(['projectKey' => $projectKey, 'status' => TurnStatus::Running->value]);
 	}
 
+	public function anyOpenIn(ProjectId $projectId): bool
+	{
+		return 0 < (int) $this->entities->createQueryBuilder()
+			->select('COUNT(turn)')->from(Turn::class, 'turn')
+			->where('turn.projectId = :project')
+			->andWhere('turn.status IN (:open)')
+			->setParameter('project', $projectId, 'project_id')
+			->setParameter('open', [TurnStatus::Queued->value, TurnStatus::Running->value])
+			->getQuery()
+			->getSingleScalarResult();
+	}
+
+	public function removeOfProject(ProjectId $projectId): void
+	{
+		$this->entities->createQueryBuilder()
+			->delete(Turn::class, 'turn')
+			->where('turn.projectId = :project')
+			->setParameter('project', $projectId, 'project_id')
+			->getQuery()
+			->execute();
+	}
+
 	public function stale(\DateTimeImmutable $startedBefore, \DateTimeImmutable $queuedBefore): array
 	{
 		/** @var list<Turn> $turns */

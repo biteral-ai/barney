@@ -27,5 +27,13 @@ belongs to one project (`docs/decisions/2026-11-27-one-project-at-a-time.md`).
 - **The logo** (`SetProjectLogoCommand`, `RemoveProjectLogoCommand`): drawn again as a 512-pixel
   WebP square, stored through the Storage context in `project-logos/`; the project keeps only the
   file name. Refused without a bucket (`StorageNotConnected`).
+- **Removing** (`RemoveProjectCommand`, sent from the project's page in Settings, Projects, once
+  the person has confirmed who they are): in one transaction, `ProjectRemoving` (any context
+  refuses before anything changes: Runs while a turn is open, Environments while a step runs),
+  then `ProjectRemoved` (each context deletes what it holds: Jobs, Conversations, Runs,
+  Instructions, Environments, which also queues its container's removal from the host), then the
+  project. The logo stays in the bucket for the backups
+  (`docs/decisions/2026-11-30-removing-and-credentials.md`).
 - Table `projects_project`.
-- Pinned by `tests/Projects/Application/ProjectKeysAreUniqueTest`.
+- Pinned by `tests/Projects/Application/ProjectKeysAreUniqueTest` and, for removing,
+  `tests/Settings/RemovingTest` (mutation-checked).

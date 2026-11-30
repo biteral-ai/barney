@@ -13,6 +13,8 @@ interface ProviderRepository
 
 	public function save(Provider $provider): void;
 
+	public function remove(Provider $provider): void;
+
 	public function findByKey(string $key): ?Provider;
 
 	/**

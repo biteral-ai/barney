@@ -60,4 +60,14 @@ interface ProjectContainers
 	 * Whether the container is running, null when it does not exist.
 	 */
 	public function isRunning(EnvironmentSpec $spec): ?bool;
+
+	/**
+	 * Removes a removed project's container, image, volumes (the clone, its setup, its own Docker)
+	 * and network from its host. What is already gone is passed over.
+	 *
+	 * @param list<string> $volumes
+	 *
+	 * @throws ContainerFailure when something there could not be removed
+	 */
+	public function remove(string $hostId, string $projectKey, string $containerName, string $imageName, array $volumes): void;
 }
