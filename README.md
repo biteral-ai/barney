@@ -19,7 +19,7 @@ your setup link. Open it, choose a password, add your authenticator app, sign in
 http://localhost:8490, and add a work host, an AI provider and your first project from Settings.
 
 Files and backups go to an S3 or S3-compatible bucket, connected in Settings, Storage; then set
-a passphrase and a schedule in Settings, Backups. In development, Compose runs a MinIO bucket
+a passphrase and a schedule in Settings, Backups. In development, Compose runs a RustFS bucket
 (endpoint `http://storage:9000`, bucket `barney`, keys `barney-dev` / `barney-dev-storage`,
 path-style addresses).
 

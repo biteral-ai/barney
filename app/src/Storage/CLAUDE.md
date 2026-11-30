@@ -48,7 +48,8 @@ so one bucket can be shared. Decision: `docs/decisions/2026-11-28-storage-and-ba
 - **A picture's file is never removed from the bucket**, not when it is replaced nor when it is
   removed: a backup made while it was shown points at it, and restoring that backup must find it.
   They are a few kilobytes each.
-- **Development** uses the `storage` MinIO service of `compose.yaml` (bucket `barney`, made by
+- **Development** uses the `storage` RustFS service of `compose.yaml` (bucket `barney`, made by
   `storage-init`; endpoint `http://storage:9000`, path-style, keys `barney-dev` /
   `barney-dev-storage`, which open nothing else). Its console is on `127.0.0.1:9101`.
+  MinIO, used until 2026-11-30, can no longer be pulled from Docker Hub.
 - Pinned by `tests/Storage/BucketTest` (against `tests/Storage/InMemoryObjectStore`).

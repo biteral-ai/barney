@@ -121,7 +121,7 @@ disk; a picture is drawn again as WebP before it is stored. Backups copy the dat
 `VACUUM INTO` into the bucket. Restoring swaps the file while every page answers 503 (the
 `var/maintenance` flag, `Shared`'s `MaintenanceMode` port and `MaintenanceListener`), then
 migrates it and restarts the workers (`app/src/Backups/CLAUDE.md`). In development the bucket is
-the `storage` MinIO service of `compose.yaml`.
+the `storage` RustFS service of `compose.yaml`.
 
 ## Interface
 

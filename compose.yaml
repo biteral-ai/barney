@@ -115,30 +115,37 @@ services:
     depends_on:
       - app
 
-  # Development only: an S3-compatible bucket server (MinIO), so storage and backups can be tried
+  # Development only: an S3-compatible bucket server (RustFS), so storage and backups can be tried
   # without a cloud account. Barney reaches it at http://storage:9000 (Settings, Storage); its
   # console answers on 127.0.0.1:9101. A real installation uses its own S3 or compatible service.
+  # (MinIO was used until 2026-11-30, when its images were no longer on Docker Hub.)
   storage:
-    image: minio/minio:RELEASE.2025-07-23T15-54-02Z
+    image: rustfs/rustfs:1.0.7
     container_name: barney-storage
-    command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: barney-dev
-      MINIO_ROOT_PASSWORD: barney-dev-storage
+      RUSTFS_ACCESS_KEY: barney-dev
+      RUSTFS_SECRET_KEY: barney-dev-storage
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
     volumes:
-      - storage:/data
+      - bucket:/data
     ports:
       - "127.0.0.1:9101:9001"
     restart: unless-stopped
 
   # Makes the development bucket, "barney", once the server answers.
   storage-init:
-    image: minio/mc:RELEASE.2025-07-21T05-28-08Z
+    image: amazon/aws-cli:2.42.7
     container_name: barney-storage-init
     depends_on:
       - storage
-    entrypoint: ["sh", "-c", "until mc alias set dev http://storage:9000 barney-dev barney-dev-storage >/dev/null 2>&1; do sleep 1; done; mc mb --ignore-existing dev/barney"]
+    environment:
+      AWS_ACCESS_KEY_ID: barney-dev
+      AWS_SECRET_ACCESS_KEY: barney-dev-storage
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://storage:9000
+    entrypoint: ["sh", "-c", "until aws s3 ls >/dev/null 2>&1; do sleep 1; done; aws s3api head-bucket --bucket barney 2>/dev/null || aws s3 mb s3://barney"]
     restart: "no"
 
 volumes:
-  storage:
+  bucket:
