@@ -1,20 +1,24 @@
 /*
  * Components Settings:ListItem (rows inside a column, rounded and inset, a title on up to two
- * lines and one line of status under it), Jobs:Row and Jobs:List (one line per job, as a desktop
+ * lines and one line of status under it; a row with a picture or an icon shows it centred on the
+ * title, its status a dot on the picture's top-right corner, ringed in the row's own background), Jobs:Row and Jobs:List (one line per job, as a desktop
  * app's sidebar: the title fading out at its end, a status dot, and "..." over the end on hover, on
  * focus and while open). The open row takes the accent's soft tint. Jobs:Title's placeholder is a
  * shimmering bar while a job is being named.
  */
 .barneyRows { display: grid; gap: 2px; padding: 0 .5rem .5rem; }
 .barneyRowsGroup { display: flex; justify-content: space-between; padding: .75rem 1rem .25rem; font-size: .75rem; font-weight: var(--tblr-font-weight-semibold); color: var(--barney-faint); }
-.barneyRow { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .2rem .65rem; padding: .6rem .5rem; border-radius: 9px; color: var(--tblr-body-color); text-decoration: none; }
-.barneyRow:hover { background: var(--barney-hover); color: var(--tblr-body-color); text-decoration: none; }
-.barneyRow.isOpen { background: var(--barney-accent-soft); }
+.barneyRow { --barney-row-bg: var(--tblr-bg-surface); display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .2rem .65rem; padding: .6rem .5rem; border-radius: 9px; color: var(--tblr-body-color); text-decoration: none; }
+.barneyRow:hover { --barney-row-bg: var(--barney-hover); background: var(--barney-row-bg); color: var(--tblr-body-color); text-decoration: none; }
+.barneyRow.isOpen { --barney-row-bg: var(--barney-accent-soft); background: var(--barney-row-bg); }
+.barneyRow.hasVisual { grid-template-columns: 1.5rem minmax(0, 1fr); }
+.barneyRowVisual { position: relative; display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; align-self: center; }
+.barneyRowVisualIcon { width: 1.125rem; height: 1.125rem; color: var(--tblr-secondary-color); }
+.barneyRowVisualDot { position: absolute; top: -2px; right: -3px; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--barney-row-bg); }
+.barneyRow.hasVisual .barneyRowTitle { align-self: center; }
 .barneyRowMark { margin-top: .2rem; color: var(--barney-faint); }
 .barneyRowMark .icon { width: 1rem; height: 1rem; }
 .barneyRowTitle { font-weight: var(--tblr-font-weight-medium); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.barneyRowTitleImage { margin-inline-end: .5rem; vertical-align: -.35em; }
-.barneyRowTitleIcon { width: 1rem; height: 1rem; margin-inline-end: .4rem; vertical-align: -.15em; color: var(--tblr-secondary-color); }
 .barneyRowMeta { grid-column: 2; display: flex; align-items: center; gap: .4rem; font-size: .8125rem; color: var(--tblr-secondary-color); min-width: 0; }
 .barneyRowMeta time { margin-inline-start: auto; color: var(--barney-faint); white-space: nowrap; }
 .barneyDot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--barney-faint); }

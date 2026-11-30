@@ -1,14 +1,23 @@
 {#
- # Settings:ListItem: one entry of a Settings section's list (a host, a provider, a project): a
- # status dot (ok, busy, problem, waiting), the title (after a small grey `icon`, if any: a
- # provider's logo; or, with `avatar`, the Avatar in its `shape`: a host's picture `image`, or the
- # initial of its name), a line under it. Rows of one list go in a
- # `barneyRows` block.
+ # Settings:ListItem: one entry of a Settings section's list (a host, a provider, a project): the
+ # title, a line under it, and a status (ok, busy, problem, waiting). With a picture (`avatar`: the
+ # Avatar in its `shape`, a host's picture `image` or the initial of its name) or an `icon` (a
+ # provider's logo), the picture stands before the title, centred on it, and the status is a small
+ # dot on its top-right corner; without one, the dot stands before the title. Rows of one list go
+ # in a `barneyRows` block (rows.css).
  #}
 {% props href, title, line = null, status = null, active = false, icon = null, avatar = false, image = null, shape = 'square' %}
 {% set dot = {ok: 'isOk', busy: 'isBarney', problem: 'isProblem', waiting: 'isNeeds'}[status] ?? '' %}
-<a class="barneyRow{{ active ? ' isOpen' }}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>
-	<span class="barneyRowMark">{% if status %}<i class="barneyDot {{ dot }} mt-1 d-block" title="{{ ('settings.status.' ~ status)|trans }}"></i>{% endif %}</span>
-	<span class="barneyRowTitle">{% if avatar %}<twig:Avatar name="{{ title }}" image="{{ image ?: null }}" size="xs" shape="{{ shape }}" class="barneyRowTitleImage" />{% elseif icon %}{{ ux_icon(icon, {class: 'barneyRowTitleIcon', 'aria-hidden': 'true'}) }}{% endif %}{{ title }}</span>
+{% set visual = avatar or icon %}
+<a class="barneyRow{{ visual ? ' hasVisual' }}{{ active ? ' isOpen' }}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>
+	{% if visual %}
+		<span class="barneyRowVisual">
+			{% if avatar %}<twig:Avatar name="{{ title }}" image="{{ image ?: null }}" size="xs" shape="{{ shape }}" />{% else %}{{ ux_icon(icon, {class: 'barneyRowVisualIcon', 'aria-hidden': 'true'}) }}{% endif %}
+			{% if status %}<i class="barneyDot barneyRowVisualDot {{ dot }}" title="{{ ('settings.status.' ~ status)|trans }}"></i>{% endif %}
+		</span>
+	{% else %}
+		<span class="barneyRowMark">{% if status %}<i class="barneyDot {{ dot }} mt-1 d-block" title="{{ ('settings.status.' ~ status)|trans }}"></i>{% endif %}</span>
+	{% endif %}
+	<span class="barneyRowTitle">{{ title }}</span>
 	{% if line %}<span class="barneyRowMeta"><span class="text-truncate">{{ line }}</span></span>{% endif %}
 </a>

@@ -452,8 +452,6 @@ settings:
             ssh_value: Reachable from Barney's machine at the address and port you specified.
             root: Root
             root_value: You'll need root access once to run the installation script.
-        done: This host can run environments.
-        done_link: Add a project.
         new:
             title: Add a host
             lead: After you add it, Barney gives you a short script that prepares the machine; you run it there as the root user.
