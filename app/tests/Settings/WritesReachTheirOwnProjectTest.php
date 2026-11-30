@@ -71,7 +71,6 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 		self::getContainer()->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form([
 			'name' => 'Litmind',
-			'key' => 'litmind',
 			'repository' => 'https://example.org/not-a-github-address',
 			'host' => 'sarge',
 		]);

@@ -30,10 +30,7 @@
 			<twig:Form:Section lead="{{ 'settings.hosts.help'|trans }} {{ 'settings.hosts.new.lead'|trans }}">
 				<form method="post">
 					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
-					<twig:Form:Row>
-						<twig:Field label="{{ 'settings.hosts.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
-						<twig:Field label="{{ 'settings.hosts.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
-					</twig:Form:Row>
+					<twig:Form:Row><twig:Field label="{{ 'settings.hosts.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" /></twig:Form:Row>
 					<twig:Form:Row><twig:Field label="{{ 'settings.hosts.field.address'|trans }}" name="address" width="wide" value="{{ form.address ?? '' }}" help="{{ 'settings.hosts.field.address_help'|trans }}" /></twig:Form:Row>
 					<twig:Form:Row>
 						<twig:Field label="{{ 'settings.hosts.field.user'|trans }}" name="user" value="{{ form.user ?? 'barney' }}" />

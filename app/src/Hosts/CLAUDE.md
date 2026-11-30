@@ -42,7 +42,7 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   `HostImageController`), shown as a rounded square beside its name: the hosts list and the
   dashboard's map. `HostView::$image`.
 - **Settings, Hosts** (`Presentation/Http/HostsController`): opens on its empty state; +
-  (`/settings/new/hosts`) adds a host, then its page walks the
+  (`/settings/new/hosts`) adds a host (its key made from its name, Shared's `KeyFromName`), then its page walks the
   steps: the script to run as root (`PreparationScript`, which ends by printing the host's own key
   fingerprint), the key the host answers with to compare and trust (scanned again on confirmation,
   so what is trusted is what was shown), the check.

@@ -92,7 +92,6 @@ final class SettingsWizardsTest extends WebTestCase
 
 		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form([
 			'name' => 'Litmind',
-			'key' => 'litmind',
 			'repository' => 'git@github.com:litmind/litmind-web.git',
 			'host' => 'sarge',
 		]);
@@ -103,5 +102,18 @@ final class SettingsWizardsTest extends WebTestCase
 		self::assertResponseIsSuccessful();
 		self::assertSelectorTextContains('pre', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
 		self::assertSelectorExists('a[href="https://github.com/litmind/litmind-web/settings/keys/new"]');
+	}
+
+	public function testAHostsShortNameIsMadeFromItsName(): void
+	{
+		self::signIn($this->browser);
+		foreach (['/settings/hosts/sarge', '/settings/hosts/sarge-2'] as $expected) {
+			$form = $this->browser->request('GET', '/settings/new/hosts')->filter('.workspaceMain form[method=post]')->last()->form([
+				'name' => 'Sarge',
+				'address' => '192.0.2.1',
+			]);
+			$this->browser->submit($form);
+			self::assertResponseRedirects($expected, null, 'a second host of the same name gets the next free key');
+		}
 	}
 }

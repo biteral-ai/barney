@@ -25,6 +25,7 @@ use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Presentation\Http\FormGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -68,7 +69,7 @@ final readonly class ProjectsController
 		$problem = null;
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
-			$key = $request->request->getString('key');
+			$key = KeyFromName::make($request->request->getString('name'), 'project', fn (string $key): bool => \in_array($key, array_map(static fn (ProjectView $project): string => $project->key, $this->queries->ask(new ListProjectsQuery(), ProjectsView::class)->projects), true));
 			try {
 				$this->commands->dispatch(new AddProjectWithEnvironmentCommand($request->request->getString('name'), $this->description($request, $key)));
 

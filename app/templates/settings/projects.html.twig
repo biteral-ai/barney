@@ -45,10 +45,7 @@
 					{% if project %}
 						<input type="hidden" name="action" value="describe">
 					{% else %}
-						<twig:Form:Row>
-							<twig:Field label="{{ 'settings.projects.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" />
-							<twig:Field label="{{ 'settings.projects.field.key'|trans }}" name="key" value="{{ form.key ?? '' }}" help="{{ 'settings.key_help'|trans }}" pattern="[a-z][a-z0-9-]{0,39}" />
-						</twig:Form:Row>
+						<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.name'|trans }}" name="name" value="{{ form.name ?? '' }}" /></twig:Form:Row>
 					{% endif %}
 					<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.repository'|trans }}" name="repository" width="wide" value="{{ form.repository ?? '' }}" help="{{ 'settings.projects.field.repository_help'|trans }}" placeholder="git@github.com:owner/name.git" /></twig:Form:Row>
 					<twig:Form:Row>

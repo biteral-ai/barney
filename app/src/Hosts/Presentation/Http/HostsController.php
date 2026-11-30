@@ -18,6 +18,7 @@ use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
+use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Presentation\Http\FormGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -66,7 +67,7 @@ final readonly class HostsController
 		$problem = null;
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
-			$key = $request->request->getString('key');
+			$key = KeyFromName::make($request->request->getString('name'), 'host', fn (string $key): bool => \in_array($key, array_map(static fn (HostView $host): string => $host->key, $this->hosts()), true));
 			try {
 				$this->commands->dispatch(new AddHostCommand($key, $request->request->getString('name'), $request->request->getString('address'), $request->request->getInt('port', 22), $request->request->getString('user', 'barney')));
 

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Projects\Domain\Project;
 
 /**
- * Projects, Domain: the short name a person types for a project (`litmind`, `wheeeels`).
+ * Projects, Domain: the short name of a project (`litmind`, `wheeeels`), made from its name when it
+ * is added in Settings (Shared's KeyFromName) or given on the console.
  *
  * Lowercase letters, digits and dashes, starting with a letter, at most 40 characters, so it is
  * safe in a URL, a command line and a file name. Unique across projects (the repository refuses a

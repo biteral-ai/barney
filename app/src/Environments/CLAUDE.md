@@ -38,7 +38,7 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   `git clone --progress`), so a long silent step never looks abandoned.
 - **Settings, Projects** (`Presentation/Http/ProjectsController`, `templates/settings/projects.html.twig`):
   opens on its empty state; + (`/settings/new/projects`) adds a project (project and environment
-  described together, the build starts at once), then a
+  described together, the build starts at once; its key made from its name, Shared's `KeyFromName`), then a
   page that shows whichever step it reached: building, the deploy key with the link to add it,
   the guessed commands to confirm, ready (start, fetch, setup again, rebuild). While a step runs,
   its part of the page refreshes itself.

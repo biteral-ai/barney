@@ -381,7 +381,6 @@ settings:
     save: Save
     remove: Remove
     show: Show
-    key_help: Lowercase letters, digits and dashes. It cannot change later.
     status:
         ok: Ready
         busy: Working
@@ -447,7 +446,6 @@ settings:
             action: Add it
         field:
             name: Name
-            key: Short name
             address: Address
             address_help: Host name or IP address, as seen from Barney's machine.
             port: SSH port
@@ -483,7 +481,6 @@ settings:
                 text: Add a new provider using Gemini, with a Google AI Studio API key.
         field:
             name: Name
-            key: Short name
             program: Program
             version: Version
             default_model: Default model

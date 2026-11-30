@@ -46,7 +46,7 @@ The AI providers Barney runs turns with, behind one port so another program is o
   them.
 - **Commands**: `AddProviderCommand` (the wizard: a kind, a name and a credential together; pins
   the program's `testedVersion()`; the key is made from the name,
-  `AddProviderHandler::keyFrom`, `-2`, `-3`... when taken; answers the key),
+  Shared's `KeyFromName`, `-2`, `-3`... when taken; answers the key),
   `ConfigureProviderCommand` (the console: add by key, named after it, or pin another version;
   fetches the checksum once), `SetProviderCredentialCommand` (its check, a kind the program takes
   and the look of a token, is `SetProviderCredentialHandler::store`, shared with the wizard),
