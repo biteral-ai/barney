@@ -10,13 +10,12 @@ use App\Access\Application\Query\FindPersonQuery;
 use App\Access\Application\Query\PersonView;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
-use App\Shared\Application\Port\Images;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Presentation\Http\FormGuard;
+use App\Shared\Presentation\Http\UploadedPicture;
 use App\Storage\Application\Query\StorageStatusQuery;
 use App\Storage\Application\Query\StorageStatusView;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,14 +52,7 @@ final readonly class ProfileController
 				if ('remove' === $request->request->getString('action')) {
 					$this->commands->dispatch(new RemoveProfileImageCommand($email));
 				} else {
-					$file = $request->files->get('picture');
-					if (!$file instanceof UploadedFile || !$file->isValid()) {
-						throw new \InvalidArgumentException('Choose a picture to upload (PNG, JPEG or WebP, 5 MB at most).');
-					}
-					if ($file->getSize() > Images::MAX_BYTES) {
-						throw new \InvalidArgumentException('The picture is larger than 5 MB.');
-					}
-					$this->commands->dispatch(new SetProfileImageCommand($email, $file->getContent()));
+					$this->commands->dispatch(new SetProfileImageCommand($email, UploadedPicture::from($request)));
 				}
 
 				return new RedirectResponse($this->urls->generate('access_profile'));

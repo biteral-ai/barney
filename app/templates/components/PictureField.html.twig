@@ -1,15 +1,18 @@
 {#
  # PictureField: a picture of something (a project's logo, a person's profile image) beside the
- # form that changes it: one button choosing a file (PNG, JPEG or WebP, 5 MB at most), sent as soon
- # as it is chosen (picture_controller.js; without JavaScript an "Upload" button shows), and, when
- # there is a picture, removing it. The form posts to `action` with the CSRF token `token`;
- # `problem` is said above it.
+ # form that changes it: one button choosing a file (PNG, JPEG or WebP, 5 MB at most) and, when
+ # there is a picture, removing it. A chosen file opens a dialog to frame it (picture_controller.js,
+ # picture-crop.css): the picture in the mask it will be shown in (`shape`), moved by dragging (or
+ # the arrow keys), sized with the slider (or the wheel), on its background colour, detected from
+ # the picture's own top-left area and changeable; saving uploads exactly the square shown. Without
+ # JavaScript an "Upload" button sends the file as it is. The form posts to `action` with the CSRF token `token`;
+ # `problem` is said above it. `shape` is the Avatar's: `hexagon` for a project's logo.
  # Without a bucket (`connected` false) the controls are disabled and a line says a bucket is needed
  # and where to connect it (picture-field.css).
  #}
-{% props title, name, image = null, action, token, connected, letters = 1, tone = 'strong', problem = null %}
+{% props title, name, image = null, action, token, connected, letters = 1, tone = 'strong', problem = null, shape = 'circle' %}
 <section {{ attributes.defaults({class: 'pictureField mb-4'}) }}>
-	<twig:Avatar name="{{ name }}" size="lg" tone="{{ tone }}" letters="{{ letters }}" image="{{ image }}" />
+	<twig:Avatar name="{{ name }}" size="lg" tone="{{ tone }}" letters="{{ letters }}" image="{{ image }}" shape="{{ shape }}" />
 	<div class="pictureFieldBody">
 		<div class="fw-medium">{{ title }}</div>
 		{% if connected %}
@@ -18,16 +21,50 @@
 			<div class="text-secondary small mb-2">{{ 'picture.needs_storage'|trans }} <a href="{{ path('settings_storage') }}">{{ 'picture.connect_storage'|trans }}</a></div>
 		{% endif %}
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
-		<form method="post" action="{{ action }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2" data-controller="picture">
+		<form method="post" action="{{ action }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2" data-controller="picture" data-picture-shape-value="{{ shape }}">
 			<input type="hidden" name="_token" value="{{ csrf_token(token) }}">
 			<fieldset class="pictureFieldControls"{{ connected ? '' : ' disabled' }}>
 				<label class="btn{{ connected ? '' : ' disabled' }}">
 					{{ ux_icon('tabler:cloud-upload', {class: 'icon', 'aria-hidden': 'true'}) }}{{ (image ? 'picture.change' : 'picture.choose')|trans }}
-					<input class="visually-hidden" type="file" name="picture" accept="image/png,image/jpeg,image/webp" aria-label="{{ title }}" data-action="picture#send">
+					<input class="visually-hidden" type="file" name="picture" accept="image/png,image/jpeg,image/webp" aria-label="{{ title }}" data-action="picture#choose" data-picture-target="input">
 				</label>
 				<noscript><button class="btn" type="submit">{{ 'picture.upload'|trans }}</button></noscript>
 				{% if image %}<button class="btn btn-ghost-danger" type="submit" name="action" value="remove" formnovalidate>{{ 'picture.remove'|trans }}</button>{% endif %}
 			</fieldset>
+			<div class="modal fade" tabindex="-1" aria-labelledby="{{ token }}-crop-title" aria-hidden="true" data-picture-target="dialog">
+				<div class="modal-dialog modal-dialog-centered pictureCropDialog">
+					<div class="modal-content">
+						<div class="modal-header">
+							<h2 class="modal-title" id="{{ token }}-crop-title">{{ 'picture.crop.title'|trans }}</h2>
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'dialog.close'|trans }}"></button>
+						</div>
+						<div class="modal-body">
+							<div class="pictureCropStage" tabindex="0" role="application" aria-label="{{ 'picture.crop.stage'|trans }}" data-picture-target="stage" data-action="pointerdown->picture#grab wheel->picture#wheel keydown->picture#key">
+								<canvas class="pictureCropCanvas" data-picture-target="canvas"></canvas>
+								<svg class="pictureCropMask" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="pictureCropShade" data-picture-target="shade" fill-rule="evenodd"/><path class="pictureCropEdge" data-picture-target="edge"/></svg>
+							</div>
+							<div class="pictureCropControls">
+								<label class="pictureCropZoom">
+									<span class="visually-hidden">{{ 'picture.crop.size'|trans }}</span>
+									{{ ux_icon('tabler:photo', {class: 'icon icon-sm', 'aria-hidden': 'true'}) }}
+									<input type="range" class="form-range" min="0" max="1000" step="1" data-picture-target="zoom" data-action="input->picture#zoomTo">
+									{{ ux_icon('tabler:photo', {class: 'icon', 'aria-hidden': 'true'}) }}
+								</label>
+								<label class="pictureCropGround">
+									<input type="checkbox" class="form-check-input" data-picture-target="filled" data-action="change->picture#draw">
+									<span>{{ 'picture.crop.background'|trans }}</span>
+									<input type="color" class="form-control form-control-color" data-picture-target="colour" data-action="input->picture#paint" aria-label="{{ 'picture.crop.background'|trans }}">
+								</label>
+								<button type="button" class="btn btn-ghost-secondary btn-sm" data-action="picture#centre">{{ 'picture.crop.centre'|trans }}</button>
+							</div>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn" data-bs-dismiss="modal">{{ 'dialog.cancel'|trans }}</button>
+							<button type="button" class="btn btn-primary" data-action="picture#save">{{ 'picture.crop.save'|trans }}</button>
+						</div>
+					</div>
+				</div>
+			</div>
 		</form>
 	</div>
 </section>

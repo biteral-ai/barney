@@ -7,7 +7,7 @@
  #}
 {% set current = this.current %}
 <div {{ attributes.defaults({class: 'projectHeader'}) }}>
-	<twig:Avatar name="{{ current.name ?? '?' }}" image="{{ current and current.logo ? path('storage_file', {folder: 'project-logos', name: current.logo}) : null }}" tone="strong" />
+	<twig:Avatar name="{{ current.name ?? '?' }}" shape="hexagon" image="{{ current and current.logo ? path('storage_file', {folder: 'project-logos', name: current.logo}) : null }}" tone="strong" />
 	<div class="projectHeaderName text-truncate" title="{{ current.name ?? '' }}">{{ current.name ?? 'projects.none.title'|trans }}</div>
 	<div class="dropdown">
 		<twig:IconButton icon="tabler:switch-horizontal" label="{{ 'projects.switch'|trans }}" data-bs-toggle="dropdown" aria-expanded="false" />
@@ -17,7 +17,7 @@
 			{% for project in this.projects %}
 				{% set isCurrent = current and current.id == project.id %}
 				<button type="{{ isCurrent ? 'button' : 'submit' }}" name="project" value="{{ project.id }}" class="dropdown-item{{ isCurrent ? ' active' }}"{% if isCurrent %} aria-current="true"{% endif %}>
-					<twig:Avatar name="{{ project.name }}" size="xs" image="{{ project.logo ? path('storage_file', {folder: 'project-logos', name: project.logo}) : null }}" />
+					<twig:Avatar name="{{ project.name }}" size="xs" shape="hexagon" image="{{ project.logo ? path('storage_file', {folder: 'project-logos', name: project.logo}) : null }}" />
 					<span class="text-truncate">{{ project.name }}</span>
 				</button>
 			{% endfor %}

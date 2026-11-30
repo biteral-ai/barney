@@ -10,12 +10,17 @@ belongs to one project (`docs/decisions/2026-11-27-one-project-at-a-time.md`).
 - **`Application`**: `AddProjectCommand` (answers the new `ProjectId`, refuses a taken key with
   `DuplicateProjectKey`), `ListProjectsQuery`, `FindProjectByKeyQuery` (throws `NotFound`).
 - **`Application/Port/CurrentProject`**: the project being looked at. Every page and every other
-  context gets the project from here, never from the session. `get()` falls back to the first
-  project when none was chosen or the chosen one is gone; null only when there are no projects.
+  context gets the project from here, never from the session. `get()` is the project chosen, or
+  null when none is (opening Barney at its root, `clear()`, chooses none) or the chosen one is
+  gone; pages that need one go to the dashboard, where one is chosen. `current_project()` gives
+  it to templates (`Presentation/Twig/CurrentProjectExtension`).
 - **`Infrastructure/Session/SessionCurrentProject`**: keeps the choice in the session (key
   `projects.current`). Moves to the account once Access exists.
 - **`Presentation`**: `barney:projects:add <key> <name>`; `POST /projects/choose` (CSRF id
-  `projects.choose`, on to a new job afterwards); the `Projects:Header` component (the project at
+  `projects.choose`, on to a new job afterwards, or back to the dashboard when `then` is
+  `dashboard`); the `Projects:Choose` component (every project, in the left column while none is
+  chosen, a row each; choosing posts to `projects_choose`, back to the dashboard when chosen there);
+  the `Projects:Header` component (the project at
   the top of the left column: its logo, a menu listing every project, each row opening it, and
   "Add a project"; its own settings behind "..."); the project's logo (`POST
   /settings/projects/{key}/logo`, CSRF id `projects.logo`, `Projects:LogoField`).

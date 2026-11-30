@@ -7,9 +7,7 @@ namespace App\Tests\Environments\Application;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Command\RunProjectCommandCommand;
-use App\Environments\Application\Port\CommandRun;
 use App\Environments\Application\Port\ContainerFailure;
-use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Environments\Application\Query\EnvironmentView;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
@@ -18,6 +16,7 @@ use App\Projects\Application\Command\AddProjectCommand;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Tests\Support\FreshDatabase;
+use App\Tests\Support\StandInContainers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -86,54 +85,5 @@ final class CreatingAnEnvironmentTest extends KernelTestCase
 
 		self::assertSame(['make init'], $this->containers->ran);
 		self::assertSame('ready', $this->queries->ask(new ShowEnvironmentQuery('litmind'), EnvironmentView::class)->stage);
-	}
-}
-
-/**
- * A work host that records what it was asked and does nothing.
- */
-final class StandInContainers implements ProjectContainers
-{
-	/** @var list<EnvironmentSpec> */
-	public array $created = [];
-
-	/** @var list<string> */
-	public array $ran = [];
-
-	public ?string $failure = null;
-
-	public function create(EnvironmentSpec $spec): void
-	{
-		if (null !== $this->failure) {
-			throw new ContainerFailure($this->failure);
-		}
-		$this->created[] = $spec;
-	}
-
-	public function deployKey(EnvironmentSpec $spec): string
-	{
-		return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-'.$spec->projectKey;
-	}
-
-	public function cloneOrFetch(EnvironmentSpec $spec): string
-	{
-		return 'Cloning into '.$spec->workingDirectory;
-	}
-
-	public function suggestCommands(EnvironmentSpec $spec): array
-	{
-		return ['setup' => 'make init', 'start' => 'make start'];
-	}
-
-	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun
-	{
-		$this->ran[] = $command;
-
-		return new CommandRun(0, 'done');
-	}
-
-	public function isRunning(EnvironmentSpec $spec): ?bool
-	{
-		return [] === $this->created ? null : true;
 	}
 }

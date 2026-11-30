@@ -1,0 +1,11 @@
+{#
+ # Working: something under way, on one line: a spinner, what is being done in bold, and an
+ # optional detail after it (where, since when). For the step that is running; once it ends, a
+ # Status says how it went. Its spacing is the caller's (`class`).
+ #}
+{% props label, detail = null %}
+<div {{ attributes.defaults({class: 'd-flex align-items-center gap-2'}) }}>
+	<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+	<strong>{{ label }}</strong>
+	{% if detail %}<span class="text-secondary">{{ detail }}</span>{% endif %}
+</div>

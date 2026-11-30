@@ -1,0 +1,28 @@
+{#
+ # Runs:Model (App\Runs\Presentation\Twig\Model): which model the turn this message starts runs on,
+ # left of the effort switch. One quiet button whose text is the chosen model's name ("Sonnet
+ # 5.5"); clicking it opens a menu above it with every model of the project's AI program, each its
+ # name ("Sonnet 5.5 (default)") and a tick on the chosen one. The models are radios named `model`
+ # inside the message's form, so the choice is sent with it; choosing closes the menu. Never in the
+ # accent: sending is the box's main action. The program's default is chosen at first; the browser
+ # then remembers the last one chosen (model_controller.js, `barney.model`). Renders nothing when
+ # the project has no provider yet. `disabled` while the box itself is (a turn runs).
+ #}
+{% set choice = this.choice %}
+{% if choice.models is not empty %}
+	<div class="dropdown dropup barneyModel" data-controller="model">
+		<button type="button" class="barneyModelButton" data-bs-toggle="dropdown" aria-expanded="false" data-model-target="button"
+			title="{{ choice.models[choice.default] }} {{ 'model.default'|trans }}" aria-label="{{ 'model.label'|trans }}: {{ choice.models[choice.default] }}"{{ this.disabled ? ' disabled' }}>
+			<span data-model-target="current">{{ choice.models[choice.default] }}</span>
+		</button>
+		<div class="dropdown-menu dropdown-menu-end barneyModelMenu" role="radiogroup" aria-label="{{ 'model.label'|trans }}">
+			{% for model, name in choice.models %}
+				<label class="dropdown-item barneyModelItem">
+					<input type="radio" name="model" value="{{ model }}"{{ model == choice.default ? ' checked' }} data-model-target="option" data-name="{{ name }}" data-action="model#choose"{{ this.disabled ? ' disabled' }}>
+					<span class="barneyModelName">{{ name }}{% if model == choice.default %} <span class="barneyModelDefault">{{ 'model.default'|trans }}</span>{% endif %}</span>
+					{{ ux_icon('tabler:check', {class: 'icon barneyModelTick', 'aria-hidden': 'true'}) }}
+				</label>
+			{% endfor %}
+		</div>
+	</div>
+{% endif %}

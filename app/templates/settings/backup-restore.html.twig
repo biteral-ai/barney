@@ -20,6 +20,7 @@
 				<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Backups\\Presentation\\Http\\BackupsController::CSRF_ID')) }}">
 				<twig:Field label="{{ 'settings.backups.restore.passphrase'|trans }}" name="passphrase" type="password" autocomplete="off" />
 				<twig:Field label="{{ 'settings.backups.restore.confirm'|trans({word: confirmation}) }}" name="confirmation" autocomplete="off" spellcheck="false" placeholder="{{ confirmation }}" />
+				<twig:Access:Confirm />
 				<div class="d-flex gap-2">
 					<button class="btn btn-danger" type="submit">{{ 'settings.backups.restore.go'|trans }}</button>
 					<a class="btn btn-ghost-secondary" href="{{ path('settings_backups') }}">{{ 'dialog.cancel'|trans }}</a>

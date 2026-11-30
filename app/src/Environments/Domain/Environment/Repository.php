@@ -24,7 +24,7 @@ final readonly class Repository implements \Stringable
 	 */
 	public static function fromString(string $address): self
 	{
-		if (1 !== preg_match('/^git@github\.com:([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})\.git$/', trim($address), $match)) {
+		if (1 !== preg_match('/^git@github\.com:([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})\.git$/D', trim($address), $match)) {
 			throw new \InvalidArgumentException('Give the repository\'s SSH address on GitHub, like git@github.com:owner/name.git');
 		}
 

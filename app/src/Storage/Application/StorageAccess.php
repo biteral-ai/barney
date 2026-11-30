@@ -44,7 +44,7 @@ final readonly class StorageAccess
 	 */
 	public static function path(Folder $folder, string $name): string
 	{
-		if (1 !== preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#', $name) || str_contains($name, '..')) {
+		if (1 !== preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#D', $name) || str_contains($name, '..')) {
 			throw new \InvalidArgumentException('Not a file name Barney gives.');
 		}
 

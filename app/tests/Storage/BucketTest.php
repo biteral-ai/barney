@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Storage;
 
+use App\Hosts\Application\Command\AddHostCommand;
+use App\Hosts\Application\Command\RemoveHostImageCommand;
+use App\Hosts\Application\Command\SetHostImageCommand;
+use App\Hosts\Application\Query\FindHostQuery;
+use App\Hosts\Application\Query\HostView;
 use App\Projects\Application\Command\AddProjectCommand;
 use App\Projects\Application\Command\RemoveProjectLogoCommand;
 use App\Projects\Application\Command\SetProjectLogoCommand;
@@ -100,6 +105,27 @@ final class BucketTest extends KernelTestCase
 		$this->commands->dispatch(new RemoveProjectLogoCommand($project->toString()));
 		self::assertNull($this->logo());
 		self::assertSame($both, $this->store->keys(), 'Removing the logo keeps its file, for the same reason');
+	}
+
+	public function testAHostsPictureIsKeptInItsOwnFolderAndTheOnesBeforeStay(): void
+	{
+		$this->connect();
+		$this->commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
+		$image = fn (): ?string => $this->queries->ask(new FindHostQuery('sarge'), HostView::class)->image;
+
+		$this->commands->dispatch(new SetHostImageCommand('sarge', self::png(40, 30, [30, 160, 30])));
+		$first = $image();
+		self::assertNotNull($first);
+		$stored = $this->store->objects['barney/host-images/'.$first] ?? null;
+		self::assertNotNull($stored, 'The picture is in the hosts\' folder, under the prefix');
+		$size = getimagesizefromstring($stored['body']);
+		self::assertIsArray($size);
+		self::assertSame([512, 512, \IMAGETYPE_WEBP], [$size[0], $size[1], $size[2]], 'Drawn again square, as WebP');
+
+		$this->commands->dispatch(new SetHostImageCommand('sarge', self::png(20, 20, [160, 30, 30])));
+		$this->commands->dispatch(new RemoveHostImageCommand('sarge'));
+		self::assertNull($image());
+		self::assertCount(2, $this->store->keys(), 'Both pictures stay, for the backups that point at them');
 	}
 
 	public function testWhatIsNotAPictureIsRefused(): void

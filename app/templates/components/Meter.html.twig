@@ -1,0 +1,11 @@
+{#
+ # Meter: how full something is, as a row of small square boxes filling its width, the same look as
+ # the dashboard's grids (meter.css, meter_controller.js, which lays the boxes out for the width):
+ # as many lit as `value` (0 to 1) fills, a box lit from any use at all; the rest faint. The end
+ # boxes are chamfered at their outer corners, as Barney's hexagons. `mark` (0 to 1, optional)
+ # draws a tick after the box it falls in (a weekly limit's even pace). `tone`: `accent`, or
+ # `waiting` when it needs the person. `label` names it for screen readers, who read the value.
+ #}
+{% props value, mark = null, tone = 'accent', label = null %}
+{% set share = max(0, min(1, value)) %}
+<span {{ attributes.defaults({class: 'barneyMeter is' ~ tone|capitalize, role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': (share * 100)|round, 'aria-label': label, 'data-controller': 'meter', 'data-meter-value-value': share, 'data-meter-mark-value': mark is null ? -1 : max(0, min(1, mark))}) }}></span>

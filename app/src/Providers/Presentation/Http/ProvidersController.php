@@ -32,9 +32,10 @@ use Twig\Environment;
  * (docs/decisions/2026-11-29-provider-wizard.md). The section opens on its empty state. + shows
  * every kind of provider as a banner (any kind can be added again: one provider per account); the
  * chosen one asks only for a name, its own name by default, and its credential, of a kind its
- * program takes. Barney pins the version it was last tested with and the program's default model;
- * the wizard goes on with the projects (Runs' ProviderSetupController). A provider's page changes
- * its credential, version or model and shows the limits it last reported.
+ * program takes. Barney pins the version it was last tested with; the wizard goes on with the
+ * projects (Runs' ProviderSetupController). A provider's page changes its credential or version and
+ * shows its default model and the limits it last reported. The model is chosen per message, in the
+ * box (Runs:Model).
  */
 final readonly class ProvidersController
 {
@@ -114,7 +115,7 @@ final readonly class ProvidersController
 				if ($request->request->has('credential')) {
 					$this->commands->dispatch(new SetProviderCredentialCommand($key, $request->request->getString('credentialKind'), $request->request->getString('credential')));
 				} else {
-					$this->commands->dispatch(new ConfigureProviderCommand($key, $provider->kind, $request->request->getString('version'), $this->model($request)));
+					$this->commands->dispatch(new ConfigureProviderCommand($key, $provider->kind, $request->request->getString('version')));
 				}
 
 				return new RedirectResponse($this->urls->generate('settings_provider', ['key' => $key]));
@@ -140,12 +141,5 @@ final readonly class ProvidersController
 		$response->headers->set('Cache-Control', 'no-store');
 
 		return $response;
-	}
-
-	private function model(Request $request): ?string
-	{
-		$model = trim($request->request->getString('model'));
-
-		return '' === $model ? null : $model;
 	}
 }

@@ -24,17 +24,17 @@ security:
                 login_path: access_sign_in
                 check_path: access_sign_in
                 enable_csrf: true
-                default_target_path: jobs_new
-            # A few tries per email and address, then a wait (the second step has its own limit,
-            # App\Access\Infrastructure\Security\SecondStepThrottle)
+                default_target_path: home
+            # A few tries per address, per account and address, and per account from anywhere, then
+            # a wait (App\Access\Infrastructure\Security\SignInLimiter; the second step has its own
+            # limit, App\Access\Infrastructure\Security\SecondStepThrottle)
             login_throttling:
-                max_attempts: 5
-                interval: '15 minutes'
+                limiter: App\Access\Infrastructure\Security\SignInLimiter
             two_factor:
                 auth_form_path: access_second_step
                 check_path: access_second_step_check
                 enable_csrf: true
-                default_target_path: jobs_new
+                default_target_path: home
             logout:
                 path: /sign-out
                 target: access_sign_in

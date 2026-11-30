@@ -31,20 +31,23 @@ final readonly class StartTurnHandler
 
 	/**
 	 * @throws NoProvider
-	 * @throws \InvalidArgumentException when the effort is not one the provider's program accepts
+	 * @throws \InvalidArgumentException when the effort or the model is not one the provider's program offers
 	 */
 	public function __invoke(StartTurnCommand $command): TurnId
 	{
 		$target = $this->preparation->target($command->projectKey);
 		$effort = $this->preparation->effort($target, $command->effort);
+		$model = $this->preparation->model($target, $command->model);
 		$session = null;
+		// Only a session the same provider made can be resumed: after a switch of provider (another
+		// program, or another account), the job's conversation starts a new session.
 		foreach (array_reverse($this->turns->ofJob($command->jobId)) as $earlier) {
-			if (TurnPurpose::Answer === $earlier->purpose() && TurnStatus::Finished === $earlier->status() && null !== $earlier->nextSessionId()) {
+			if (TurnPurpose::Answer === $earlier->purpose() && TurnStatus::Finished === $earlier->status() && null !== $earlier->nextSessionId() && $earlier->provider() === $target->provider) {
 				$session = $earlier->nextSessionId();
 				break;
 			}
 		}
-		$turn = Turn::queue(TurnId::generate(), ProjectId::fromString($command->projectId), $command->projectKey, $command->jobId, (string) $target->provider, $command->message, $session, $this->clock->now(), $effort);
+		$turn = Turn::queue(TurnId::generate(), ProjectId::fromString($command->projectId), $command->projectKey, $command->jobId, (string) $target->provider, $command->message, $session, $this->clock->now(), $effort, $model);
 		$this->turns->add($turn);
 		$this->work->queue(new RunTurnWork($turn->id()->toString(), $command->jobTitle));
 

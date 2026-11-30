@@ -21,12 +21,14 @@
 		<twig:Conversations:Thread :projectId="project.id" :projectKey="project.key" :jobId="job.id" />
 
 		<twig:block name="details">
+			<div id="job-details-{{ job.id }}" data-refresh-also>
 			<twig:Facts :facts="{
 				('job.facts.turn.' ~ job.turn)|trans: {badge: job.waitingSince|waited, state: {owner: 'waiting', barney: 'accent'}[job.turn] ?? null},
 				('job.facts.phase'|trans): {badge: ('job.phase.' ~ job.phase)|trans, state: 'accent'},
 				('job.facts.source'|trans): ('job.source.' ~ job.source)|trans,
 			}" />
 			<twig:Runs:JobCost :projectId="project.id" :jobId="job.id" class="mt-3" />
+			</div>
 		</twig:block>
 	</twig:Page>
 {% endblock %}

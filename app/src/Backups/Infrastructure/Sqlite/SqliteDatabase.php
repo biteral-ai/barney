@@ -94,6 +94,14 @@ final readonly class SqliteDatabase implements Database
 			if (\in_array('messenger_messages', $tables, true)) {
 				$pdo->exec('DELETE FROM messenger_messages');
 			}
+			// Work under way when the backup was made cannot go on: nothing will follow it.
+			if (\in_array('runs_turn', $tables, true)) {
+				$closed = $pdo->prepare("UPDATE runs_turn SET status = 'failed', failure = :why, ended_at = :now WHERE status IN ('queued', 'running')");
+				$closed->execute(['why' => 'Barney was restored from a backup made while this turn was under way.', 'now' => gmdate('Y-m-d H:i:s')]);
+			}
+			if (\in_array('environments_environment', $tables, true)) {
+				$pdo->exec('UPDATE environments_environment SET activity = NULL');
+			}
 			$pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
 			$pdo = null;
 		} catch (\PDOException $failed) {
@@ -107,6 +115,18 @@ final readonly class SqliteDatabase implements Database
 		return $prepared;
 	}
 
+	public function migrate(string $prepared): void
+	{
+		$migrate = new Process(['php', 'bin/console', 'doctrine:migrations:migrate', '--no-interaction', '--allow-no-migration'], $this->projectDir, ['DATABASE_URL' => 'sqlite:///'.$prepared], null, 300);
+		$migrate->run();
+		if (!$migrate->isSuccessful()) {
+			throw new \RuntimeException('The backup\'s database could not be brought up to date; nothing was restored: '.trim($migrate->getErrorOutput()));
+		}
+		$pdo = new \PDO('sqlite:'.$prepared);
+		$pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+		$pdo = null;
+	}
+
 	public function replace(string $prepared): void
 	{
 		$live = $this->path();
@@ -118,11 +138,6 @@ final readonly class SqliteDatabase implements Database
 		}
 		if (!rename($prepared, $live)) {
 			throw new \RuntimeException('The backup\'s database could not be put in place.');
-		}
-		$migrate = new Process(['php', 'bin/console', 'doctrine:migrations:migrate', '--no-interaction', '--allow-no-migration'], $this->projectDir, null, null, 300);
-		$migrate->run();
-		if (!$migrate->isSuccessful()) {
-			throw new \RuntimeException('The restored database is in place, but its schema could not be brought up to date: '.trim($migrate->getErrorOutput()));
 		}
 	}
 

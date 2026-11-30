@@ -39,11 +39,12 @@ final readonly class ShowProviderConsoleCommand
 		$io->definitionList(
 			['Program' => $view->kind.' '.$view->version],
 			['Release checksum' => $view->releaseChecksum],
-			['Model' => $view->model ?? 'the program\'s default'],
+			['Default model' => $view->defaultModel],
 			['Credential' => $view->credentialKind ?? 'none yet'],
 			['Weekly limit used' => $percent($view->weeklyUtilization).(null === $view->weeklyResetsAt ? '' : ', starts again '.$view->weeklyResetsAt->format('Y-m-d H:i').' UTC')],
 			['Five-hour limit used' => $percent($view->sessionUtilization)],
 			['Reported' => $view->limitsReportedAt?->format('Y-m-d H:i').' UTC'],
+			['Spent this month' => '$'.number_format($view->spentThisMonth, 2).', today $'.number_format($view->spentToday, 2).' (UTC)'],
 		);
 
 		return Command::SUCCESS;

@@ -19,11 +19,11 @@
 					{% set turn = turns[message.turnId] ?? null %}
 					<article class="conversationBarney{{ message.failure ? ' isFailure' }}">
 						<span class="conversationMark">{{ ux_icon('barney:mark', {class: 'icon'}) }}</span>
-						<header><strong>Barney</strong> <time title="{{ message.createdAt|date('Y-m-d H:i', 'UTC') }} UTC">{{ 'job.conversation.when'|trans({when: message.createdAt|waited}) }}</time></header>
+						<header><strong>{{ 'app.name'|trans }}</strong> <time title="{{ message.createdAt|date('Y-m-d H:i', 'UTC') }} UTC">{{ 'job.conversation.when'|trans({when: message.createdAt|waited}) }}</time></header>
 						{% if turn and turn.progress %}
 							{% set read = turn.progress|filter(l => l starts with 'Read ')|length %}
 							{% set searched = turn.progress|filter(l => l starts with 'Grep ' or l starts with 'Glob ')|length %}
-							<details class="conversationDid">
+							<details class="conversationDid" id="did-{{ message.turnId }}">
 								<summary>{{ ux_icon('tabler:chevron-right', {class: 'icon'}) }}{{ ('job.conversation.did.' ~ (read and searched ? 'both' : (read ? 'read' : (searched ? 'searched' : 'steps'))))|trans({read: read, searched: searched, all: turn.progress|length}) }}</summary>
 								<ul>{% for line in turn.progress %}<li>{{ line }}</li>{% endfor %}</ul>
 							</details>
@@ -38,14 +38,14 @@
 			{% if open %}
 				<article class="conversationBarney">
 					<span class="conversationMark">{{ ux_icon('barney:mark', {class: 'icon'}) }}</span>
-					<header><strong>Barney</strong>{% if open.startedAt %} <time>{{ 'job.conversation.since'|trans({when: open.startedAt|waited}) }}</time>{% endif %}</header>
+					<header><strong>{{ 'app.name'|trans }}</strong>{% if open.startedAt %} <time>{{ 'job.conversation.since'|trans({when: open.startedAt|waited}) }}</time>{% endif %}</header>
 					<div class="conversationWorking">
 						<i class="conversationPulse"></i>
 						<span class="text-truncate">{{ open.progress is empty ? (open.status == 'queued' ? 'job.conversation.queued' : 'job.conversation.working')|trans : open.progress|last }}</span>
 					</div>
 				</article>
 			{% endif %}
-			{% for problem in app.flashes('conversation') %}<twig:Notice tone="warning" text="{{ problem }}" />{% endfor %}
+			<div data-refresh-slot="conversation-notices">{% for problem in app.flashes('conversation') %}<twig:Notice tone="warning" text="{{ problem }}" />{% endfor %}</div>
 		</div>
 	</div>
 	<form id="composer" method="post" action="{{ path('conversations_post', {id: jobId}) }}" class="conversationCompose" data-controller="composer">
@@ -55,6 +55,7 @@
 			<textarea id="field-body" name="body" rows="2" required placeholder="{{ (open ? 'job.conversation.wait' : 'job.conversation.write')|trans }}" data-composer-target="field" data-action="keydown->composer#key input->composer#grow"{{ open ? ' disabled' }}></textarea>
 			<div class="conversationBoxEnd">
 				<span class="conversationHint">{{ ux_icon('tabler:eye', {class: 'icon'}) }}{{ 'job.conversation.write_help'|trans }}</span>
+				<twig:Runs:Model :projectKey="this.projectKey" :disabled="open ? true : false" />
 				<twig:Runs:Effort :projectKey="this.projectKey" :disabled="open ? true : false" />
 				<button class="btn btn-primary btn-icon conversationSend" type="submit" title="{{ 'job.conversation.send'|trans }}" aria-label="{{ 'job.conversation.send'|trans }}"{{ open ? ' disabled' }}>{{ ux_icon('tabler:arrow-up', {class: 'icon'}) }}</button>
 			</div>

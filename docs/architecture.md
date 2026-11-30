@@ -58,14 +58,15 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Conversations | The messages of a job, drafts and studies attached to it | Built: messages, Barney's answers, the thread on the job's page |
 | Runs | What the roles did on a job: each turn, its actions, its tokens; naming a job | Built: turns in the worker, followed live, resumed, the ledger; read-only; namings on the quick worker |
 | Providers | The AI providers: program and pinned version, credential, last reported limits | Built: Claude Code, Gemini through opencode; added by a wizard that switches the chosen projects and checks the provider (`docs/decisions/2026-11-29-provider-wizard.md`) |
-| Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (console) |
-| Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check (console) |
-| Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (console) |
+| Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (Settings, Instructions; console) |
+| Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check (Settings, Hosts; console) |
+| Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (Settings, Projects; console); a project's own network and a bound on processes |
 | Storage | The installation's S3 or S3-compatible bucket, its folders (`project-logos/`, `profile-images/`, `backups/`), pictures served through Barney | Built: connect and check, pictures (`docs/decisions/2026-11-28-storage-and-backups.md`) |
 | Backups | Backing the database and the sealed installation key up into the bucket on a schedule, keeping the last N or all; restoring | Built: passphrase, plan, back up now, restore (screen and console) |
+| Dashboard | Nothing: it reads the others' queries into one live picture of the installation | Built: the map, polled every two seconds (`docs/decisions/2026-11-29-dashboard.md`) |
 | Access | People, signing in with a password and an authenticator code, setup links, recovery codes | Built: invite, set up, sign in, sign out; roles planned |
 | GitHub | The issue mirrored for each job | Planned |
-| Settings | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people, storage, backups (`docs/decisions/2026-11-27-setup-wizards.md`); each opens on what it holds, adding behind + (`docs/decisions/2026-11-29-settings-open-empty.md`) |
+| Settings (not a context: each section lives in its context's Presentation) | The screens and wizards that configure the above | Built: projects, hosts, providers, instructions, people, storage, backups (`docs/decisions/2026-11-27-setup-wizards.md`); each opens on what it holds, adding behind + (`docs/decisions/2026-11-29-settings-open-empty.md`) |
 
 Each context has a `CLAUDE.md` (index: `docs/context-map.md`).
 
@@ -90,12 +91,15 @@ Enforced by `app/deptrac.yaml` (layers) and `app/deptrac.contexts.yaml` (context
 
 `config/packages/messenger.yaml`: `command.bus` (validation, one Doctrine transaction per command),
 `query.bus` (validation), `event.bus` (an event may have no subscriber), all synchronous; and
-`work.bus` for long work on a host (`Work` messages, queued with the `WorkQueue` port), routed to
-the `work` transport in the database and done by the worker (`messenger:consume work`, the
-`worker` service). Short background work that must not wait behind it (naming a job while its
-first turn runs: `QuickWork` messages) goes through the `quick` transport, done by a second
-worker (`worker-quick`), which also consumes the `scheduler_backups` transport (Symfony Scheduler: checking every five minutes whether a backup is due). The work bus has no transaction middleware: its handlers run for minutes and
-save their progress as they go. Callers use the shared kernel's
+`work.bus` for work on a host, queued with the `WorkQueue` port (which may delay it) and done by
+three workers, each on its own transport in the database: `Work` on `work` (the `worker`
+service: the agents' turns, followed a step at a time, each step a message that queues the next,
+so no worker waits on a turn), `LongWork` on `steps` (`worker-steps`: an environment's build,
+clone and setup, up to an hour in one piece), and `QuickWork` on `quick` (`worker-quick`: naming a
+job, a backup), which also consumes the schedules (`scheduler_backups`: a backup when due;
+`scheduler_runs`: turns left open past their time are failed). A message whose handler throws is
+kept in the `failed` transport; one a killed worker never finished is given again after
+`redeliver_timeout`. The work bus has no transaction middleware: its handlers save as they go. Callers use the shared kernel's
 `CommandBus`, `QueryBus` and `EventBus` ports, which unwrap Messenger's failure wrapper so a broken
 rule arrives as the domain exception itself.
 
@@ -127,10 +131,11 @@ the `storage` MinIO service of `compose.yaml`.
 - **A desktop app's window** (`Page` component; `docs/decisions/2026-11-27-tabler-layout.md`,
   `2026-11-27-redesign-and-themes.md` and `2026-11-27-jobs-and-the-left-column.md`). The left
   column is Tabler's vertical sidebar, each area in its own rounded block, and folds into a rail
-  of icons and badges (owner, 2026-11-28): the current project at the top (its logo, a menu
+  of icons and badges (owner, 2026-11-28): the current project at the top (with none chosen, as at
+  the root, the project's blocks are left out and their place stays empty) (its logo, a menu
   switching to another project or adding one, its own settings behind "..."), its jobs (a new job, folders, the
-  jobs in no folder, "Archived"), and at the bottom the settings every project shares, the week's
-  use and who is signed in. Beside it, one sheet filling the window in fixed panes that scroll on
+  jobs in no folder, "Archived"), the week's use, and at the bottom the settings every project
+  shares and who is signed in. Barney opens on the dashboard (`/`) with no project chosen. Beside it, one sheet filling the window in fixed panes that scroll on
   their own: a list when the screen has one (a Settings section's entries), the main pane, and
   details only when there are facts about what the main pane shows. Nothing else folds or hides.
 - **Themes, chosen in Settings, Appearance** (`/settings/appearance`): Iris (Barney's own), GitHub
@@ -149,7 +154,9 @@ the `storage` MinIO service of `compose.yaml`.
   the text and the headings, JetBrains Mono for code. The logo is drawn from Geist's outlines.
   Conversations can be set in another, chosen in Settings, Appearance (Geist, Inter, IBM Plex Sans,
   Source Serif 4, Literata; also self-hosted, fetched only when chosen;
-  `assets/styles/chat-fonts.css`).
+  `assets/styles/chat-fonts.css`). The content security policy holds every page to that
+  (`Shared`'s `SecurityHeadersListener`): scripts, styles, fonts and images from Barney only, so
+  an image an agent writes into a reply is never fetched (it shows as a link).
 - **Components** are listed in `app/templates/components/README.md`.
 
 ## Security, now and planned

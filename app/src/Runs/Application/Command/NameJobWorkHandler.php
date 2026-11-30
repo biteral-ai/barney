@@ -4,88 +4,50 @@ declare(strict_types=1);
 
 namespace App\Runs\Application\Command;
 
-use App\Providers\Application\Command\ReportLimitsCommand;
-use App\Providers\Application\Port\ModelTokens;
-use App\Providers\Application\Port\TurnOutcome;
-use App\Providers\Application\Query\ReadTurnQuery;
+use App\Environments\Application\Query\EnvironmentTarget;
 use App\Runs\Application\Event\TitleSuggested;
-use App\Runs\Application\Port\TurnRunner;
 use App\Runs\Domain\Turn\TurnId;
 use App\Runs\Domain\Turn\TurnRepository;
 use App\Runs\Domain\Turn\TurnStatus;
 use App\Shared\Application\Bus\AsWorkHandler;
-use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\EventBus;
-use App\Shared\Application\Bus\QueryBus;
-use App\Shared\Domain\Exception\DomainException;
-use App\Shared\Domain\Time\Clock;
+use App\Shared\Application\Bus\WorkQueue;
 
 /**
- * Runs, Application: does NameJobWork on the quick worker: runs the program's lightest model once,
- * with no tools and no instructions, on a prompt asking for a title of a few words, waits for it
- * (two minutes at most), keeps its tokens and announces TitleSuggested, with no title when it
- * failed (the failure stays on the turn).
+ * Runs, Application: does NameJobWork on the quick worker: one step (TurnStepper) of a turn that
+ * runs the program's lightest model once, with no tools and no instructions, on a prompt asking
+ * for a title of a few words, then the work queues itself again after the step's delay. Two
+ * minutes at most. Once it has ended it announces TitleSuggested, with no title when it failed
+ * (the failure stays on the turn).
  */
 #[AsWorkHandler]
 final readonly class NameJobWorkHandler
 {
-	private const int MAX_SECONDS = 120;
+	public const int MAX_SECONDS = 120;
 
 	public function __construct(
 		private TurnRepository $turns,
 		private TurnPreparation $preparation,
-		private TurnRunner $runner,
-		private QueryBus $queries,
-		private CommandBus $commands,
+		private TurnStepper $stepper,
+		private WorkQueue $work,
 		private EventBus $events,
-		private Clock $clock,
 	) {
 	}
 
 	public function __invoke(NameJobWork $work): void
 	{
 		$turn = $this->turns->find(TurnId::fromString($work->turnId));
-		if (null === $turn || TurnStatus::Queued !== $turn->status()) {
+		if (null === $turn || !$turn->status()->isOpen()) {
 			return;
 		}
-		$runId = 'title-'.$turn->id()->toString();
-		$target = null;
-		$title = null;
-		try {
-			$target = $this->preparation->target($turn->projectKey());
-			$prepared = $this->preparation->prepareLight($target, self::prompt($turn->message()));
-			$this->runner->start($target, $runId, $prepared['files'], $prepared['turn']);
-			$turn->start($this->clock->now());
-			$this->turns->save($turn);
-			$journal = '';
-			$started = time();
-			do {
-				usleep(300_000);
-				$read = $this->runner->read($target, $runId, \strlen($journal));
-				$journal .= $read->output;
-			} while (null === $read->exitCode && time() - $started < self::MAX_SECONDS);
-			if (null === $read->exitCode) {
-				throw new \RuntimeException('Naming the job took more than two minutes.');
-			}
-			$outcome = $this->queries->ask(new ReadTurnQuery($turn->provider(), $journal, true), TurnOutcome::class);
-			$tokens = array_map(static fn (ModelTokens $t): array => ['model' => $t->model, 'input' => $t->input, 'output' => $t->output, 'cacheRead' => $t->cacheRead, 'cacheWrite' => $t->cacheWrite], $outcome->tokens);
-			if ($outcome->failed) {
-				$turn->fail('' !== $outcome->reply ? $outcome->reply : 'The program ended without a title.', $tokens, $this->clock->now());
-			} else {
-				$turn->finish($outcome->reply, null, $tokens, $this->clock->now());
-				$title = self::clean($outcome->reply);
-			}
-			if (null !== $outcome->limits) {
-				$this->commands->dispatch(new ReportLimitsCommand($turn->provider(), $outcome->limits));
-			}
-		} catch (DomainException|\RuntimeException|\InvalidArgumentException $failure) {
-			$turn->fail($failure->getMessage(), $turn->tokens(), $this->clock->now());
-		} finally {
-			if (null !== $target) {
-				$this->runner->clean($target, $runId);
-			}
+		$prepare = fn (EnvironmentTarget $target): array => $this->preparation->prepareLight($target, self::prompt($turn->message()));
+		$step = $this->stepper->step($turn, 'title-'.$turn->id()->toString(), $prepare, self::MAX_SECONDS, $work->failures, true);
+		if (!$step->ended) {
+			$this->work->queue(new NameJobWork($work->turnId, $step->failures), $step->delay);
+
+			return;
 		}
-		$this->turns->save($turn);
+		$title = TurnStatus::Finished === $turn->status() ? self::clean((string) $turn->reply()) : '';
 		$this->events->publish(new TitleSuggested($turn->projectId()->toString(), $turn->job(), '' === $title ? null : $title, $turn->message()));
 	}
 

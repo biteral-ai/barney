@@ -30,8 +30,12 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   owner's.
 - **In the background**: `StartEnvironmentStepCommand` marks the environment busy (`Environment::
   begin`, refused while another step runs, unless that one has printed nothing for fifteen
-  minutes) and queues `EnvironmentStepWork`; `EnvironmentStepWorkHandler` (work bus) runs it in
+  minutes) and queues `EnvironmentStepWork` (a rebuild or a setup is refused while an agent's turn
+  runs there: `TurnsInProgress`, `TurnRunning`; the description cannot change while a step runs:
+  `EnvironmentBusy`); `EnvironmentStepWorkHandler` (work bus) runs it in
   the worker, saving the output on the environment at most every two seconds, and always frees it.
+  The image's build and the clone stream their progress too (`docker build --progress plain`,
+  `git clone --progress`), so a long silent step never looks abandoned.
 - **Settings, Projects** (`Presentation/Http/ProjectsController`, `templates/settings/projects.html.twig`):
   opens on its empty state; + (`/settings/new/projects`) adds a project (project and environment
   described together, the build starts at once), then a
@@ -47,7 +51,8 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   `ProjectContainers`; every step is safe to repeat, and a failure is kept on the environment.
 - **`Infrastructure/Docker`**: `DockerProjectContainers` (through Hosts' `WorkHosts`): builds the
   image from `ProjectImage`'s recipe sent as text (no files), makes the volumes and the
-  `barney-projects` network, recreates the container (`sysbox-runc`, restart unless stopped, the
+  project's own network (`barney-<key>-net`: no project reaches another's services), recreates the
+  container (`sysbox-runc`, restart unless stopped, at most `PROCESSES` processes, the
   limits), waits for its Docker, makes the deploy key as `agent` and trusts GitHub's SSH key only
   when its fingerprint is the one GitHub publishes, clones or fetches as `agent` (a fetch first points
   the clone's `origin` at the project's repository, which may have moved since), runs commands as
@@ -71,8 +76,10 @@ request: one `docker stats` sample takes about two seconds, a stream sends one a
   inside it, the agent's turns included) and the containers inside it (`docker exec barney-<key>
   docker stats`: its dev services). It reads which containers exist every 30 seconds
   (`WatchedContainers`, every environment past `configured`, read afresh from the database), asks
-  each host its memory and processors once, saves every 2 seconds, and keeps each project's
-  total over the last hour, a point every 10 seconds.
+  each host its memory and processors once, saves every 2 seconds, keeps each container's last
+  10 readings of CPU and memory (of its own limit, or of 1 GiB without one: Docker reports the
+  host's whole memory then), one per save (`recent`, for the dashboard's meters), and each project's total
+  over the last hour, a point every 10 seconds.
 - **A feed that ends** (a stopped container, a host that does not answer) is forgotten at once
   and opened again after 5 seconds, doubling to a minute at most; one silent for 30 seconds is
   closed and opened again. Its reason is the project's `failure` until it gives figures again.
@@ -93,7 +100,8 @@ Secret files (a project's untracked `.env`), previews, removing an environment.
 
 `tests/Environments/Figures` (Docker's frames read in pieces; a feed that ends forgotten at once
 and opened again less and less often; a silent one opened again; a project gone, its feeds closed;
-an hour of history at most; old figures say so; mutation-checked),
+an hour of history at most; each container's last ten CPU and memory readings, a container gone forgotten;
+old figures say so; mutation-checked),
 `tests/Environments/Domain/EnvironmentTest` (nothing but names and limits reach the image and the
 container; stage order), `tests/Environments/Application/CreatingAnEnvironmentTest` (the path with
 a stand-in host: separate containers and volumes per project, failures kept, setup makes it

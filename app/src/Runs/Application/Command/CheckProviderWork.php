@@ -7,14 +7,15 @@ namespace App\Runs\Application\Command;
 use App\Shared\Application\Bus\Work;
 
 /**
- * Runs, Application: the work of checking a provider, on the work worker. `waited` counts the times
- * it found the environment still rebuilding and came back later.
+ * Runs, Application: take the next step of a provider's check (TurnStepper), on the work worker,
+ * which also rebuilds environments; it queues itself again until the check has ended. `failures`
+ * counts the reads in a row that did not reach the container.
  */
 final readonly class CheckProviderWork implements Work
 {
 	public function __construct(
 		public string $turnId,
-		public int $waited = 0,
+		public int $failures = 0,
 	) {
 	}
 }

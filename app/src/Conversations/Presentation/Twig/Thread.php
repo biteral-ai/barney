@@ -25,7 +25,7 @@ final class Thread
 
 	public string $jobId = '';
 
-	/** The project's key, for the box's effort switch (Runs:Effort). */
+	/** The project's key, for the box's model and effort switches (Runs:Model, Runs:Effort). */
 	public string $projectKey = '';
 
 	private ?ThreadView $thread = null;

@@ -1,0 +1,24 @@
+{#
+ # Providers:Usage (App\Providers\Presentation\Twig\Usage): each provider's use as a few plain lines
+ # in the left column, as fits how it is paid for (usage.css).
+ # - A subscription: the share of the week used, a Meter with a mark where an even pace would be,
+ #   in the waiting colour when ahead of it; whether it is ahead and when the week starts again are
+ #   in the tooltip.
+ # - An API key: what was spent this month and today (UTC).
+ # In the rail (the Sidebar folded) only the share or the month's amount stays; the rest is in the
+ # tooltip.
+ #}
+{% for use in this.uses %}
+	{% if use.used is defined %}
+		{% set tip = 'limits.title'|trans({key: use.key|capitalize, used: use.used, pace: use.pace, when: use.resetsAt|date('D H:i', 'UTC')}) %}
+		<div {{ attributes.defaults({class: 'usageBlock', title: tip}) }}>
+			<div class="d-flex small"><span class="text-secondary usageLabel">{{ 'limits.label'|trans({key: use.key|capitalize}) }}</span><strong class="ms-auto usageAmount">{{ use.used }}%</strong></div>
+			<twig:Meter :value="use.used / 100" :mark="use.pace / 100" tone="{{ use.ahead ? 'waiting' : 'accent' }}" class="mt-2 mb-1" label="{{ tip }}" />
+		</div>
+	{% else %}
+		<div {{ attributes.defaults({class: 'usageBlock'}) }} title="{{ 'spending.title'|trans({key: use.key|capitalize, month: use.month|number_format(2), today: use.today|number_format(2)}) }}">
+			<div class="d-flex small"><span class="text-secondary usageLabel">{{ 'spending.label'|trans({key: use.key|capitalize}) }}</span><strong class="ms-auto usageAmount">${{ use.month|number_format(2) }}</strong></div>
+			<div class="small usageLine text-secondary mt-1">{{ 'spending.today'|trans({amount: '$' ~ use.today|number_format(2)}) }}</div>
+		</div>
+	{% endif %}
+{% endfor %}

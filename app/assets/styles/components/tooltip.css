@@ -1,0 +1,6 @@
+/*
+ * Tooltips (tooltip_controller.js, Tabler's): a little wider than Tabler's, the text left-aligned,
+ * at the interface's small size, on the theme's own tooltip colours.
+ */
+.barneyTooltip { --tblr-tooltip-max-width: 20rem; --tblr-tooltip-font-size: .8125rem; --tblr-tooltip-padding-x: .625rem; --tblr-tooltip-padding-y: .375rem; }
+.barneyTooltip .tooltip-inner { text-align: start; }

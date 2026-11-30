@@ -31,6 +31,6 @@ final readonly class ReadTurnHandler
 
 		$program = $this->programs->for($provider->kind());
 
-		return $program->readTurn($query->output, $query->light ? $program->lightModel() : $provider->model());
+		return $program->readTurn($query->output, $query->light ? $program->lightModel() : PrepareTurnHandler::model($program->models(), $program->defaultModel(), $query->model));
 	}
 }

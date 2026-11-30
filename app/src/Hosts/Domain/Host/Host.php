@@ -18,6 +18,9 @@ namespace App\Hosts\Domain\Host;
  * - the host's own SSH key is trusted once (pinHostKey), by the owner after comparing its
  *   fingerprint; Barney never connects to a host whose key is not pinned, and never re-pins;
  * - the last check is replaced by each new one.
+ *
+ * Its picture, when it has one, is a file Barney named in the installation's bucket (Storage's
+ * `host-images` folder), shown beside its name to tell hosts apart at a glance.
  */
 class Host
 {
@@ -34,6 +37,8 @@ class Host
 	private ?bool $lastCheckOk = null;
 
 	private ?string $lastCheckReport = null;
+
+	private ?string $image = null;
 
 	private function __construct(
 		private HostId $id,
@@ -67,16 +72,16 @@ class Host
 		if ('' === $name || mb_strlen($name) > 100) {
 			throw new \InvalidArgumentException('A host needs a name of 1 to 100 characters.');
 		}
-		if (1 !== preg_match('/^[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?$|^[0-9a-fA-F:]{2,39}$/', $address)) {
+		if (1 !== preg_match('/^[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?$|^[0-9a-fA-F:]{2,39}$/D', $address)) {
 			throw new \InvalidArgumentException('The address must be a host name or an IP address.');
 		}
 		if ($port < 1 || $port > 65535) {
 			throw new \InvalidArgumentException('The port must be between 1 and 65535.');
 		}
-		if (1 !== preg_match('/^[a-z_][a-z0-9_-]{0,31}$/', $user)) {
+		if (1 !== preg_match('/^[a-z_][a-z0-9_-]{0,31}$/D', $user)) {
 			throw new \InvalidArgumentException('The user must be a unix user name.');
 		}
-		if (1 !== preg_match('/^ssh-ed25519 [A-Za-z0-9+\/]+=*$/', $publicKey)) {
+		if (1 !== preg_match('/^ssh-ed25519 [A-Za-z0-9+\/]+=*$/D', $publicKey)) {
 			throw new \InvalidArgumentException('The public key must be an ed25519 key in OpenSSH form.');
 		}
 
@@ -96,10 +101,10 @@ class Host
 			throw HostKeyAlreadyPinned::of($this->key());
 		}
 		$hostKey = trim($hostKey);
-		if (1 !== preg_match('/^(ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) [A-Za-z0-9+\/]+=*$/', $hostKey)) {
+		if (1 !== preg_match('/^(ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) [A-Za-z0-9+\/]+=*$/D', $hostKey)) {
 			throw new \InvalidArgumentException('That is not one SSH host key.');
 		}
-		if (1 !== preg_match('/^SHA256:[A-Za-z0-9+\/]{43}$/', $fingerprint)) {
+		if (1 !== preg_match('/^SHA256:[A-Za-z0-9+\/]{43}$/D', $fingerprint)) {
 			throw new \InvalidArgumentException('That is not an SSH key fingerprint.');
 		}
 		$this->pinnedHostKey = $hostKey;
@@ -111,6 +116,19 @@ class Host
 		$this->lastCheckOk = $ok;
 		$this->lastCheckReport = mb_substr($report, 0, 2000);
 		$this->lastCheckAt = $now;
+	}
+
+	/**
+	 * The host's picture is now this file of the bucket's `host-images` folder (null: none).
+	 */
+	public function showImage(?string $file): void
+	{
+		$this->image = $file;
+	}
+
+	public function image(): ?string
+	{
+		return $this->image;
 	}
 
 	/**

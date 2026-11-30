@@ -40,6 +40,12 @@ final readonly class SodiumKeyProtection implements KeyProtection
 		if (!\is_array($data) || 'argon2id13' !== ($data['kdf'] ?? null) || !\is_int($data['ops'] ?? null) || !\is_int($data['memory'] ?? null)) {
 			throw new \RuntimeException('The backup\'s key is not in a form this Barney reads.');
 		}
+		// The file sets how hard the passphrase is to turn into a key: within the bounds libsodium
+		// calls sensible, so a tampered file cannot make a restore take all memory or time.
+		if ($data['ops'] < \SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE || $data['ops'] > \SODIUM_CRYPTO_PWHASH_OPSLIMIT_SENSITIVE
+			|| $data['memory'] < \SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE || $data['memory'] > \SODIUM_CRYPTO_PWHASH_MEMLIMIT_SENSITIVE) {
+			throw new \RuntimeException('The backup\'s key asks for settings this Barney does not use.');
+		}
 		$salt = self::bytes($data['salt'] ?? null);
 		$nonce = self::bytes($data['nonce'] ?? null);
 		$box = self::bytes($data['box'] ?? null);

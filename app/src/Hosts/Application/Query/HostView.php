@@ -6,7 +6,8 @@ namespace App\Hosts\Application\Query;
 
 /**
  * Hosts, Application read model: a work host as other contexts and the screens see it. Never
- * carries the private key.
+ * carries the private key. `image` is the name of its picture in the bucket's `host-images`
+ * folder, or null.
  */
 final readonly class HostView
 {
@@ -22,6 +23,7 @@ final readonly class HostView
 		public ?\DateTimeImmutable $lastCheckAt,
 		public ?bool $lastCheckOk,
 		public ?string $lastCheckReport,
+		public ?string $image = null,
 	) {
 	}
 }

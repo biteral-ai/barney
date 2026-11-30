@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Bus;
 
+use App\Shared\Application\Bus\LongWork;
 use App\Shared\Application\Bus\QuickWork;
 use App\Shared\Application\Bus\Work;
 use App\Shared\Application\Bus\WorkQueue;
@@ -20,7 +21,7 @@ final readonly class MessengerWorkQueue implements WorkQueue
 	{
 	}
 
-	public function queue(Work|QuickWork $work, int $delaySeconds = 0): void
+	public function queue(Work|QuickWork|LongWork $work, int $delaySeconds = 0): void
 	{
 		$this->workBus->dispatch($work, $delaySeconds > 0 ? [new DelayStamp($delaySeconds * 1000)] : []);
 	}

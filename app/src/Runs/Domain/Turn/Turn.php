@@ -49,6 +49,9 @@ class Turn
 	/** How hard the program may think, one of its effort levels (checked when queued), or null. */
 	private ?string $effort = null;
 
+	/** The model it runs on, one of its program's models (checked when queued), or null for the default. */
+	private ?string $model = null;
+
 	private function __construct(
 		private TurnId $id,
 		private ProjectId $projectId,
@@ -63,10 +66,11 @@ class Turn
 		$this->status = TurnStatus::Queued->value;
 	}
 
-	public static function queue(TurnId $id, ProjectId $projectId, string $projectKey, string $jobId, string $provider, string $message, ?string $resumedSessionId, \DateTimeImmutable $now, ?string $effort = null): self
+	public static function queue(TurnId $id, ProjectId $projectId, string $projectKey, string $jobId, string $provider, string $message, ?string $resumedSessionId, \DateTimeImmutable $now, ?string $effort = null, ?string $model = null): self
 	{
 		$turn = new self($id, $projectId, $projectKey, $jobId, $provider, self::validMessage($message), $resumedSessionId, $now, TurnPurpose::Answer);
 		$turn->effort = $effort;
+		$turn->model = $model;
 
 		return $turn;
 	}
@@ -194,6 +198,11 @@ class Turn
 	public function effort(): ?string
 	{
 		return $this->effort;
+	}
+
+	public function model(): ?string
+	{
+		return $this->model;
 	}
 
 	public function resumedSessionId(): ?string

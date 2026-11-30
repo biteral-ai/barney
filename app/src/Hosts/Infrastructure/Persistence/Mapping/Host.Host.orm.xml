@@ -17,6 +17,7 @@
         <field name="lastCheckAt" type="datetime_immutable" nullable="true"/>
         <field name="lastCheckOk" type="boolean" nullable="true"/>
         <field name="lastCheckReport" type="text" nullable="true"/>
+        <field name="image" type="string" length="120" nullable="true"/>
         <field name="createdAt" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

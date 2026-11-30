@@ -1,7 +1,7 @@
 /*
  * Settings, Appearance: the choices as cards, the chosen one ringed in the accent. A theme's
  * preview is drawn by its own variables (it carries data-barney-theme and data-bs-theme): a strip
- * of sidebar and a sheet with a bubble, two lines of text and an amber mark.
+ * of sidebar and a sheet with a bubble, two lines of text and a mark in the waiting colour.
  */
 .appearanceChoices { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem; }
 .appearanceChoices.isThree { grid-template-columns: repeat(3, minmax(0, 1fr)); }

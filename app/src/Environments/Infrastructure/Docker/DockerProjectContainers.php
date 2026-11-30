@@ -25,27 +25,37 @@ use App\Hosts\Application\Port\WorkHosts;
  */
 final readonly class DockerProjectContainers implements ProjectContainers
 {
-	public const string NETWORK = 'barney-projects';
 	public const string RUNTIME = 'sysbox-runc';
+
+	/**
+	 * How many processes and threads a project's container may hold, its own Docker's containers
+	 * included: plenty for a project's services, and a runaway one (or a fork bomb) stops there
+	 * instead of taking the host and every other project down with it.
+	 */
+	public const int PROCESSES = 16384;
 	private const string GITHUB_FINGERPRINT = 'SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU';
 
 	public function __construct(private WorkHosts $hosts)
 	{
 	}
 
-	public function create(EnvironmentSpec $spec): void
+	public function create(EnvironmentSpec $spec, ?callable $onOutput = null): void
 	{
-		$this->must($spec, ['build', '--quiet', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages, $spec->providerImage), 1800, 'The image could not be built');
+		// The build's own progress goes to whoever follows the step: a long build is seen to be alive.
+		$this->must($spec, ['build', '--progress', 'plain', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages, $spec->providerImage), 1800, 'The image could not be built', $onOutput);
 		foreach ($spec->volumes as $volume) {
 			$this->must($spec, ['volume', 'create', '--label', 'barney.project='.$spec->projectKey, $volume], null, 60, 'A volume could not be made');
 		}
-		if (!$this->docker($spec, ['network', 'inspect', self::NETWORK], null, 30)->succeeded()) {
-			$this->must($spec, ['network', 'create', self::NETWORK], null, 30, 'The network could not be made');
+		// A network of its own: a project's services are not reachable from another project's.
+		$network = self::network($spec->projectKey);
+		if (!$this->docker($spec, ['network', 'inspect', $network], null, 30)->succeeded()) {
+			$this->must($spec, ['network', 'create', '--label', 'barney.project='.$spec->projectKey, $network], null, 30, 'The network could not be made');
 		}
 		$this->docker($spec, ['rm', '--force', $spec->containerName], null, 120);
 
 		$run = ['run', '--detach', '--name', $spec->containerName, '--hostname', $spec->projectKey,
-			'--runtime', self::RUNTIME, '--restart', 'unless-stopped', '--network', self::NETWORK,
+			'--runtime', self::RUNTIME, '--restart', 'unless-stopped', '--network', $network,
+			'--pids-limit', (string) self::PROCESSES,
 			'--label', 'barney.project='.$spec->projectKey,
 			'--volume', $spec->volumes['docker'].':/var/lib/docker',
 			'--volume', $spec->volumes['work'].':/work',
@@ -85,7 +95,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		return trim($this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'cat', '/home/agent/.ssh/id_ed25519.pub'], null, 30, 'The deploy key could not be read')->output);
 	}
 
-	public function cloneOrFetch(EnvironmentSpec $spec): string
+	public function cloneOrFetch(EnvironmentSpec $spec, ?callable $onOutput = null): string
 	{
 		$exists = $this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'test', '-d', $spec->workingDirectory.'/.git'], null, 30)->succeeded();
 		// An existing clone is pointed at the project's repository first: the repository may have been
@@ -93,8 +103,8 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		// part of the script.
 		$arguments = $exists
 			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git remote set-url origin "$1" && git fetch --prune origin && git merge --ff-only @{u}', 'sh', $spec->repository]
-			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', $spec->repository, $spec->workingDirectory];
-		$result = $this->docker($spec, $arguments, null, 1800);
+			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', '--progress', $spec->repository, $spec->workingDirectory];
+		$result = $this->docker($spec, $arguments, null, 1800, $onOutput);
 		if (!$result->succeeded()) {
 			$why = $result->failure();
 			if (str_contains($why, 'Permission denied') || str_contains($why, 'Repository not found')) {
@@ -161,13 +171,21 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	/**
 	 * @param list<string> $arguments
 	 */
-	private function must(EnvironmentSpec $spec, array $arguments, ?string $input, int $timeout, string $what): DockerResult
+	private function must(EnvironmentSpec $spec, array $arguments, ?string $input, int $timeout, string $what, ?callable $onOutput = null): DockerResult
 	{
-		$result = $this->docker($spec, $arguments, $input, $timeout);
+		$result = $this->docker($spec, $arguments, $input, $timeout, $onOutput);
 		if (!$result->succeeded()) {
 			throw new ContainerFailure($what.': '.$result->failure());
 		}
 
 		return $result;
+	}
+
+	/**
+	 * The network of one project's container, `barney-<key>-net`.
+	 */
+	public static function network(string $projectKey): string
+	{
+		return 'barney-'.$projectKey.'-net';
 	}
 }

@@ -12,7 +12,7 @@
 		<link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
 		<link rel="icon" href="{{ asset('images/favicon-32.png') }}" type="image/png" sizes="32x32">
 		<link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
-		<script>
+		<script nonce="{{ csp_nonce() }}">
 			// The theme and the conversation font chosen in Settings, Appearance
 			// (assets/controllers/appearance_controller.js), applied before the first paint so the page
 			// never flashes.
@@ -49,9 +49,42 @@
 				window.barneyApplyTheme = apply;
 			})();
 		</script>
-		{% block importmap %}{{ importmap('app') }}{% endblock %}
+		{# Tabler, Barney's theme, then each component's own stylesheet (assets/styles/components/). #}
+		{% for stylesheet in [
+			'vendor/@tabler/core/dist/css/tabler.min.css',
+			'styles/themes.css',
+			'styles/base.css',
+			'styles/chat-fonts.css',
+			'styles/components/workspace.css',
+			'styles/components/brand.css',
+			'styles/components/avatar.css',
+			'styles/components/picture-field.css',
+			'styles/components/sidebar.css',
+			'styles/components/rows.css',
+			'styles/components/icon-button.css',
+			'styles/components/phases.css',
+			'styles/components/appearance.css',
+			'styles/components/log.css',
+			'styles/components/conversation.css',
+			'styles/components/meter.css',
+			'styles/components/tooltip.css',
+			'styles/components/picture-crop.css',
+			'styles/components/usage.css',
+			'styles/components/field.css',
+			'styles/components/form.css',
+			'styles/components/badge.css',
+			'styles/components/segments.css',
+			'styles/components/model.css',
+			'styles/components/effort.css',
+			'styles/components/facts.css',
+			'styles/components/status.css',
+			'styles/components/provider-choice.css',
+			'styles/components/dashboard.css',
+		] %}<link rel="stylesheet" href="{{ asset(stylesheet) }}">
+		{% endfor %}
+		{% block importmap %}{{ importmap('app', {nonce: csp_nonce()}) }}{% endblock %}
 	</head>
-	<body class="{% block body_class %}{% endblock %}">
+	<body class="{% block body_class %}{% endblock %}" data-controller="tooltip">
 		{% block body %}{% endblock %}
 	</body>
 </html>

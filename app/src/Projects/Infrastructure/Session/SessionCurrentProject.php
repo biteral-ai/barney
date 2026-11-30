@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 /**
  * Projects, Infrastructure: the current project, remembered in the person's session.
  *
- * A stale choice (a project removed since) falls back to the first project rather than failing,
- * so the person always lands somewhere. When people have accounts, the choice moves to the
+ * A stale choice (a project removed since) is no choice: the person lands on the dashboard and
+ * chooses again. When people have accounts, the choice moves to the
  * account so it follows them across browsers.
  */
 final readonly class SessionCurrentProject implements CurrentProject
@@ -40,9 +40,8 @@ final readonly class SessionCurrentProject implements CurrentProject
 			} catch (\InvalidArgumentException) {
 			}
 		}
-		$first = $this->projects->all()[0] ?? null;
 
-		return null === $first ? null : ProjectView::of($first);
+		return null;
 	}
 
 	public function choose(ProjectId $id): void
@@ -51,5 +50,10 @@ final readonly class SessionCurrentProject implements CurrentProject
 			throw new NotFound('No such project.');
 		}
 		$this->requests->getSession()->set(self::SESSION_KEY, $id->toString());
+	}
+
+	public function clear(): void
+	{
+		$this->requests->getSession()->remove(self::SESSION_KEY);
 	}
 }

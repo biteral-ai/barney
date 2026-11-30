@@ -10,7 +10,7 @@
 {% block body %}
 	{% set token = csrf_token(constant('App\\Environments\\Presentation\\Http\\ProjectsController::CSRF_ID')) %}
 	{% set empty_state = project is null and not adding %}
-	<twig:Page active="settings.projects" title="{{ project ? project.name : (adding ? 'settings.projects.new.title'|trans : 'settings.section.projects'|trans) }}" listTitle="{{ 'settings.section.projects'|trans }}" :heading="not empty_state">
+	<twig:Page active="settings.projects" title="{{ project ? project.name : (adding ? 'settings.projects.new.title'|trans : 'settings.section.projects'|trans) }}" listTitle="{{ 'settings.section.projects'|trans }}" :heading="not empty_state" :withList="not adding">
 		<twig:block name="actions">
 			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_projects_new') }}" title="{{ 'settings.projects.new.title'|trans }}" aria-label="{{ 'settings.projects.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
@@ -76,11 +76,7 @@
 				]" />
 
 				{% if environment.activity %}
-					<div class="d-flex align-items-center gap-2 mb-3">
-						<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
-						<strong>{{ ('settings.projects.running.' ~ environment.activity)|trans }}</strong>
-						<span class="text-secondary">{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|waited}) }}</span>
-					</div>
+					<twig:Working class="mb-3" label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|waited}) }}" />
 					{% if environment.activityLog %}<twig:Log text="{{ environment.activityLog }}" />{% endif %}
 				{% else %}
 					{% if environment.lastFailure %}<twig:Notice tone="danger" text="{{ environment.lastFailure }}" />{% endif %}

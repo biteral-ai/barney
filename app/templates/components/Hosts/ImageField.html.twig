@@ -1,0 +1,10 @@
+{#
+ # Hosts:ImageField (App\Hosts\Presentation\Twig\ImageField): a host's picture on its settings
+ # page, as a PictureField, a rounded square (a host's shape, as a project's is a hexagon and a
+ # person's a circle); greyed out without a bucket.
+ #}
+{% set host = this.host %}
+{% set problem = app.flashes('host-image')|first %}
+<twig:PictureField title="{{ 'settings.hosts.image.title'|trans }}" shape="square" name="{{ host.name }}" :connected="this.storageConnected" token="{{ this.CSRF_ID }}"
+	action="{{ path('hosts_image', {key: host.key}) }}" problem="{{ problem ?: null }}"
+	image="{{ host.image ? path('storage_file', {folder: 'host-images', name: host.image}) : null }}" />

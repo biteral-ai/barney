@@ -2,9 +2,10 @@
  # Sidebar: Barney's left column, Tabler's vertical sidebar on the page's own tone. Each area is
  # its own rounded block: the current project (Projects:Header: switch to another, its own
  # settings), its jobs (Jobs:List, `openJob` is the open one's id; the block that grows and
- # scrolls), Settings opening in place to the sections shared by every project, the week's use of
- # each AI provider, and who is signed in. Projects are not among Settings' sections: the project
- # at the top reaches its own settings ("...") and adds a project (its switch menu). `active` is `jobs` or `settings.<section>`.
+ # scrolls), the week's use of each AI provider, what belongs to the whole installation (the
+ # Dashboard, also reached from the logo; Settings opening in place to the sections shared by every
+ # project), and who is signed in. Projects are not among Settings' sections: the project
+ # at the top reaches its own settings ("...") and adds a project (its switch menu). `active` is `jobs`, `dashboard` or `settings.<section>`.
  #
  # The button beside the logo folds the column into a rail of icons and badges, and back
  # (sidebar_controller.js; remembered by the browser as `barney.sidebar`, applied before the first
@@ -13,6 +14,9 @@
  # for the person, Settings, the week's use as a number, and the person's picture. Pointing at the
  # rail unfolds the whole column over the page while it is used. Each component draws its own rail
  # form in its own stylesheet.
+ #
+ # With no project chosen (Barney opened at its root) the project, its jobs and the week's use are
+ # left out: their place holds every project to choose from (Projects:Choose).
  #}
 {% props active, openJob = null %}
 {# A project's own pages are reached from Projects:Header, so Settings stays closed on them. #}
@@ -23,15 +27,26 @@
 			<span class="navbar-toggler-icon"></span>
 		</button>
 		<div class="navbar-brand navbar-brand-autodark sidebarTop">
-			<a href="{{ path('jobs_new') }}" class="text-reset text-decoration-none"><twig:Brand /></a>
+			<a href="{{ path('home') }}" class="text-reset text-decoration-none" title="{{ 'nav.dashboard'|trans }}"><twig:Brand /></a>
 			<twig:IconButton icon="tabler:chevron-left" label="{{ 'nav.fold'|trans }}" class="sidebarFold" data-action="sidebar#fold" />
 			<twig:IconButton icon="tabler:chevron-right" label="{{ 'nav.unfold'|trans }}" class="sidebarUnfold" data-action="sidebar#unfold" />
 		</div>
 		<div class="collapse navbar-collapse" id="sidebar-menu">
-			<section class="sidebarBlock"><twig:Projects:Header /></section>
-			<section class="sidebarBlock sidebarJobs"><twig:Jobs:List :current="openJob" /></section>
+			{% if current_project() %}
+				<section class="sidebarBlock"><twig:Projects:Header /></section>
+				<section class="sidebarBlock sidebarJobs"><twig:Jobs:List :current="openJob" /></section>
+				<twig:Providers:Usage class="sidebarBlock" />
+			{% else %}
+				<section class="sidebarBlock sidebarJobs"><twig:Projects:Choose /></section>
+			{% endif %}
 			<section class="sidebarBlock">
 				<ul class="navbar-nav">
+					<li class="nav-item{{ active == 'dashboard' ? ' active' }}">
+						<a class="nav-link" href="{{ path('dashboard') }}" title="{{ 'nav.dashboard'|trans }}"{% if active == 'dashboard' %} aria-current="page"{% endif %}>
+							<span class="nav-link-icon">{{ ux_icon('tabler:hexagons', {class: 'icon'}) }}</span>
+							<span class="nav-link-title">{{ 'nav.dashboard'|trans }}</span>
+						</a>
+					</li>
 					<li class="nav-item dropdown sidebarSettings{{ in_settings ? ' active' }}">
 						<a class="nav-link dropdown-toggle{{ in_settings ? ' show' }}" href="#sidebar-settings" data-bs-toggle="dropdown" data-bs-auto-close="false" role="button" aria-expanded="{{ in_settings ? 'true' : 'false' }}" title="{{ 'nav.settings'|trans }}">
 							<span class="nav-link-icon">{{ ux_icon('tabler:settings', {class: 'icon'}) }}</span>
@@ -49,7 +64,6 @@
 					</li>
 				</ul>
 			</section>
-			<twig:Providers:WeeklyLimit class="sidebarBlock" />
 			<section class="sidebarBlock"><ul class="navbar-nav"><twig:Access:Me /></ul></section>
 		</div>
 	</div>

@@ -22,16 +22,18 @@ use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use App\Runs\Application\Command\CheckProviderCommand;
 use App\Runs\Application\Command\CheckProviderWork;
 use App\Runs\Application\Command\CheckProviderWorkHandler;
+use App\Runs\Application\Command\TurnStepper;
 use App\Runs\Application\Port\TurnRunner;
 use App\Runs\Application\Query\ProviderCheckQuery;
 use App\Runs\Application\Query\ProviderCheckView;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
-use App\Shared\Application\Bus\QuickWork;
 use App\Shared\Application\Bus\Work;
 use App\Shared\Application\Bus\WorkQueue;
-use App\Tests\Environments\Application\StandInContainers;
 use App\Tests\Support\FreshDatabase;
+use App\Tests\Support\RecordedWork;
+use App\Tests\Support\StandInContainers;
+use App\Tests\Support\StandInRunner;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -92,21 +94,6 @@ final class CheckingAProviderTest extends KernelTestCase
 		$again = $queue->queued[2] ?? null;
 		self::assertNotNull($again);
 		self::assertInstanceOf(CheckProviderWork::class, $again['work']);
-		self::assertSame(1, $again['work']->waited);
-		self::assertSame(CheckProviderWorkHandler::WAIT, $again['delay']);
-	}
-}
-
-/**
- * A work queue that keeps what it is given, with its delay, and runs nothing.
- */
-final class RecordedWork implements WorkQueue
-{
-	/** @var list<array{work: Work|QuickWork, delay: int}> */
-	public array $queued = [];
-
-	public function queue(Work|QuickWork $work, int $delaySeconds = 0): void
-	{
-		$this->queued[] = ['work' => $work, 'delay' => $delaySeconds];
+		self::assertSame(TurnStepper::WAIT, $again['delay'], 'It looks again a little later');
 	}
 }

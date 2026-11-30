@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Runs\Presentation\Http;
 
-use App\Environments\Application\Command\SwitchProviderCommand;
 use App\Environments\Application\Query\EnvironmentSummaries;
-use App\Environments\Application\Query\EnvironmentSummary;
 use App\Environments\Application\Query\ListEnvironmentsQuery;
 use App\Hosts\Application\Query\HostsView;
 use App\Hosts\Application\Query\ListHostsQuery;
+use App\Projects\Application\Query\FindProjectByKeyQuery;
 use App\Projects\Application\Query\ListProjectsQuery;
 use App\Projects\Application\Query\ProjectsView;
 use App\Projects\Application\Query\ProjectView;
@@ -19,6 +18,7 @@ use App\Providers\Application\Query\ListProvidersQuery;
 use App\Providers\Application\Query\ProvidersView;
 use App\Providers\Application\Query\ProviderView;
 use App\Runs\Application\Command\CheckProviderCommand;
+use App\Runs\Application\Command\InstallProviderCommand;
 use App\Runs\Application\Query\ProviderCheckQuery;
 use App\Runs\Application\Query\ProviderCheckView;
 use App\Shared\Application\Bus\CommandBus;
@@ -36,13 +36,13 @@ use Twig\Environment;
 /**
  * Runs, Presentation: the last steps of the wizard that adds a provider
  * (docs/decisions/2026-11-29-provider-wizard.md), after its name and key (Providers'
- * ProvidersController). Projects: the projects with an environment, ticked ones switch to the
- * provider (Environments rebuilds each container, keeping its clone and setup). Check: once the
- * first of them is rebuilt, the provider answers one short question there (CheckProviderCommand);
- * a credential it refuses can be replaced and checked again. Which projects were switched travels
- * in the address (`projects`), so the page shows their rebuilds and the check, following them
- * until they end (refresh_controller.js). Skipping, or a switch with no project, ends at the
- * provider's page.
+ * ProvidersController). Projects: the projects with an environment; the ticked ones are installed
+ * all at once or not at all (InstallProviderCommand: each environment rebuilt, keeping its clone
+ * and setup, then the provider checked in the first one cloned). A credential the check shows
+ * refused can be replaced and checked again. Which projects to show travels in the address
+ * (`projects`): only what the page shows, never what is done, which is the commands' to decide.
+ * The page follows the rebuilds and the check until they end (refresh_controller.js). Skipping,
+ * or installing on no project, ends at the provider's page.
  */
 final readonly class ProviderSetupController
 {
@@ -75,8 +75,8 @@ final readonly class ProviderSetupController
 			$this->guard->check($request, self::CSRF_ID);
 			try {
 				return match ($request->request->getString('action')) {
-					'install' => $this->install($key, $this->chosen(implode(',', array_filter($request->request->all('projects'), \is_string(...))), $candidates), $environments),
-					'key' => $this->checkAgain($request, $key, $chosen, $environments),
+					'install' => $this->install($key, $this->chosen(implode(',', array_filter($request->request->all('projects'), \is_string(...))), $candidates)),
+					'key' => $this->checkAgain($request, $key, $chosen),
 					default => new RedirectResponse($this->urls->generate('settings_provider', ['key' => $key])),
 				};
 			} catch (DomainException|\InvalidArgumentException|\RuntimeException $refused) {
@@ -101,64 +101,38 @@ final readonly class ProviderSetupController
 	}
 
 	/**
-	 * Switches each chosen project to the provider (a rebuild each), then queues the check in the
-	 * first that has its repository cloned (a turn needs the clone).
+	 * Installs the provider on the projects chosen (InstallProviderCommand: all or none), then
+	 * follows them.
 	 *
-	 * @param list<ProjectView>                 $chosen
-	 * @param array<string, EnvironmentSummary> $environments
+	 * @param list<ProjectView> $chosen
 	 */
-	private function install(string $key, array $chosen, array $environments): Response
+	private function install(string $key, array $chosen): Response
 	{
 		if ([] === $chosen) {
 			return new RedirectResponse($this->urls->generate('settings_provider', ['key' => $key]));
 		}
-		// Refused before any switch, so a busy environment never leaves the others half done.
-		foreach ($chosen as $project) {
-			if (null !== ($environments[$project->key]->activity ?? null)) {
-				throw new \RuntimeException($project->name.' is busy with another step. Try again once it ends.');
-			}
-		}
-		foreach ($chosen as $project) {
-			$this->commands->dispatch(new SwitchProviderCommand($project->key, $key));
-		}
-		$checked = $this->checkable($chosen, $environments);
-		if (null !== $checked) {
-			$this->commands->dispatch(new CheckProviderCommand($key, $checked->id, $checked->key));
-		}
+		$keys = array_map(static fn (ProjectView $project): string => $project->key, $chosen);
+		$this->commands->dispatch(new InstallProviderCommand($key, $keys));
 
-		return new RedirectResponse($this->urls->generate('settings_provider_setup', ['key' => $key, 'projects' => implode(',', array_map(static fn (ProjectView $project): string => $project->key, $chosen))]));
+		return new RedirectResponse($this->urls->generate('settings_provider_setup', ['key' => $key, 'projects' => implode(',', $keys)]));
 	}
 
 	/**
-	 * Stores the credential typed after a refused check and checks again.
+	 * Stores the credential typed after a refused check and checks again, in the project the last
+	 * check ran in.
 	 *
-	 * @param list<ProjectView>                 $chosen
-	 * @param array<string, EnvironmentSummary> $environments
+	 * @param list<ProjectView> $chosen
 	 */
-	private function checkAgain(Request $request, string $key, array $chosen, array $environments): Response
+	private function checkAgain(Request $request, string $key, array $chosen): Response
 	{
 		$this->commands->dispatch(new SetProviderCredentialCommand($key, $request->request->getString('credentialKind'), $request->request->getString('credential')));
-		$checked = $this->checkable($chosen, $environments);
-		if (null !== $checked) {
-			$this->commands->dispatch(new CheckProviderCommand($key, $checked->id, $checked->key));
+		$last = $this->queries->ask(new ProviderCheckQuery($key), ProviderCheckView::class)->project;
+		if (null !== $last) {
+			$project = $this->queries->ask(new FindProjectByKeyQuery($last), ProjectView::class);
+			$this->commands->dispatch(new CheckProviderCommand($key, $project->id, $project->key));
 		}
 
 		return new RedirectResponse($this->urls->generate('settings_provider_setup', ['key' => $key, 'projects' => implode(',', array_map(static fn (ProjectView $project): string => $project->key, $chosen))]));
-	}
-
-	/**
-	 * @param list<ProjectView>                 $chosen
-	 * @param array<string, EnvironmentSummary> $environments
-	 */
-	private function checkable(array $chosen, array $environments): ?ProjectView
-	{
-		foreach ($chosen as $project) {
-			if (\in_array($environments[$project->key]->stage ?? null, ['cloned', 'ready'], true)) {
-				return $project;
-			}
-		}
-
-		return null;
 	}
 
 	/**

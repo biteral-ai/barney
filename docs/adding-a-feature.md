@@ -20,9 +20,14 @@ list).
 5. **Templates** compose components only; a new visual need is a new or extended component
    (documented in `templates/components/README.md`), never page CSS. Every word through
    `translations/`.
-6. **Tests** only where the policy says (CLAUDE.md, rule 14), each stating what it protects.
-7. **`task ci`**: style, static analysis, both deptrac configs, schema validation, Twig, container
+6. **Security and reliability**: check what the feature adds against each principle of the
+   plugin's standing rules, using the mechanism Barney's `CLAUDE.md` names for it: each new form
+   carries its token, each sensitive one `<twig:Access:Confirm />`; each read and write takes the
+   project; nothing slow runs in the request; nothing started stays open on a failure; no inline
+   script or handler; every value reaching a shell is checked.
+7. **Tests** only where the policy says (CLAUDE.md, rule 14), each stating what it protects.
+8. **`task ci`**: style, static analysis, both deptrac configs, schema validation, Twig, container
    and YAML lint, tests. Fix the cause, never add an ignore.
-8. **Docs in the same change**: the context's `CLAUDE.md`, `docs/context-map.md`,
+9. **Docs in the same change**: the context's `CLAUDE.md`, `docs/context-map.md`,
    `docs/architecture.md` if the architecture moved, a decision file for any choice the owner
    should find later.

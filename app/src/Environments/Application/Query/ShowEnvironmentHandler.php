@@ -36,10 +36,13 @@ final readonly class ShowEnvironmentHandler
 	{
 		$environment = $this->step->environmentOf($query->project);
 		$host = $this->queries->ask(new FindHostQuery($environment->hostId()), HostView::class);
-		try {
-			$running = $this->containers->isRunning(EnvironmentSpec::of($environment));
-		} catch (DomainException|\RuntimeException) {
-			$running = null;
+		$running = null;
+		if ($query->askHost) {
+			try {
+				$running = $this->containers->isRunning(EnvironmentSpec::of($environment));
+			} catch (DomainException|\RuntimeException) {
+				$running = null;
+			}
 		}
 
 		return new EnvironmentView(

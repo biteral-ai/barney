@@ -23,6 +23,19 @@ interface TurnRepository
 	public function lastCheckOf(string $provider): ?Turn;
 
 	/**
+	 * Whether a turn of the project's runs now (started, not ended).
+	 */
+	public function anyRunningIn(string $projectKey): bool;
+
+	/**
+	 * Turns still open that should have ended: running since before `$startedBefore`, or queued
+	 * since before `$queuedBefore`.
+	 *
+	 * @return list<Turn>
+	 */
+	public function stale(\DateTimeImmutable $startedBefore, \DateTimeImmutable $queuedBefore): array;
+
+	/**
 	 * The job's turns, oldest first.
 	 *
 	 * @return list<Turn>

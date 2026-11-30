@@ -14,11 +14,16 @@ final readonly class SetBackupPassphraseCommand implements Command
 {
 	public const int MIN_LENGTH = 12;
 
+	/**
+	 * @param string $current the passphrase in use, which a new one replaces only when it is given
+	 */
 	public function __construct(
 		#[\SensitiveParameter]
 		public string $passphrase,
 		#[\SensitiveParameter]
 		public string $again,
+		#[\SensitiveParameter]
+		public string $current = '',
 	) {
 	}
 }

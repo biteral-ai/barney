@@ -107,6 +107,6 @@ final readonly class ManageJobsController
 	{
 		$back = $request->request->getString('back');
 
-		return 1 === preg_match('#^/(?!/)[^\s\\\\]*$#', $back) ? $back : null;
+		return 1 === preg_match('#^/(?!/)[^\s\\\\]*$#D', $back) ? $back : null;
 	}
 }

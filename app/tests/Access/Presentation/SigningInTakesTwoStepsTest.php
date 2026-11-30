@@ -89,6 +89,21 @@ final class SigningInTakesTwoStepsTest extends WebTestCase
 		self::assertSame($wrongPassword, $unknownEmail, 'The page must not tell whether the email exists');
 	}
 
+	public function testChangingAddressDoesNotGiveMorePasswordTries(): void
+	{
+		$person = self::person();
+		for ($try = 1; $try <= 20; ++$try) {
+			$this->browser->setServerParameter('REMOTE_ADDR', '192.0.2.'.$try);
+			$this->passwordStep($person['email'], 'guess number '.$try);
+		}
+
+		$this->browser->setServerParameter('REMOTE_ADDR', '198.51.100.7');
+		$this->passwordStep($person['email'], $person['password']);
+		self::assertResponseRedirects('/sign-in', null, 'The account has run out of tries, whatever the address');
+		$this->browser->request('GET', '/');
+		self::assertResponseRedirects('/sign-in');
+	}
+
 	public function testARecoveryCodeOpensBarneyOnce(): void
 	{
 		$person = self::person();

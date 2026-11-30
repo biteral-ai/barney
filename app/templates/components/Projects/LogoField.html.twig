@@ -4,6 +4,6 @@
  #}
 {% set project = this.project %}
 {% set problem = app.flashes('logo')|first %}
-<twig:PictureField title="{{ 'projects.logo.title'|trans }}" name="{{ project.name }}" :connected="this.storageConnected" token="{{ this.CSRF_ID }}"
+<twig:PictureField title="{{ 'projects.logo.title'|trans }}" shape="hexagon" name="{{ project.name }}" :connected="this.storageConnected" token="{{ this.CSRF_ID }}"
 	action="{{ path('projects_logo', {key: project.key}) }}" problem="{{ problem ?: null }}"
 	image="{{ project.logo ? path('storage_file', {folder: 'project-logos', name: project.logo}) : null }}" />

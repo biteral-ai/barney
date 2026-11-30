@@ -45,6 +45,9 @@ final readonly class TryTurnConsoleCommand
 		foreach ($outcome->tokens as $tokens) {
 			$io->writeln(\sprintf('%s: %s in, %s out, %s read from cache, %s written to cache', $tokens->model, number_format($tokens->input), number_format($tokens->output), number_format($tokens->cacheRead), number_format($tokens->cacheWrite)));
 		}
+		if (null !== $outcome->cost) {
+			$io->writeln('Cost, as the program reckons it: $'.number_format($outcome->cost, 4));
+		}
 		if (null !== $outcome->limits && null !== $outcome->limits->weeklyUtilization) {
 			$io->writeln('Weekly limit used: '.round($outcome->limits->weeklyUtilization * 100).'%');
 		}

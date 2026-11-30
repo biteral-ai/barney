@@ -52,6 +52,47 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
     format, a limit, "it cannot change later"). No advice, no explaining how Barney works inside,
     nothing the label, the placeholder or the page's title already says. When unsure, leave it out.
 
+## Security and reliability
+
+The principles are the plugin's standing rules (section "Security and reliability"); this is how
+Barney meets each one, built by the hardening of 2026-11-29
+(`docs/decisions/2026-11-29-hardening.md`). Use these, never a second way around them. No gaps are
+known.
+
+- **Escaped**: Twig's autoescape; `|markdown` for an agent's text (`MarkdownExtension`,
+  `SafeLinkRenderer`). Never `|raw` on it.
+- **Scripts**: `ContentSecurityPolicy` and `SecurityHeadersListener` on every answer; an inline
+  script carries `nonce="{{ csp_nonce() }}"`; behaviour is a Stimulus controller. A new stylesheet
+  is a `<link>` in `base.html.twig`'s list, never an import in `app.js` (it would become a `data:`
+  module the policy refuses).
+- **Forms**: `FormGuard`. `EveryFormNeedsItsTokenTest` reads the router, so a new route is covered
+  without touching the test.
+- **Confirmed**: `<twig:Access:Confirm />` in the form, `ConfirmIdentityCommand` in the controller
+  before anything else.
+- **Limited**: a named limiter in `rate_limiter.yaml`; sign-in through `SignInLimiter`.
+- **Scoped**: every read and write takes the project; another project's item is `NotFound`. A new
+  write gets its case in `WritesReachTheirOwnProjectTest`. Each project's container has its own
+  network and process cap (`DockerProjectContainers`).
+- **Secrets**: `Secrets` (sealed at rest); `RedactSecretsProcessor` keeps them out of the logs (a
+  new secret field its `SECRET_KEYS` does not match is added there).
+- **Validated**: patterns end in `$/D`; values for a shell or a container are checked against their
+  shape; an agent's message goes after `--`.
+- **Capped**: `BackupCipher` (encrypted, bound to the backup's name and manifest), the caps in
+  `BackupFiles` and `Images`, `TurnStepper::CHUNK` and `MAX_JOURNAL` for what a host prints.
+- **Queued**: `WorkQueue`; long work is a step that queues itself again (`TurnStepper`, `LongWork`
+  on the `steps` transport). A part that refreshes uses `refresh_controller.js` (an `id`,
+  `data-refresh-slot`, `data-refresh-also`), and its controller asks nothing slow of a host on a
+  refresh (`X-Requested-With: refresh`).
+- **Closed**: `TurnStepper` fails, stops (whole process group) and tidies on any failure;
+  `ExpireStaleTurns` sweeps every five minutes; failed messages go to the `failed` transport.
+- **Atomic**: one command for several aggregates (`AddProjectWithEnvironmentCommand`); a change
+  while in use is refused (`TurnsInProgress`, an environment's `busy`).
+- **Tested**: each measure's test is named above or in its context's note.
+- **Clean**: the ports as `AgentProgram` was split (`ProgramRelease`, `ProgramCredentials`,
+  `TurnDriver`, `TurnReader`); a shared policy is one class (`CredentialPolicy`), a shared read
+  model one builder (`ProviderViews`); stand-ins used twice live in `tests/Support`; a translation
+  key built from a value gets its list in `TranslationKeysTest`.
+
 ## House style
 
 - **Tabs** for indentation in PHP, Twig, JS and CSS (php-cs-fixer enforces it for PHP). YAML uses
@@ -98,7 +139,7 @@ its production is off limits, reads included.
   every stored secret unreadable. And what already exists on a work host keeps the name it was given
   there (sarge's Linux account `lenny`, the host's `unix_user`). `docs/decisions/2026-11-28-barney.md`.
 - **The worker runs code it loaded at start.** After changing PHP code or clearing the dev cache,
-  restart them (`docker restart barney-worker barney-worker-quick`; `task up` does it). It stops cleanly after the step
+  restart them (`docker restart barney-worker barney-worker-quick barney-worker-steps`; `task up` does it). It stops cleanly after the step
   it is doing (pcntl), at most ten minutes.
 - **Settings is the way in** for hosts, providers, projects, instructions and people; the console
   commands stay for scripts and recovery.

@@ -17,11 +17,7 @@
 			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_providers_new') }}" title="{{ 'settings.providers.new.title'|trans }}" aria-label="{{ 'settings.providers.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
 		<twig:block name="list">
-			<div class="barneyRows pt-1">
-				{% for each in providers %}
-					<twig:Settings:ListItem href="{{ path('settings_provider', {key: each.key}) }}" title="{{ each.name }}" icon="{{ each.kind|provider_logo }}" line="{{ ('settings.providers.kind.' ~ each.kind)|trans ~ ' ' ~ each.version }}" status="{{ each.credentialKind ? 'ok' : 'waiting' }}" :active="each.key == provider.key" />
-				{% endfor %}
-			</div>
+			<twig:Providers:List :providers="providers" active="{{ provider.key }}" />
 		</twig:block>
 
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
@@ -61,11 +57,7 @@
 				{% for project in chosen %}
 					{% set environment = environments[project.key] %}
 					{% if environment.activity is not null %}
-						<div class="d-flex align-items-center gap-2 mb-2">
-							<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
-							<strong>{{ project.name }}</strong>
-							<span class="text-secondary">{{ 'settings.providers.setup.rebuilding'|trans({host: hosts[environment.host] ?? environment.host}) }}</span>
-						</div>
+						<twig:Working class="mb-2" label="{{ project.name }}" detail="{{ 'settings.providers.setup.rebuilding'|trans({host: hosts[environment.host] ?? environment.host}) }}" />
 						{% if environment.activityLog %}<twig:Log text="{{ environment.activityLog }}" />{% endif %}
 					{% elseif environment.rebuildNeeded %}
 						<twig:Status state="problem" text="{{ 'settings.providers.setup.failed'|trans({project: project.name}) }}" />
@@ -80,10 +72,7 @@
 				{% if not rebuilding %}
 					{% set checkedIn = (chosen|filter(project => project.key == check.project)|first).name ?? check.project %}
 					{% if check.open %}
-						<div class="d-flex align-items-center gap-2 mt-3 mb-2">
-							<span class="spinner-border spinner-border-sm text-primary" role="status"></span>
-							<strong>{{ 'settings.providers.setup.asking'|trans({name: provider.name, project: checkedIn}) }}</strong>
-						</div>
+						<twig:Working class="mt-3 mb-2" label="{{ 'settings.providers.setup.asking'|trans({name: provider.name, project: checkedIn}) }}" />
 					{% elseif 'finished' == check.status %}
 						<twig:Status class="mt-3" text="{{ 'settings.providers.setup.answered'|trans({name: provider.name, project: checkedIn, reply: check.reply|default('')|trim|slice(0, 80), tokens: check.tokens}) }}" />
 					{% elseif 'failed' == check.status %}

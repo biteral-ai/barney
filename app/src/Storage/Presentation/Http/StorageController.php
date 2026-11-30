@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Storage\Presentation\Http;
 
+use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
@@ -12,7 +13,11 @@ use App\Storage\Application\Command\ConnectStorageCommand;
 use App\Storage\Application\Command\DisconnectStorageCommand;
 use App\Storage\Application\Query\StorageStatusQuery;
 use App\Storage\Application\Query\StorageStatusView;
+use App\Storage\Application\Query\StorageUsageQuery;
+use App\Storage\Application\Query\StorageUsageView;
 use App\Storage\Domain\Connection\StorageService;
+use App\Storage\Domain\StorageNotConnected;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +43,7 @@ final readonly class StorageController
 		private FormGuard $guard,
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
+		private Security $security,
 	) {
 	}
 
@@ -49,6 +55,8 @@ final readonly class StorageController
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
 			try {
+				// Another bucket would receive every backup, the installation's key with it.
+				$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
 				if ('disconnect' === $request->request->getString('action')) {
 					$this->commands->dispatch(new DisconnectStorageCommand());
 					$this->flash($request, 'settings.storage.disconnected');
@@ -79,8 +87,16 @@ final readonly class StorageController
 		$service = StorageService::tryFrom($request->query->getString('service'))
 			?? StorageService::tryFrom(\is_string($form['service'] ?? null) ? $form['service'] : '')
 			?? (null === $storage->service ? null : StorageService::tryFrom($storage->service));
+		$usage = null;
+		if ($storage->connected) {
+			try {
+				$usage = $this->queries->ask(new StorageUsageQuery(), StorageUsageView::class);
+			} catch (StorageNotConnected) {
+			}
+		}
 		$response = new Response($this->twig->render('settings/storage.html.twig', [
 			'storage' => $storage,
+			'usage' => $usage,
 			'service' => $service?->value,
 			'services' => array_map(static fn (StorageService $each): string => $each->value, StorageService::cases()),
 			'problem' => $problem,

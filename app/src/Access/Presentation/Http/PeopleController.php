@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Access\Presentation\Http;
 
+use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Access\Application\Command\InvitePersonCommand;
 use App\Access\Application\Query\ListPeopleQuery;
 use App\Access\Application\Query\PeopleView;
@@ -11,6 +12,7 @@ use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Presentation\Http\FormGuard;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -33,6 +35,7 @@ final readonly class PeopleController
 		private FormGuard $guard,
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
+		private Security $security,
 	) {
 	}
 
@@ -52,6 +55,8 @@ final readonly class PeopleController
 			$this->guard->check($request, self::CSRF_ID);
 			$email = $request->request->getString('email');
 			try {
+				// Inviting someone again replaces their access: a session alone must not do it.
+				$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
 				$token = $this->commands->dispatch(new InvitePersonCommand($email, $request->request->getString('name')));
 				\assert(\is_string($token));
 				$link = $this->urls->generate('access_setup', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);

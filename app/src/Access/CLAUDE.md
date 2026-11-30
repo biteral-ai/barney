@@ -43,9 +43,20 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   `SetProfileImageCommand`, `RemoveProfileImageCommand`): drawn again as a 256-pixel WebP square,
   stored through the Storage context in `profile-images/`; the person keeps only the file name.
   Shown by `Access:Me` and in Settings, People. Refused without a bucket.
-- **Configuration**: `config/packages/security.yaml` (firewall, access rules, sign-in throttling:
-  five tries per email and address per 15 minutes), `scheb_2fa.yaml` (the second step, code reuse
-  refused for 90 s), `rate_limiter.yaml` (second step, setup links), `config/routes/scheb_2fa.yaml`.
+- **Configuration**: `config/packages/security.yaml` (firewall, access rules, sign-in throttling
+  by `Infrastructure/Security/SignInLimiter`: 25 tries per address and 5 per account and address per
+  15 minutes, and 20 per account from any address per hour, so changing address gives no more
+  guesses), `scheb_2fa.yaml` (the second step, code reuse refused for 90 s), `rate_limiter.yaml`
+  (sign-in, second step, identity confirmation, setup links), `config/routes/scheb_2fa.yaml`. The
+  counts and the used codes live in the cache pools under `var/state/cache` (`cache.yaml`), which a
+  cache clear leaves alone, and are taken under a lock (`lock.yaml`).
+- **Confirming who you are** (`ConfirmIdentityCommand`, `IdentityNotConfirmed`): the signed-in
+  person's password and authenticator code (no code when `SecondStep` says the installation asks
+  none), five tries per 15 minutes (`ConfirmationThrottle`). Asked by `Access:Confirm` in the forms
+  that could hand Barney over: inviting someone (People), connecting or disconnecting a bucket
+  (Storage), changing the backups' passphrase and restoring (Backups).
+- **An unknown email takes as long as a wrong password**: `PersonUserProvider` checks it against a
+  fixed hash (`NOBODY`) before refusing, so timing does not tell whether an email exists.
 - Table `access_person`. No other context depends on Access: the firewall keeps their pages behind
   it.
 

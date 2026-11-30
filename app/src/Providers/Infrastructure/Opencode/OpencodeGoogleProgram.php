@@ -31,18 +31,19 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * Paid with a Google AI Studio API key (GEMINI_API_KEY), billed per token: there is no subscription
  * and no usage limit to report. opencode names no model in its output, so the tokens are put on
- * the model the turn was started with.
+ * the model the turn was started with. Each step says what it cost (opencode's own reckoning from
+ * the models' list prices); the turn's cost is their sum.
  */
 final readonly class OpencodeGoogleProgram implements AgentProgram
 {
 	public const string RELEASES = 'https://api.github.com/repos/anomalyco/opencode/releases/tags/v';
 	public const string ASSET = 'opencode-linux-x64-baseline.tar.gz';
 
-	/** The model a provider runs when it names none (opencode's own default is not Google's). */
-	public const string DEFAULT_MODEL = 'gemini-4-neon';
-
 	/** The agent every turn runs as, defined in the turn's configuration. */
 	public const string AGENT = 'barney';
+
+	/** opencode's tools in the words every program's progress uses (AgentProgram::describeProgress). */
+	private const array ACTIONS = ['read' => 'Read', 'grep' => 'Grep', 'glob' => 'Glob', 'list' => 'Glob', 'skill' => 'Skill'];
 
 	/** opencode's permissions for ToolAccess::ReadOnly, after denying everything. */
 	public const array READ_ONLY_PERMISSIONS = ['read', 'glob', 'grep', 'list', 'skill'];
@@ -55,18 +56,22 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 
 	public function releaseChecksum(string $version): string
 	{
-		if (1 !== preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+		if (1 !== preg_match('/^\d+\.\d+\.\d+$/D', $version)) {
 			throw new \InvalidArgumentException('A version is three numbers, like 1.19.6.');
 		}
 		$release = $this->http->request('GET', self::RELEASES.$version, ['timeout' => 20, 'headers' => ['Accept' => 'application/vnd.github+json', 'User-Agent' => 'barney']]);
-		if (200 !== $release->getStatusCode()) {
+		$status = $release->getStatusCode();
+		if (403 === $status || 429 === $status) {
+			throw new \RuntimeException('GitHub refused to answer for now (it limits how often it is asked without an account). Try again in an hour.');
+		}
+		if (200 !== $status) {
 			throw new \RuntimeException('opencode '.$version.' was not found on its GitHub releases.');
 		}
 		$assets = $release->toArray()['assets'] ?? null;
 		foreach (\is_array($assets) ? $assets : [] as $asset) {
 			if (\is_array($asset) && self::ASSET === ($asset['name'] ?? null)) {
 				$digest = $asset['digest'] ?? null;
-				if (\is_string($digest) && 1 === preg_match('/^sha256:([a-f0-9]{64})$/', $digest, $match)) {
+				if (\is_string($digest) && 1 === preg_match('/^sha256:([a-f0-9]{64})$/D', $digest, $match)) {
 					return $match[1];
 				}
 			}
@@ -113,17 +118,34 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 		return [];
 	}
 
-	public function turnCommand(TurnRequest $request, ?string $model): array
+	public function turnCommand(TurnRequest $request, string $model): array
 	{
 		$command = ['env', 'OPENCODE_CONFIG_CONTENT='.json_encode($this->configuration($request), \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR),
-			'opencode', 'run', '--format', 'json', '--agent', self::AGENT, '--model', self::PROVIDER.'/'.($model ?? self::DEFAULT_MODEL)];
+			'opencode', 'run', '--format', 'json', '--agent', self::AGENT, '--model', self::PROVIDER.'/'.$model];
 		if (null !== $request->sessionId) {
-			array_push($command, '--session', $request->sessionId);
+			array_push($command, '--session', self::session($request->sessionId) ?? throw new \InvalidArgumentException('That is not an opencode session.'));
 		}
 		// After `--`, a message that starts with a dash is still the message.
 		array_push($command, '--', $request->message);
 
 		return $command;
+	}
+
+	/**
+	 * Google's models in opencode's catalog, without its `google/` prefix (added in turnCommand()).
+	 * Gemini 4 Neon is the default: opencode's own default is not Google's.
+	 */
+	public function models(): array
+	{
+		return [
+			'gemini-4-neon' => 'Gemini 4 Neon',
+			'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash Lite',
+		];
+	}
+
+	public function defaultModel(): string
+	{
+		return 'gemini-4-neon';
 	}
 
 	/**
@@ -140,7 +162,10 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 		return null;
 	}
 
-	public function reportsLimits(): bool
+	/**
+	 * Paid per token with an API key: no windows, only what Google bills.
+	 */
+	public function reportsLimits(CredentialKind $kind): bool
 	{
 		return false;
 	}
@@ -162,7 +187,7 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 			if ('tool_use' === ($event['type'] ?? null) && \is_string($part['tool'] ?? null)) {
 				$input = \is_array($part['state'] ?? null) && \is_array($part['state']['input'] ?? null) ? $part['state']['input'] : [];
 				$subject = $input['filePath'] ?? $input['pattern'] ?? $input['name'] ?? $input['path'] ?? '';
-				$described[] = $part['tool'].(\is_string($subject) && '' !== $subject ? ' '.mb_substr($subject, 0, 160) : '');
+				$described[] = (self::ACTIONS[$part['tool']] ?? $part['tool']).(\is_string($subject) && '' !== $subject ? ' '.mb_substr($subject, 0, 160) : '');
 			} elseif ('text' === ($event['type'] ?? null) && \is_string($part['text'] ?? null) && '' !== trim($part['text'])) {
 				$described[] = '“'.mb_substr(trim((string) preg_replace('/\s+/', ' ', $part['text'])), 0, 160).'”';
 			}
@@ -176,19 +201,20 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 	 * calls). The tokens are the sum of every step's: opencode counts input without the cached part,
 	 * and output without the reasoning, which is billed as output, so both are added to output here.
 	 */
-	public function readTurn(string $output, ?string $model): TurnOutcome
+	public function readTurn(string $output, string $model): TurnOutcome
 	{
 		$texts = [];
 		$sessionId = null;
 		$errored = false;
 		$finish = null;
 		$counts = ['input' => 0, 'output' => 0, 'cacheRead' => 0, 'cacheWrite' => 0];
+		$cost = null;
 		foreach (explode("\n", $output) as $line) {
 			$event = json_decode(trim($line), true);
 			if (!\is_array($event)) {
 				continue;
 			}
-			$sessionId = \is_string($event['sessionID'] ?? null) ? $event['sessionID'] : $sessionId;
+			$sessionId = self::session($event['sessionID'] ?? null) ?? $sessionId;
 			$part = \is_array($event['part'] ?? null) ? $event['part'] : [];
 			switch ($event['type'] ?? null) {
 				case 'step_start':
@@ -207,15 +233,18 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 					$counts['output'] += $this->int($tokens['output'] ?? 0) + $this->int($tokens['reasoning'] ?? 0);
 					$counts['cacheRead'] += $this->int($cache['read'] ?? 0);
 					$counts['cacheWrite'] += $this->int($cache['write'] ?? 0);
+					if (\is_int($part['cost'] ?? null) || \is_float($part['cost'] ?? null)) {
+						$cost = ($cost ?? 0.0) + max(0.0, (float) $part['cost']);
+					}
 					break;
 				case 'error':
 					$errored = true;
 					break;
 			}
 		}
-		$tokens = 0 === array_sum($counts) ? [] : [new ModelTokens($model ?? self::DEFAULT_MODEL, $counts['input'], $counts['output'], $counts['cacheRead'], $counts['cacheWrite'])];
+		$tokens = 0 === array_sum($counts) ? [] : [new ModelTokens($model, $counts['input'], $counts['output'], $counts['cacheRead'], $counts['cacheWrite'])];
 
-		return new TurnOutcome(implode("\n\n", $texts), $sessionId, $errored || null === $finish || 'error' === $finish, $tokens, null);
+		return new TurnOutcome(implode("\n\n", $texts), $sessionId, $errored || null === $finish || 'error' === $finish, $tokens, null, $cost);
 	}
 
 	/**
@@ -269,5 +298,14 @@ final readonly class OpencodeGoogleProgram implements AgentProgram
 	private function int(mixed $value): int
 	{
 		return \is_int($value) ? $value : (\is_float($value) ? (int) $value : 0);
+	}
+
+	/**
+	 * An opencode session id (`ses_` and letters or digits), or null: what a turn printed is not
+	 * trusted to name the session the next turn resumes.
+	 */
+	private static function session(mixed $id): ?string
+	{
+		return \is_string($id) && 1 === preg_match('/^ses_[A-Za-z0-9]{8,64}$/D', $id) ? $id : null;
 	}
 }

@@ -7,10 +7,20 @@
 # runs) goes through the `quick` transport, done by its own worker (`worker-quick`).
 #
 # The work bus has no one-transaction-per-message middleware on purpose: its handlers run for
-# minutes and write their progress as they go, so they flush themselves.
+# minutes and write their progress as they go, so they flush themselves. An agent's turn is followed
+# a step at a time, each step a message that queues the next (App\Runs\Application\Command\
+# TurnStepper), so no worker waits on a turn.
+#
+# A message whose handler throws is kept in the `failed` transport, never dropped
+# (`messenger:failed:show`). A message a worker took and never finished (the worker was killed) is
+# given again once `redeliver_timeout` has passed: longer than the longest step on that transport.
+#
+# Long work in one piece (an environment's build, clone, setup: up to an hour) goes through the
+# `steps` transport, done by its own worker (`worker-steps`), so turns never wait behind it.
 framework:
     messenger:
         default_bus: command.bus
+        failure_transport: failed
         buses:
             command.bus:
                 middleware:
@@ -33,17 +43,31 @@ framework:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
                     queue_name: work
+                    redeliver_timeout: 600
                 retry_strategy:
                     max_retries: 0       # a failed step is recorded on what it worked on; the owner retries
+            steps:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: steps
+                    redeliver_timeout: 3900
+                retry_strategy:
+                    max_retries: 0
             quick:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
                 options:
                     queue_name: quick
+                    redeliver_timeout: 600
                 retry_strategy:
                     max_retries: 0
+            failed:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    queue_name: failed
         routing:
             App\Shared\Application\Bus\Work: work
             App\Shared\Application\Bus\QuickWork: quick
+            App\Shared\Application\Bus\LongWork: steps
 
 when@test:
     framework:
@@ -51,3 +75,5 @@ when@test:
             transports:
                 work: 'sync://'
                 quick: 'sync://'
+                steps: 'sync://'
+                failed: 'in-memory://'

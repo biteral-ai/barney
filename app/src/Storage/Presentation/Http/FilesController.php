@@ -9,6 +9,7 @@ use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
 use App\Storage\Application\Query\FileQuery;
 use App\Storage\Application\Query\FileView;
+use App\Storage\Domain\Folder;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -25,9 +26,14 @@ final readonly class FilesController
 	{
 	}
 
-	#[Route('/files/{folder}/{name}', name: 'storage_file', requirements: ['folder' => 'project-logos|profile-images', 'name' => '[A-Za-z0-9-]+\\.webp'], methods: ['GET'])]
+	#[Route('/files/{folder}/{name}', name: 'storage_file', requirements: ['folder' => 'project-logos|profile-images|host-images', 'name' => '[A-Za-z0-9-]+\\.webp'], methods: ['GET'])]
 	public function __invoke(string $folder, string $name): Response
 	{
+		// The route's pattern lists the served folders; the folder's own rule is asked as well, so a
+		// pattern widened later still never serves the backups.
+		if (true !== Folder::tryFrom($folder)?->isServed()) {
+			throw new NotFoundHttpException('No such picture.');
+		}
 		try {
 			$file = $this->queries->ask(new FileQuery($folder, $name), FileView::class);
 		} catch (NotFound|DomainException) {

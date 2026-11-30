@@ -1,0 +1,44 @@
+{#
+ # Dashboard (App\Dashboard\Presentation\Http\DashboardController): the whole installation, live,
+ # with no heading of its own (the title is for screen readers): the map scrolling, and under it, on
+ # the sheet's foot, the totals in one line that stays.
+ # Barney in the middle, the AI providers on its left, each work host on its right framing its
+ # projects, each project with the containers running in it. dashboard_controller.js draws it from
+ # `snapshot` and asks `/dashboard/live` every few seconds while the tab is shown, animating what
+ # changed. A project is chosen by clicking it (the chosen one, `chosen`, is marked) and the page
+ # comes back; a provider or a host opens its own page. The texts the script draws are
+ # `dashboard.js.*`, handed over as `labels`.
+ #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'dashboard.title'|trans }}{% endblock %}
+
+{% set labels = {} %}
+{% for key in ['containers_one', 'containers_other', 'memory', 'tokens', 'agents_one', 'agents_other', 'barney', 'barney_state', 'worker_answers', 'worker_builds', 'worker_naming', 'worker_bucket', 'week', 'limits_pending', 'month', 'spent_today', 'provider_tokens', 'kind_claude-code', 'kind_opencode-google', 'idle', 'last', 'no_answers', 'purpose_title', 'purpose_check', 'untitled', 'starting', 'queued', 'more_queued', 'building', 'waiting_one', 'waiting_other', 'not_set_up', 'no_figures', 'host', 'no_host', 'cpu', 'memory_label', 'container', 'everything', 'open_project', 'seconds', 'minutes', 'hours'] %}
+	{% set labels = labels|merge({(key): ('dashboard.js.' ~ key)|trans}) %}
+{% endfor %}
+
+{% block body %}
+	<twig:Page active="dashboard" title="{{ 'dashboard.title'|trans }}" :heading="false">
+		<div class="dashboard" data-controller="dashboard" data-dashboard-snapshot-value="{{ snapshot|json_encode }}" data-dashboard-labels-value="{{ labels|json_encode }}" data-dashboard-url-value="{{ path('dashboard_live') }}" data-dashboard-every-value="{{ pollSeconds * 1000 }}" data-dashboard-chosen-value="{{ chosen ?? '' }}">
+			<div class="card-body workspaceScroll">
+				<p class="dashboardNotice" data-dashboard-target="notice" role="status" hidden></p>
+				<div class="dashboardStage">
+					<svg class="dashboardMap" data-dashboard-target="map" viewBox="0 0 1600 800" role="img" aria-label="{{ 'dashboard.aria'|trans }}" data-figures-old="{{ 'dashboard.figures_old'|trans }}" data-offline="{{ 'dashboard.offline'|trans }}"></svg>
+				</div>
+				<ul class="visually-hidden" data-dashboard-target="summary"></ul>
+				<form method="post" action="{{ path('projects_choose') }}" data-dashboard-target="choose" hidden>
+					<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Projects\\Presentation\\Http\\ChooseProjectController::CSRF_ID')) }}">
+					<input type="hidden" name="project" value="" data-dashboard-target="chooseProject">
+					<input type="hidden" name="then" value="dashboard">
+				</form>
+			</div>
+			<ul class="card-footer dashboardStats">
+				<li data-dashboard-target="agents"></li>
+				<li data-dashboard-target="containers"></li>
+				<li data-dashboard-target="memory"></li>
+				<li data-dashboard-target="tokens"></li>
+			</ul>
+		</div>
+	</twig:Page>
+{% endblock %}

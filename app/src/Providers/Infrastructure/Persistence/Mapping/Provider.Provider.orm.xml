@@ -12,7 +12,6 @@
         <field name="kind" type="string" length="20"/>
         <field name="version" type="string" length="20"/>
         <field name="releaseChecksum" type="string" length="64"/>
-        <field name="model" type="string" length="64" nullable="true"/>
         <field name="credentialKind" type="string" length="20" nullable="true"/>
         <field name="encryptedCredential" type="text" nullable="true"/>
         <field name="weeklyUtilization" type="float" nullable="true"/>
@@ -20,6 +19,15 @@
         <field name="sessionUtilization" type="float" nullable="true"/>
         <field name="sessionResetsAt" type="datetime_immutable" nullable="true"/>
         <field name="limitsReportedAt" type="datetime_immutable" nullable="true"/>
+        <field name="spentMonth" type="string" length="7" nullable="true"/>
+        <field name="monthSpent" type="float">
+            <options><option name="default">0</option></options>
+        </field>
+        <field name="spentDay" type="string" length="10" nullable="true"/>
+        <field name="daySpent" type="float">
+            <options><option name="default">0</option></options>
+        </field>
+        <field name="spendingSince" type="datetime_immutable" nullable="true"/>
         <field name="createdAt" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

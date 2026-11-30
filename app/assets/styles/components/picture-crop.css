@@ -1,0 +1,21 @@
+/*
+ * Component PictureField's framing dialog (picture_controller.js): a square stage, the picture
+ * drawn on a canvas over a checkerboard (what stays transparent shows as such), the mask it will be
+ * shown in drawn over it: outside the mask shaded in the surface's colour, the mask's edge a thin
+ * line. Under it the size slider between a small and a large picture, the background colour and
+ * "Centre".
+ */
+.pictureCropDialog { --picture-crop-side: min(20rem, 70vw); max-width: calc(var(--picture-crop-side) + 3.5rem); }
+.pictureCropStage { position: relative; width: var(--picture-crop-side); height: var(--picture-crop-side); margin: 0 auto; cursor: grab; touch-action: none; user-select: none; border-radius: var(--tblr-border-radius); background: repeating-conic-gradient(var(--tblr-bg-surface-tertiary) 0 25%, var(--tblr-bg-surface) 0 50%) 0 0 / 16px 16px; }
+.pictureCropStage:active { cursor: grabbing; }
+.pictureCropStage:focus-visible { outline: 2px solid var(--tblr-primary); outline-offset: 3px; }
+.pictureCropCanvas, .pictureCropMask { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pictureCropMask { pointer-events: none; overflow: visible; }
+.pictureCropShade { fill: var(--tblr-bg-surface); fill-opacity: .82; }
+.pictureCropEdge { fill: none; stroke: var(--tblr-primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.pictureCropControls { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
+.pictureCropZoom { display: flex; align-items: center; gap: .5rem; color: var(--tblr-secondary-color); }
+.pictureCropZoom .form-range { flex: 1; }
+.pictureCropGround { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.pictureCropGround .form-control-color { width: 2.5rem; height: 2rem; padding: .2rem; margin-inline-start: auto; }
+.pictureCropControls .btn { align-self: flex-start; }

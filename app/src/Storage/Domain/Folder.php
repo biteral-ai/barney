@@ -12,6 +12,7 @@ enum Folder: string
 {
 	case ProjectLogos = 'project-logos';
 	case ProfileImages = 'profile-images';
+	case HostImages = 'host-images';
 	case Backups = 'backups';
 
 	public function isServed(): bool

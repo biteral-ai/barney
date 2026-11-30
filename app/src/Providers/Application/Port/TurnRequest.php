@@ -23,6 +23,7 @@ final readonly class TurnRequest
 	 * @param bool        $skills       the folder holds SKILLS_FOLDER with at least one skill
 	 * @param bool        $light        a small, quick task (naming a job): the program's lightest model
 	 * @param string|null $effort       one of the program's effort levels, or null for its own default
+	 * @param string|null $model        one of the program's models, or null for its default model
 	 *
 	 * @throws \InvalidArgumentException when instructions or skills are given without a folder
 	 */
@@ -35,6 +36,7 @@ final readonly class TurnRequest
 		public bool $skills = false,
 		public bool $light = false,
 		public ?string $effort = null,
+		public ?string $model = null,
 	) {
 		if (($instructions || $skills) && null === $folder) {
 			throw new \InvalidArgumentException('Instructions and skills come in the turn\'s folder.');

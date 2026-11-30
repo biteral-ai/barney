@@ -36,6 +36,11 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   the lines to run as root on the host), `barney:hosts:trust <key> [--fingerprint=]`,
   `barney:hosts:check <key>`, `barney:hosts:list`.
 - Table `hosts_host`. Environments use this context through `WorkHosts` and `FindHostQuery`.
+- **A host's picture** (`SetHostImageCommand`, `RemoveHostImageCommand`, as a project's logo):
+  drawn again square as WebP into the bucket's `host-images` folder, named after the host and its
+  content; the files before stay for the backups. Uploaded on its page (`Hosts:ImageField`,
+  `HostImageController`), shown as a rounded square beside its name: the hosts list and the
+  dashboard's map. `HostView::$image`.
 - **Settings, Hosts** (`Presentation/Http/HostsController`): opens on its empty state; +
   (`/settings/new/hosts`) adds a host, then its page walks the
   steps: the script to run as root (`PreparationScript`, which ends by printing the host's own key

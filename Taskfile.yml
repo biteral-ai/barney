@@ -29,7 +29,7 @@ tasks:
       - '{{.EXEC}} composer install --no-interaction'
       - '{{.EXEC}} php bin/console importmap:install'
       - task: db:migrate
-      - '{{.COMPOSE}} restart worker worker-quick'
+      - '{{.COMPOSE}} restart worker worker-quick worker-steps'
       - echo "  Barney  http://127.0.0.1:{{.PORT_WEB}}"
   install:
     desc: First run on a new machine (`task install -- you@example.com "Your Name"`): keys, database, your setup link

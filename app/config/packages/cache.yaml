@@ -1,5 +1,8 @@
 framework:
     cache:
+        # The pools that must outlive a cache clear (cache.app: codes already used at the second
+        # step; cache.rate_limiter: tries counted) are kept out of var/cache.
+        directory: '%kernel.project_dir%/var/state/cache'
         # Unique name of your app: used to compute stable namespaces for cache keys.
         #prefix_seed: your_vendor_name/app_name
 

@@ -9,10 +9,11 @@ The AI providers Barney runs turns with, behind one port so another program is o
 - **`Domain/Provider/Provider`**: key (`claude`, never changes), the name the owner gave it
   (1 to 60 characters, may repeat: one provider per account), kind (`ProviderKind`: the program,
   and whose models for a program that drives several: `claude-code`, `opencode-google`),
-  the pinned version with its release checksum, an optional model (the program's default
-  otherwise), how it is paid for (`CredentialKind`: subscription token or API key) and the
-  credential (encrypted with the shared kernel's `Secrets`), and the limits it last reported
-  (weekly and five-hour windows: share used, when it starts again, when reported).
+  the pinned version with its release checksum, how it is paid for (`CredentialKind`: subscription token or API key) and the
+  credential (encrypted with the shared kernel's `Secrets`), the limits it last reported
+  (weekly and five-hour windows: share used, when it starts again, when reported), and what its
+  turns cost this month and today (UTC, US dollars; `spend()`, starting again at each new month
+  and day; `spendingSince()`).
 - The credential is never part of a read model. Only `PrepareTurnQuery` decrypts it, into a
   `PreparedTurn` whose `__debugInfo` hides it.
 
@@ -23,23 +24,33 @@ The AI providers Barney runs turns with, behind one port so another program is o
   takes (`credentialKinds()`; `SetProviderCredentialHandler` refuses another) and the environment
   variable for each, the files it needs in the turn's folder (`turnFiles()`) and the command line of
   one turn (`TurnRequest`), reading a turn's output (`TurnOutcome`: reply, session id, tokens per
-  model, limits; given the model the turn started with, for a program whose output does not name
-  it), whether it reports limits at all (`reportsLimits()`), and its effort levels
+  model, limits, and the turn's cost as the program reckons it at list prices: Claude Code's
+  `total_cost_usd`, the sum of opencode's steps' `cost`; given the model the turn started with,
+  for a program whose output does not name it), whether a provider paid with a kind of credential
+  has limits over time windows (`reportsLimits(CredentialKind)`: only Claude with a subscription
+  token; an API key is paid per token, so the screens show its spending instead), and its effort
+  levels
   (`effortLevels()`, lowest first, empty when it has none, and `recommendedEffort()`; Claude Code:
   low, medium, high, xhigh, max, medium recommended, passed as `--effort`, an unknown level never
-  passed on). `EffortLevelsQuery` answers them for a provider. `AgentPrograms` picks the adapter
+  passed on). Its models (`models()`: the program's name for each => the name people know it by,
+  in the order the box lists them, and `defaultModel()`; Claude Code: Fable 5.2, Opus 5.5, Sonnet 5.5
+  the default, Haiku 5.5; opencode: Gemini 4 Neon the default, Gemini 3.5 Flash Lite). A provider
+  stores no model: it is chosen per message in the box (Runs' `Runs:Model`) and carried in
+  `TurnRequest::$model`; `PrepareTurnHandler::model` passes it only when the program offers it,
+  the default otherwise, and `ReadTurnQuery::$model` gives the same one back. `EffortLevelsQuery`
+  and `ModelsQuery` answer the levels and the models for a provider. `AgentPrograms` picks the adapter
   for a kind.
 - **`Application/Port/TurnRequest`** says nothing in any program's terms: `ToolAccess` (`None`,
   `ReadOnly`), the turn's folder, and whether it holds Barney's guidance (`instructions.md`) and
   skills (`skills/<name>/SKILL.md`, the Agent Skills layout). Runs writes those; the adapters map
   them.
 - **Commands**: `AddProviderCommand` (the wizard: a kind, a name and a credential together; pins
-  the program's `testedVersion()` and its default model; the key is made from the name,
+  the program's `testedVersion()`; the key is made from the name,
   `AddProviderHandler::keyFrom`, `-2`, `-3`... when taken; answers the key),
   `ConfigureProviderCommand` (the console: add by key, named after it, or pin another version;
   fetches the checksum once), `SetProviderCredentialCommand` (its check, a kind the program takes
   and the look of a token, is `SetProviderCredentialHandler::store`, shared with the wizard),
-  `ReportLimitsCommand`. **Queries**: `FindProviderQuery`,
+  `ReportLimitsCommand`, `RecordSpendingCommand` (both sent by Runs when a turn ends). **Queries**: `FindProviderQuery`,
   `ProviderImageQuery` (for Environments), `PrepareTurnQuery` and `ReadTurnQuery` (for Runs).
 - **`Infrastructure/ClaudeCode/ClaudeCodeProgram`**: releases from
   `downloads.claude.ai/claude-code-releases/<version>/manifest.json` (linux-x64 checksum); the image
@@ -58,13 +69,13 @@ The AI providers Barney runs turns with, behind one port so another program is o
   [--session <id>] -- <message>`; the JSON is the turn's whole configuration, merged after the
   repository's: permissions `*` denied first, then `read`, `glob`, `grep`, `list`, `skill`
   allowed, at the top and on the `barney` agent, `external_directory` only the turn's folder;
-  `instructions` and `skills.paths` pointing into the turn's folder. The model defaults to
-  `gemini-4-neon`; the light one is `gemini-3.5-flash-lite`. Credential: `GEMINI_API_KEY` (a
+  `instructions` and `skills.paths` pointing into the turn's folder. The light model is
+  `gemini-3.5-flash-lite`. Credential: `GEMINI_API_KEY` (a
   Google AI Studio key) only. The output's events (`step_start`, `text`, `tool_use`,
   `step_finish`, `error`) carry `sessionID`; the reply is the last step's text; the tokens are
   every `step_finish`'s, with reasoning added to output (opencode counts input without the cached
   part, output without the reasoning). No limits, no effort levels.
-- **Console**: `barney:providers:configure <key> <version> [--kind] [--model]`,
+- **Console**: `barney:providers:configure <key> <version> [--kind]`,
   `barney:providers:credential <key> [--kind]` (asks without showing, or reads standard input),
   `barney:providers:show <key>`.
 - Table `providers_provider`.
@@ -74,16 +85,20 @@ The AI providers Barney runs turns with, behind one port so another program is o
   default) and its credential (`Providers:Credential`: the kind of credential when the program
   takes more than one, the `claude setup-token` command, or a link to the page that makes the key,
   `provider_key_page`), then the wizard goes on in Runs (`ProviderSetupController`: projects,
-  check; `docs/decisions/2026-11-29-provider-wizard.md`). A provider's page changes its credential,
-  version or model and shows its last reported limits (only for a program that reports them).
+  check; `docs/decisions/2026-11-29-provider-wizard.md`). A provider's page changes its credential
+  or version and shows its default model and, as it is paid for, its last reported limits (a
+  subscription) or its spending this month and today (an API key). The left column's
+  `Providers:Usage` shows the same for every provider (`usage.css`, its week as a `Meter`).
   Its logo shows in the list and its page's heading.
 
 ## Gotchas
 
 - Pinning another version changes nothing in running environments until they are created again
   (`barney:environments:create`), which rebuilds the image.
-- With a subscription token and no model set, Claude Code 2.1.289 chose `claude-sonnet-5-5` in the
-  first real turn (2026-11-27). Set `--model` to choose.
+- With a subscription token and no model named, Claude Code 2.1.289 chose `claude-sonnet-5-5` in
+  the first real turn (2026-11-27), which is why it is the default. Every turn now names its model.
+- Fable 5.2 is listed (owner, 2026-11-30) but has not run a real turn yet: if Claude Code or the
+  subscription refuses it, the turn fails with the program's own message.
 - Only the weekly window was reported in the first real turn; the five-hour window may not appear.
 - opencode 1.19.6 has not run a real turn yet (2026-11-29): the adapter was written from its source.
   Check the first one (`barney:runs:try`) before relying on it.
@@ -93,6 +108,10 @@ The AI providers Barney runs turns with, behind one port so another program is o
 ## Tests
 
 `tests/Providers/Infrastructure/ClaudeCodeProgramTest` (a turn's tools and settings, the skills as a
-plugin, the image's checksum, reading tokens and limits), `OpencodeGoogleProgramTest` (a read-only
+plugin, the image's checksum, reading tokens, cost and limits, limits only for a subscription),
+`OpencodeGoogleProgramTest` (a read-only
 turn denies first, on the agent and at the top; the light turn; API key only; the release digest
-and the image; reply and tokens), and `tests/Runs/Application/TryingATurnTest` for both programs.
+and the image; reply, tokens and cost), `tests/Providers/Domain/ProviderSpendingTest` (per UTC month
+and day), `tests/Providers/Presentation/UsageAsPaidForTest` (the week only for a subscription,
+spending for an API key, in the left column and Settings; mutation-checked), and
+`tests/Runs/Application/TryingATurnTest` for both programs.

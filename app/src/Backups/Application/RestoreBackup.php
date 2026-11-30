@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Backups\Application;
 
+use App\Backups\Application\Port\BackupCipher;
+use App\Backups\Application\Port\BackupDamaged;
 use App\Backups\Application\Port\Database;
 use App\Backups\Application\Port\InstallationKey;
 use App\Backups\Application\Port\KeyProtection;
@@ -24,10 +26,13 @@ use App\Storage\Application\Query\FileView;
  * very database this replaces. It is called by Presentation (the Backups settings screen and
  * `barney:backups:restore`) and runs in order:
  * 1. checks the confirmation: the person typed RESTORE;
- * 2. fetches the backup and opens its key with the passphrase (nothing changes if it is wrong);
- * 3. prepares its database next to the live one and checks it;
- * 4. turns maintenance on, puts the database in place, brings its schema up to date and makes its
- *    key the installation's;
+ * 2. fetches the backup, opens its key with the passphrase, and its database with that key, which
+ *    also proves the database is the one made with this manifest under this name (nothing changes
+ *    if either fails; a backup of the first format, not encrypted, is only decompressed);
+ * 3. prepares its database next to the live one, checks it, closes the work it had under way, and
+ *    brings its schema up to date (a migration that fails changes nothing);
+ * 4. turns maintenance on, makes its key the installation's and puts the database in place (the
+ *    key is put back if the database cannot be);
  * 5. has the workers start again on it, and turns maintenance off.
  */
 final readonly class RestoreBackup
@@ -37,6 +42,7 @@ final readonly class RestoreBackup
 	public function __construct(
 		private QueryBus $queries,
 		private KeyProtection $protection,
+		private BackupCipher $cipher,
 		private Database $database,
 		private InstallationKey $key,
 		private Maintenance $maintenance,
@@ -46,6 +52,7 @@ final readonly class RestoreBackup
 	/**
 	 * @throws \InvalidArgumentException when the confirmation is not exactly RESTORE, or the name is not a backup's
 	 * @throws WrongPassphrase
+	 * @throws BackupDamaged             when the database was changed, cut or moved from another backup
 	 * @throws NotFound                  when the backup is not in the bucket, or is missing a file
 	 * @throws DomainException           when no bucket is connected, or it refuses
 	 * @throws \RuntimeException         when the backup's database is not whole, or cannot be put in place
@@ -56,21 +63,43 @@ final readonly class RestoreBackup
 			throw new \InvalidArgumentException('Type RESTORE, in capitals, to confirm.');
 		}
 		$name = BackupName::fromString($name)->value;
-		$manifest = json_decode($this->file($name, BackupFiles::MANIFEST), true);
-		if (!\is_array($manifest) || BackupFiles::FORMAT !== ($manifest['format'] ?? null)) {
+		$manifestBytes = $this->file($name, BackupFiles::MANIFEST);
+		$manifest = json_decode($manifestBytes, true);
+		$format = \is_array($manifest) ? ($manifest['format'] ?? null) : null;
+		if (BackupFiles::FORMAT !== $format && BackupFiles::UNENCRYPTED_FORMAT !== $format) {
 			throw new \RuntimeException('This backup was made in a form this Barney does not read.');
 		}
 		$key = $this->protection->unprotect($this->file($name, BackupFiles::KEY), $passphrase);
-		$bytes = gzdecode($this->file($name, BackupFiles::DATABASE));
+		$database = $this->file($name, BackupFiles::DATABASE);
+		if (BackupFiles::FORMAT === $format) {
+			$database = $this->cipher->open($database, $key, BackupFiles::associated($name, $manifestBytes));
+		}
+		$bytes = gzdecode($database, BackupFiles::MAX_DATABASE_BYTES);
 		if (false === $bytes) {
 			throw new \RuntimeException('The backup\'s database could not be decompressed.');
 		}
 		$prepared = $this->database->prepare($bytes);
+		try {
+			$this->database->migrate($prepared);
+		} catch (\RuntimeException $failed) {
+			$this->database->discard($prepared);
+			throw $failed;
+		}
 		$this->maintenance->begin();
 		try {
-			$this->database->replace($prepared);
-			if ($key !== $this->key->current()) {
+			// The key first, put back if the database cannot follow: the live database and the key
+			// that opens its secrets always change together.
+			$current = $this->key->current();
+			if ($key !== $current) {
 				$this->key->replace($key);
+			}
+			try {
+				$this->database->replace($prepared);
+			} catch (\RuntimeException $failed) {
+				if ($key !== $current) {
+					$this->key->replace($current);
+				}
+				throw $failed;
 			}
 			$this->maintenance->restartWorkers();
 		} finally {

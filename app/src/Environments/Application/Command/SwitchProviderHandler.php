@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Environments\Application\Command;
 
+use App\Environments\Application\Port\TurnsInProgress;
 use App\Environments\Domain\Environment\EnvironmentBusy;
 use App\Shared\Application\Bus\AsCommandHandler;
 use App\Shared\Application\Bus\WorkQueue;
@@ -19,6 +20,7 @@ final readonly class SwitchProviderHandler
 {
 	public function __construct(
 		private EnvironmentStep $step,
+		private TurnsInProgress $turns,
 		private WorkQueue $work,
 		private Clock $clock,
 	) {
@@ -27,9 +29,13 @@ final readonly class SwitchProviderHandler
 	/**
 	 * @throws EnvironmentNotConfigured
 	 * @throws EnvironmentBusy
+	 * @throws TurnRunning
 	 */
 	public function __invoke(SwitchProviderCommand $command): void
 	{
+		if ($this->turns->isRunning($command->project)) {
+			throw TurnRunning::in($command->project);
+		}
 		$environment = $this->step->environmentOf($command->project);
 		$environment->begin(EnvironmentSteps::CREATE, $this->clock->now());
 		$environment->useProvider($command->provider);

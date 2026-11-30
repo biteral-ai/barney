@@ -48,7 +48,7 @@ final readonly class EnvironmentSteps
 		$spec = EnvironmentSpec::of($environment, null === $provider ? '' : $this->queries->ask(new ProviderImageQuery($provider), ProviderImageView::class)->instructions);
 		try {
 			$this->say($onOutput, "Building the image and starting the container.\n");
-			$this->containers->create($spec);
+			$this->containers->create($spec, $onOutput);
 			$this->say($onOutput, "The container runs, with its own Docker. Making the deploy key.\n");
 			$key = $this->containers->deployKey($spec);
 		} catch (ContainerFailure $failure) {
@@ -74,8 +74,7 @@ final readonly class EnvironmentSteps
 		$environment->requireAtLeast(Stage::Created);
 		$spec = EnvironmentSpec::of($environment);
 		try {
-			$output = $this->containers->cloneOrFetch($spec);
-			$this->say($onOutput, $output."\n");
+			$output = $this->containers->cloneOrFetch($spec, $onOutput);
 			$suggested = $this->containers->suggestCommands($spec);
 		} catch (ContainerFailure $failure) {
 			$environment->failed($failure->getMessage(), $this->clock->now());

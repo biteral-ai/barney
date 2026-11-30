@@ -15,7 +15,7 @@ final readonly class ListProvidersHandler
 {
 	public function __construct(
 		private ProviderRepository $providers,
-		private FindProviderHandler $one,
+		private ProviderViews $views,
 	) {
 	}
 
@@ -23,7 +23,7 @@ final readonly class ListProvidersHandler
 	{
 		$views = [];
 		foreach ($this->providers->all() as $provider) {
-			$views[] = ($this->one)(new FindProviderQuery($provider->key()));
+			$views[] = $this->views->of($provider);
 		}
 
 		return new ProvidersView($views);

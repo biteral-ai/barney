@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Backups\Presentation\Http;
 
-use App\Backups\Application\Command\BackupOutcome;
+use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Backups\Application\Command\PlanBackupsCommand;
-use App\Backups\Application\Command\RunBackupCommand;
+use App\Backups\Application\Command\RunBackupWork;
 use App\Backups\Application\Command\SetBackupPassphraseCommand;
 use App\Backups\Application\Query\BackupsQuery;
 use App\Backups\Application\Query\BackupsView;
@@ -14,8 +14,10 @@ use App\Backups\Application\RestoreBackup;
 use App\Backups\Domain\BackupName;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
+use App\Shared\Application\Bus\WorkQueue;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Presentation\Http\FormGuard;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,9 +41,11 @@ final readonly class BackupsController
 		private QueryBus $queries,
 		private CommandBus $commands,
 		private RestoreBackup $restore,
+		private WorkQueue $work,
 		private FormGuard $guard,
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
+		private Security $security,
 	) {
 	}
 
@@ -53,18 +57,18 @@ final readonly class BackupsController
 			$this->guard->check($request, self::CSRF_ID);
 			try {
 				match ($request->request->getString('action')) {
-					'passphrase' => $this->commands->dispatch(new SetBackupPassphraseCommand($request->request->getString('passphrase'), $request->request->getString('again'))),
+					'passphrase' => $this->changePassphrase($request),
 					'plan' => $this->commands->dispatch(new PlanBackupsCommand(
 						$request->request->getBoolean('enabled'),
 						$request->request->getString('frequency'),
 						'all' === $request->request->getString('retention') ? null : $request->request->getInt('keep'),
 					)),
-					'now' => $this->flashOutcome($request),
+					'now' => $this->queueBackup($request),
 					default => throw new \InvalidArgumentException('Nothing to do.'),
 				};
 
 				return new RedirectResponse($this->urls->generate('settings_backups'));
-			} catch (DomainException|\InvalidArgumentException|\ValueError $refused) {
+			} catch (DomainException|\InvalidArgumentException|\RuntimeException|\ValueError $refused) {
 				$problem = $refused->getMessage();
 			}
 		}
@@ -84,6 +88,7 @@ final readonly class BackupsController
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
 			try {
+				$this->confirmed($request);
 				$this->restore->restore($backup->value, $request->request->getString('passphrase'), $request->request->getString('confirmation'));
 				$session = $request->getSession();
 				$session->invalidate();
@@ -100,13 +105,31 @@ final readonly class BackupsController
 		return $this->page('settings/backup-restore.html.twig', ['problem' => $problem, 'backup' => $backup->value, 'moment' => $backup->moment()]);
 	}
 
-	private function flashOutcome(Request $request): void
+	/**
+	 * The signed-in person confirms who they are before the passphrase changes or a backup is
+	 * restored (ConfirmIdentityCommand).
+	 */
+	private function confirmed(Request $request): void
 	{
-		$outcome = $this->commands->dispatch(new RunBackupCommand());
-		\assert($outcome instanceof BackupOutcome);
+		$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
+	}
+
+	private function changePassphrase(Request $request): void
+	{
+		$this->confirmed($request);
+		$this->commands->dispatch(new SetBackupPassphraseCommand($request->request->getString('passphrase'), $request->request->getString('again'), $request->request->getString('current')));
+	}
+
+	/**
+	 * A backup now, on the quick worker (RunBackupWork): its outcome shows with the last backups
+	 * once it is done.
+	 */
+	private function queueBackup(Request $request): void
+	{
+		$this->work->queue(new RunBackupWork());
 		$session = $request->getSession();
 		if ($session instanceof FlashBagAwareSessionInterface) {
-			$session->getFlashBag()->add($outcome->succeeded ? 'backup_done' : 'backup_failed', $outcome->report);
+			$session->getFlashBag()->add('backup_queued', 'settings.backups.queued');
 		}
 	}
 

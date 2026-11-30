@@ -29,10 +29,10 @@ final class OpencodeGoogleProgramTest extends TestCase
 
 	public function testAReadOnlyTurnDeniesEverythingButReadingOnTheAgentAndAtTheTop(): void
 	{
-		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'ses_1', ToolAccess::ReadOnly, '/barney/turns/t', true, true), 'gemini-4-neon');
+		$command = $this->program->turnCommand(new TurnRequest('Why does the feed fail?', 'ses_A1b2C3d4E5', ToolAccess::ReadOnly, '/barney/turns/t', true, true), 'gemini-4-neon');
 
 		self::assertSame(['env'], \array_slice($command, 0, 1));
-		self::assertSame(['opencode', 'run', '--format', 'json', '--agent', 'barney', '--model', 'google/gemini-4-neon', '--session', 'ses_1', '--', 'Why does the feed fail?'], \array_slice($command, 2));
+		self::assertSame(['opencode', 'run', '--format', 'json', '--agent', 'barney', '--model', 'google/gemini-4-neon', '--session', 'ses_A1b2C3d4E5', '--', 'Why does the feed fail?'], \array_slice($command, 2));
 		$configuration = self::configurationOf($command);
 		$expected = ['*' => 'deny', 'read' => 'allow', 'glob' => 'allow', 'grep' => 'allow', 'list' => 'allow', 'skill' => 'allow', 'external_directory' => ['*' => 'deny', '/barney/turns/t/*' => 'allow']];
 		self::assertSame($expected, $configuration['permission']);
@@ -57,7 +57,7 @@ final class OpencodeGoogleProgramTest extends TestCase
 
 	public function testAProviderWithNoModelRunsGemini4NeonAndAMessageLikeAFlagStaysTheMessage(): void
 	{
-		$command = $this->program->turnCommand(new TurnRequest('--help'), null);
+		$command = $this->program->turnCommand(new TurnRequest('--help'), 'gemini-4-neon');
 
 		self::assertContains('google/gemini-4-neon', $command);
 		self::assertSame(['--', '--help'], \array_slice($command, -2));
@@ -97,34 +97,35 @@ final class OpencodeGoogleProgramTest extends TestCase
 	public function testATurnsReplyAndTokensAreRead(): void
 	{
 		$output = implode("\n", [
-			'{"type":"step_start","sessionID":"ses_42","part":{"type":"step-start"}}',
-			'{"type":"text","sessionID":"ses_42","part":{"type":"text","text":"Let me look."}}',
-			'{"type":"tool_use","sessionID":"ses_42","part":{"type":"tool","tool":"read","state":{"status":"completed","input":{"filePath":"src/Feed.php"}}}}',
-			'{"type":"step_finish","sessionID":"ses_42","part":{"type":"step-finish","reason":"tool-calls","tokens":{"input":1200,"output":40,"reasoning":300,"cache":{"read":0,"write":0}}}}',
-			'{"type":"step_start","sessionID":"ses_42","part":{"type":"step-start"}}',
-			'{"type":"text","sessionID":"ses_42","part":{"type":"text","text":"The author has no city."}}',
-			'{"type":"step_finish","sessionID":"ses_42","part":{"type":"step-finish","reason":"stop","tokens":{"input":90,"output":20,"reasoning":10,"cache":{"read":1200,"write":5}}}}',
+			'{"type":"step_start","sessionID":"ses_42aBcDeFgH","part":{"type":"step-start"}}',
+			'{"type":"text","sessionID":"ses_42aBcDeFgH","part":{"type":"text","text":"Let me look."}}',
+			'{"type":"tool_use","sessionID":"ses_42aBcDeFgH","part":{"type":"tool","tool":"read","state":{"status":"completed","input":{"filePath":"src/Feed.php"}}}}',
+			'{"type":"step_finish","sessionID":"ses_42aBcDeFgH","part":{"type":"step-finish","reason":"tool-calls","cost":0.0125,"tokens":{"input":1200,"output":40,"reasoning":300,"cache":{"read":0,"write":0}}}}',
+			'{"type":"step_start","sessionID":"ses_42aBcDeFgH","part":{"type":"step-start"}}',
+			'{"type":"text","sessionID":"ses_42aBcDeFgH","part":{"type":"text","text":"The author has no city."}}',
+			'{"type":"step_finish","sessionID":"ses_42aBcDeFgH","part":{"type":"step-finish","reason":"stop","cost":0.0031,"tokens":{"input":90,"output":20,"reasoning":10,"cache":{"read":1200,"write":5}}}}',
 		]);
 
 		$outcome = $this->program->readTurn($output, 'gemini-4-neon');
 
 		self::assertFalse($outcome->failed);
 		self::assertSame('The author has no city.', $outcome->reply, 'The reply is the last step\'s text');
-		self::assertSame('ses_42', $outcome->sessionId);
+		self::assertSame('ses_42aBcDeFgH', $outcome->sessionId);
 		self::assertCount(1, $outcome->tokens);
 		self::assertSame('gemini-4-neon', $outcome->tokens[0]->model);
+		self::assertEqualsWithDelta(0.0156, $outcome->cost, 1e-9, 'every step\'s cost');
 		self::assertSame([1290, 370, 1200, 5], [$outcome->tokens[0]->input, $outcome->tokens[0]->output, $outcome->tokens[0]->cacheRead, $outcome->tokens[0]->cacheWrite], 'Reasoning is billed as output');
 		self::assertNull($outcome->limits);
-		self::assertSame(['“Let me look.”', 'read src/Feed.php'], $this->program->describeProgress(implode("\n", \array_slice(explode("\n", $output), 1, 2))));
+		self::assertSame(['“Let me look.”', 'Read src/Feed.php'], $this->program->describeProgress(implode("\n", \array_slice(explode("\n", $output), 1, 2))));
 	}
 
 	public function testATurnWithAnErrorOrWithoutAFinishIsAFailure(): void
 	{
-		self::assertTrue($this->program->readTurn("not json\n", null)->failed);
+		self::assertTrue($this->program->readTurn("not json\n", 'gemini-4-neon')->failed);
 		self::assertTrue($this->program->readTurn(implode("\n", [
 			'{"type":"step_finish","sessionID":"s","part":{"type":"step-finish","reason":"stop","tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}}}',
 			'{"type":"error","sessionID":"s","error":{"name":"APIError","data":{"message":"quota"}}}',
-		]), null)->failed);
+		]), 'gemini-4-neon')->failed);
 	}
 
 	/**

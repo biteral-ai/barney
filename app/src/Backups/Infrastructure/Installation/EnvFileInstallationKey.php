@@ -30,7 +30,7 @@ final readonly class EnvFileInstallationKey implements InstallationKey
 
 	public function replace(#[\SensitiveParameter] string $key): void
 	{
-		if (1 !== preg_match('#^[A-Za-z0-9+/]{43}=$#', $key)) {
+		if (1 !== preg_match('#^[A-Za-z0-9+/]{43}=$#D', $key)) {
 			throw new \RuntimeException('The backup\'s key is not a key this Barney can use.');
 		}
 		$existing = is_file($this->file) ? (string) file_get_contents($this->file) : '';
@@ -39,7 +39,14 @@ final readonly class EnvFileInstallationKey implements InstallationKey
 			? (string) preg_replace('/^BARNEY_SECRETS_KEY=.*$/m', $line, $existing)
 			: rtrim($existing, "\n").('' === $existing ? '' : "\n").$line."\n";
 		$temporary = $this->file.'.restoring';
-		if (false === file_put_contents($temporary, $updated) || !chmod($temporary, 0o600) || !rename($temporary, $this->file)) {
+		// Made readable by the owner only from its first byte, not after it holds the key.
+		$mask = umask(0o077);
+		try {
+			$written = file_put_contents($temporary, $updated);
+		} finally {
+			umask($mask);
+		}
+		if (false === $written || !chmod($temporary, 0o600) || !rename($temporary, $this->file)) {
 			throw new \RuntimeException('The installation\'s key could not be written to .env.local.');
 		}
 	}

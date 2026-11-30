@@ -45,7 +45,7 @@ enum StorageService: string
 	 */
 	public function accountIn(?string $endpoint): ?string
 	{
-		if (self::CloudflareR2 !== $this || null === $endpoint || 1 !== preg_match('#^https://([0-9a-f]{32})'.preg_quote(self::R2_HOST, '#').'$#', $endpoint, $match)) {
+		if (self::CloudflareR2 !== $this || null === $endpoint || 1 !== preg_match('#^https://([0-9a-f]{32})'.preg_quote(self::R2_HOST, '#').'$#D', $endpoint, $match)) {
 			return null;
 		}
 
@@ -55,7 +55,7 @@ enum StorageService: string
 	private static function r2Account(string $account): string
 	{
 		$account = strtolower(trim($account));
-		if (1 !== preg_match('/^[0-9a-f]{32}$/', $account)) {
+		if (1 !== preg_match('/^[0-9a-f]{32}$/D', $account)) {
 			throw new \InvalidArgumentException('The Cloudflare account ID is 32 letters and digits, shown in the R2 page of the Cloudflare dashboard.');
 		}
 
@@ -65,7 +65,7 @@ enum StorageService: string
 	private static function b2Region(string $region): string
 	{
 		$region = trim($region);
-		if (1 !== preg_match('/^[a-z]{2}-[a-z]+-\d{3}$/', $region)) {
+		if (1 !== preg_match('/^[a-z]{2}-[a-z]+-\d{3}$/D', $region)) {
 			throw new \InvalidArgumentException('The Backblaze region is like us-west-004, as in the bucket\'s S3 endpoint.');
 		}
 

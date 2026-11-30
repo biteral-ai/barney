@@ -18,7 +18,8 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Projects, Presentation: switches the project the person is looking at, from the selector in
- * the navigation. Goes to a new job, since a job open before belongs to the old project.
+ * the navigation or a project on the dashboard. Goes to a new job, since a job open before
+ * belongs to the old project; back to the dashboard when it was chosen there (`then`).
  */
 final readonly class ChooseProjectController
 {
@@ -43,6 +44,6 @@ final readonly class ChooseProjectController
 			throw new NotFoundHttpException('No such project.');
 		}
 
-		return new RedirectResponse($this->urls->generate('jobs_new'));
+		return new RedirectResponse($this->urls->generate('dashboard' === $request->request->getString('then') ? 'dashboard' : 'jobs_new'));
 	}
 }

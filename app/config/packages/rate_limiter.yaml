@@ -1,9 +1,31 @@
-# Limits that are not Symfony's own sign-in throttling (that one is in security.yaml).
+# How often something may be tried. Every count is kept in the cache pools under var/state, which
+# outlive a cache clear (cache.yaml), and taken under a lock (lock.yaml), so requests at the same
+# moment cannot all slip under a limit.
 framework:
     rate_limiter:
+        # Passwords tried (App\Access\Infrastructure\Security\SignInLimiter, security.yaml): per
+        # address, per account from one address, and per account from any address.
+        sign_in_address:
+            policy: sliding_window
+            limit: 25
+            interval: '15 minutes'
+        sign_in_account_address:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        sign_in_account:
+            policy: sliding_window
+            limit: 20
+            interval: '1 hour'
         # Codes tried at the second step of signing in, per person
         # (App\Access\Infrastructure\Security\SecondStepThrottle).
         second_step:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        # A signed-in person confirming who they are before something that could hand Barney over
+        # (App\Access\Application\Command\ConfirmIdentityCommand), per person.
+        identity_confirmation:
             policy: sliding_window
             limit: 5
             interval: '15 minutes'

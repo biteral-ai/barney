@@ -6,11 +6,13 @@ namespace App\Backups\Application\Command;
 
 use App\Backups\Application\Port\InstallationKey;
 use App\Backups\Application\Port\KeyProtection;
+use App\Backups\Application\Port\WrongPassphrase;
 use App\Backups\Domain\Plan\BackupPlanRepository;
 use App\Shared\Application\Bus\AsCommandHandler;
 
 /**
- * Backups, Application: handles SetBackupPassphraseCommand.
+ * Backups, Application: handles SetBackupPassphraseCommand. A passphrase already in use is replaced
+ * only by whoever knows it: the one given must open the key it protects now.
  */
 #[AsCommandHandler]
 final readonly class SetBackupPassphraseHandler
@@ -24,6 +26,7 @@ final readonly class SetBackupPassphraseHandler
 
 	/**
 	 * @throws \InvalidArgumentException when the two differ or the passphrase is too short
+	 * @throws WrongPassphrase           when a passphrase is in use and the one given is not it
 	 */
 	public function __invoke(SetBackupPassphraseCommand $command): void
 	{
@@ -34,6 +37,10 @@ final readonly class SetBackupPassphraseHandler
 			throw new \InvalidArgumentException('Choose a passphrase of at least '.SetBackupPassphraseCommand::MIN_LENGTH.' characters. A few unrelated words are easy to remember and hard to guess.');
 		}
 		$plan = $this->plans->get();
+		$protected = $plan->protectedKey();
+		if (null !== $protected) {
+			$this->protection->unprotect($protected, $command->current);
+		}
 		$plan->protect($this->protection->protect($this->key->current(), $command->passphrase));
 		$this->plans->save($plan);
 	}

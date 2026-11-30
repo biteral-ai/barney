@@ -1,0 +1,10 @@
+{#
+ # Providers:List: the providers of Settings, Providers, each with its program's logo, its name, its
+ # program and version, and whether its credential is stored; `active` is the key of the one open.
+ #}
+{% props providers, active = null %}
+<div class="barneyRows pt-1">
+	{% for each in providers %}
+		<twig:Settings:ListItem href="{{ path('settings_provider', {key: each.key}) }}" title="{{ each.name }}" icon="{{ each.kind|provider_logo }}" line="{{ ('settings.providers.kind.' ~ each.kind)|trans ~ ' ' ~ each.version }}" status="{{ each.credentialKind ? 'ok' : 'waiting' }}" :active="each.key == active" />
+	{% endfor %}
+</div>

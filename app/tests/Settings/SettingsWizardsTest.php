@@ -7,10 +7,10 @@ namespace App\Tests\Settings;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Shared\Application\Bus\CommandBus;
-use App\Tests\Environments\Application\StandInContainers;
 use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
+use App\Tests\Support\StandInContainers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,6 +45,21 @@ final class SettingsWizardsTest extends WebTestCase
 			$this->browser->request('GET', $address);
 			self::assertResponseRedirects('/sign-in', null, $address);
 		}
+	}
+
+	public function testEveryPageLoadsOnlyFromBarneyAndCannotBeFramed(): void
+	{
+		$this->browser->request('GET', '/sign-in');
+		$policy = (string) $this->browser->getResponse()->headers->get('Content-Security-Policy');
+		self::assertStringContainsString("img-src 'self' data: blob:", $policy, 'An image an agent wrote is never fetched from elsewhere');
+		self::assertStringContainsString("frame-ancestors 'none'", $policy);
+		self::assertSame(1, preg_match("/'nonce-([A-Za-z0-9_-]+)'/", $policy, $nonce));
+		foreach ($this->browser->getCrawler()->filter('script') as $script) {
+			\assert($script instanceof \DOMElement);
+			self::assertSame($nonce[1], $script->getAttribute('nonce'), 'Every script of the page is its own');
+		}
+		self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
+		self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
 	}
 
 	public function testEverySectionOpens(): void

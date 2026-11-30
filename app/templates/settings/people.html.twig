@@ -38,6 +38,7 @@
 					<twig:Field label="{{ 'access.field.email'|trans }}" name="email" type="email" />
 					<twig:Field label="{{ 'settings.people.name'|trans }}" name="name" help="{{ 'settings.people.invite.name_help'|trans }}" :required="false" />
 				</twig:Form:Row>
+				<twig:Access:Confirm />
 				<twig:Form:Actions><twig:Button label="{{ 'settings.people.invite.action'|trans }}" /><a class="btn" href="{{ path('settings_people') }}">{{ 'dialog.cancel'|trans }}</a></twig:Form:Actions>
 			</form>
 		</twig:Form:Section>

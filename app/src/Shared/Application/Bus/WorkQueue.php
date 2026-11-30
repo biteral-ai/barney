@@ -13,5 +13,5 @@ interface WorkQueue
 	 * @param int $delaySeconds how long the worker waits before doing it (work that waits for
 	 *                          something else to finish first)
 	 */
-	public function queue(Work|QuickWork $work, int $delaySeconds = 0): void;
+	public function queue(Work|QuickWork|LongWork $work, int $delaySeconds = 0): void;
 }

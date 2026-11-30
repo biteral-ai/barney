@@ -10,11 +10,10 @@ use App\Projects\Application\Query\FindProjectByKeyQuery;
 use App\Projects\Application\Query\ProjectView;
 use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
-use App\Shared\Application\Port\Images;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Presentation\Http\FormGuard;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+use App\Shared\Presentation\Http\UploadedPicture;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -51,7 +50,7 @@ final readonly class ProjectLogoController
 			if ('remove' === $request->request->getString('action')) {
 				$this->commands->dispatch(new RemoveProjectLogoCommand($project->id));
 			} else {
-				$this->commands->dispatch(new SetProjectLogoCommand($project->id, self::picture($request)));
+				$this->commands->dispatch(new SetProjectLogoCommand($project->id, UploadedPicture::from($request)));
 			}
 		} catch (DomainException|\InvalidArgumentException $refused) {
 			$session = $request->getSession();
@@ -61,23 +60,5 @@ final readonly class ProjectLogoController
 		}
 
 		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
-	}
-
-	/**
-	 * The uploaded picture's bytes.
-	 *
-	 * @throws \InvalidArgumentException when none arrived, or it is over the limit
-	 */
-	public static function picture(Request $request): string
-	{
-		$file = $request->files->get('picture');
-		if (!$file instanceof UploadedFile || !$file->isValid()) {
-			throw new \InvalidArgumentException('Choose a picture to upload (PNG, JPEG or WebP, 5 MB at most).');
-		}
-		if ($file->getSize() > Images::MAX_BYTES) {
-			throw new \InvalidArgumentException('The picture is larger than 5 MB.');
-		}
-
-		return $file->getContent();
 	}
 }

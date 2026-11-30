@@ -11,8 +11,7 @@
 	{% set token = csrf_token(constant('App\\Backups\\Presentation\\Http\\BackupsController::CSRF_ID')) %}
 	<twig:Page active="settings.backups" title="{{ 'settings.section.backups'|trans }}">
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
-			{% for message in app.flashes('backup_done') %}<twig:Notice tone="success" text="{{ message }}" />{% endfor %}
-			{% for message in app.flashes('backup_failed') %}<twig:Notice tone="danger" text="{{ 'settings.backups.failed'|trans({why: message}) }}" />{% endfor %}
+			{% for message in app.flashes('backup_queued') %}<twig:Notice tone="info" text="{{ message|trans }}" />{% endfor %}
 			{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
 			{% if not backups.storageConnected %}
 				<twig:Notice tone="warning" text="{{ 'settings.backups.needs_storage'|trans }}" />
@@ -22,10 +21,12 @@
 				<form method="post" autocomplete="off">
 					<input type="hidden" name="_token" value="{{ token }}">
 					<input type="hidden" name="action" value="passphrase">
+					{% if backups.hasPassphrase %}<twig:Form:Row><twig:Field label="{{ 'settings.backups.passphrase.current'|trans }}" name="current" type="password" autocomplete="current-password" /></twig:Form:Row>{% endif %}
 					<twig:Form:Row>
 						<twig:Field label="{{ 'settings.backups.passphrase.field'|trans }}" name="passphrase" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" help="{{ 'settings.backups.passphrase.help'|trans({minimum: minimumPassphrase}) }}" />
 						<twig:Field label="{{ 'settings.backups.passphrase.again'|trans }}" name="again" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" />
 					</twig:Form:Row>
+					<twig:Access:Confirm />
 					<twig:Form:Actions><twig:Button label="{{ (backups.hasPassphrase ? 'settings.backups.passphrase.change' : 'settings.backups.passphrase.save')|trans }}" /></twig:Form:Actions>
 				</form>
 			</twig:Form:Section>
@@ -60,7 +61,7 @@
 							{% for backup in backups.backups %}
 								<tr>
 									<td>{{ backup.moment|date('Y-m-d H:i', 'UTC') }} UTC <span class="text-secondary small">({{ 'settings.backups.list.ago'|trans({when: backup.moment|waited}) }})</span></td>
-									<td>{{ backup.size < 1048576 ? (backup.size / 1024)|round(0, 'ceil') ~ ' KB' : (backup.size / 1048576)|number_format(1) ~ ' MB' }}</td>
+									<td>{{ backup.size|bytes }}</td>
 									<td class="text-end"><a class="btn btn-sm btn-ghost-danger" href="{{ path('settings_backup_restore', {name: backup.name}) }}">{{ 'settings.backups.restore.action'|trans }}</a></td>
 								</tr>
 							{% endfor %}
@@ -76,6 +77,7 @@
 				('settings.backups.plan.frequency'|trans): ('settings.backups.frequency.' ~ backups.frequency)|trans,
 				('settings.backups.plan.retention'|trans): backups.keep is null ? 'settings.backups.retention.all'|trans : 'settings.backups.facts.keep'|trans({count: backups.keep}),
 				('settings.backups.facts.last'|trans): backups.lastStartedAt ? 'settings.backups.list.ago'|trans({when: backups.lastStartedAt|waited}) : 'settings.backups.facts.never'|trans,
+				('settings.backups.facts.space'|trans): backups.listProblem ? null : 'settings.storage.usage.size'|trans({size: backups.backups|reduce((sum, backup) => sum + backup.size, 0)|bytes, files: backups.backups|length}),
 			}" />
 			{% if backups.lastReport %}
 				<twig:Status class="small mt-3" state="{{ backups.lastSucceeded ? 'ok' : 'problem' }}" text="{{ backups.lastReport }}" />

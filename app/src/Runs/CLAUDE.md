@@ -13,27 +13,51 @@ one job, with a person's message. The ledger of what the agents did and what it 
 
 ## How a turn runs
 
-1. Conversations queues it (`StartTurnCommand`): the job's last finished session is resumed, so
-   the agent remembers the conversation; the turn records its effort (the one chosen in the box,
+1. Conversations queues it (`StartTurnCommand`): the job's last finished session made by the same
+   provider is resumed, so the agent remembers the conversation (after a switch of provider it
+   starts a new one); the turn records its effort (the one chosen in the box,
    which must be one of the provider's levels, `InvalidArgumentException` otherwise, or the
-   recommended one; `TurnPreparation::effort`); `RunTurnWork` goes to the worker.
+   recommended one; `TurnPreparation::effort`) and its model (the one chosen in the box, which must
+   be one of the provider's models, `InvalidArgumentException` otherwise, or null for the
+   program's default; `TurnPreparation::model`); `RunTurnWork` goes to the worker. The box's model
+   switch is `Runs:Model` (`ModelChoiceQuery`), left of the effort switch `Runs:Effort`.
 2. `TurnPreparation` gathers what every turn needs: where the project runs (Environments'
    `EnvironmentTargetQuery`), what Barney gives it (Instructions: a briefing on the job, then the
    guidance, as one file `instructions.md`; the skills as `skills/<name>/SKILL.md`), and the
    command, the program's own files and the credential, with read-only tools (Providers'
    `PrepareTurnQuery`, `ToolAccess::ReadOnly` until building lands). The program's files never
    replace Barney's.
-3. `RunTurnWorkHandler` (work bus) starts it through the `TurnRunner` port and follows it: every
-   second it reads the journal from the cursor (whole lines only), turns them into action lines
-   (Providers' `DescribeProgressQuery`) and saves at most every two seconds; when the program has
-   ended it reads the outcome (`ReadTurnQuery`), keeps tokens and limits, removes the turn's folder
-   and publishes `TurnEnded`. A worker that restarts finds the turn running and goes on from the
-   cursor. A turn longer than thirty minutes is given up.
+3. Every turn (an answer, a job's naming, a provider's check) is followed a step at a time by
+   `TurnStepper`: each work message (`RunTurnWork`, `NameJobWork`, `CheckProviderWork`) takes one
+   step and queues itself again after the step's delay (`TurnStep`), so no worker waits on a turn
+   and a worker that stops loses nothing. A queued turn starts once its environment is free (a
+   rebuild under way: it waits, an hour at most) and still runs its provider (else it fails, as it
+   does when the rebuild failed). A running turn is read every second from its cursor (1 MB a read
+   at most; whole lines only), its action lines saved (Providers' `DescribeProgressQuery`). A read
+   that does not reach the container is tried again, five times in a row at most, waiting longer
+   each time. When the program has ended, the whole journal is read, the outcome kept
+   (`ReadTurnQuery`; with no reason given, the end of its error output), the folder removed, the
+   limits and the turn's cost given to its provider (Providers' `ReportLimitsCommand`,
+   `RecordSpendingCommand`; a provider gone since is no failure), and `RunTurnWorkHandler`
+   publishes `TurnEnded`. A turn past its time (thirty minutes; two for a
+   naming, three for a check) or past 64 MB of output is stopped and fails. Whatever goes wrong,
+   the turn fails and its program is stopped: it never stays open.
 4. `Infrastructure/Docker/DockerTurnRunner`: the turn's folder `/barney/turns/turn-<id>/` is made by
-   root; Barney's files there are only readable by the agent; the journal, error output and exit
-   code are the agent's to write. The program starts detached (`docker exec --detach`) as `agent`
-   in the clone, its credential passed as one environment variable whose value only the Docker
-   client holds.
+   root; Barney's files there are only readable by the agent; the journal, error output, exit code
+   and process group (`pid`) are the agent's to write. The program starts detached (`docker exec
+   --detach`) as `agent` in the clone, in a process group of its own (`setsid`), its credential
+   passed as one environment variable whose value only the Docker client holds. A read takes the
+   exit code before the journal, in one call, so the program's last lines are never missed;
+   stopping signals the whole group (procps' `/bin/kill`, as `agent`).
+5. **Nothing waits for ever**: `ExpireStaleTurns`, every five minutes on the quick worker
+   (`Infrastructure/Schedule/RunsSchedule`, transport `scheduler_runs`), fails a turn still open
+   ten minutes past the longest it may run, or queued past the longest it may wait. While a turn
+   runs, its environment is neither rebuilt nor set up (Environments' `TurnsInProgress`, answered
+   by `Infrastructure/Environments/RunsTurnsInProgress`).
+
+**For the dashboard**, `TurnActivityQuery` answers the turns open in every project (with the last
+action of each) and the ones that ended since a time, with their tokens; port `TurnActivity`
+(`Infrastructure/Persistence/DoctrineTurnActivity`, reads that refresh what is in memory).
 
 `TryTurnHandler` (`barney:runs:try`) takes the same steps for one question outside any job and
 waits for the answer.

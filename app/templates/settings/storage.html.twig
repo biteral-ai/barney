@@ -58,6 +58,7 @@
 								<twig:Field label="{{ 'settings.storage.field.access_key'|trans }}" name="accessKeyId" value="{{ typed.accessKeyId ?? (same ? storage.accessKeyId : '') }}" spellcheck="false" />
 								<twig:Field label="{{ 'settings.storage.field.secret'|trans }}" name="secret" type="password" autocomplete="off" spellcheck="false" :required="not same" help="{{ (same ? 'settings.storage.field.secret_keep' : 'settings.storage.field.secret_help')|trans }}" />
 							</twig:Form:Row>
+							<twig:Access:Confirm panel="{{ each }}" />
 							<twig:Form:Actions>
 								<twig:Button label="{{ (same ? 'settings.storage.save' : 'settings.storage.connect')|trans }}" />
 								{% if same %}<button class="btn btn-ghost-danger ms-auto" type="submit" name="action" value="disconnect" formnovalidate>{{ 'settings.storage.disconnect'|trans }}</button>{% endif %}
@@ -81,8 +82,22 @@
 				<twig:Facts class="mt-3" title="{{ 'settings.storage.folders'|trans }}" :facts="{
 					('settings.section.projects'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'project-logos/', code: true},
 					('settings.section.people'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'profile-images/', code: true},
+					('settings.section.hosts'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'host-images/', code: true},
 					('settings.section.backups'|trans): {text: (storage.prefix ? storage.prefix ~ '/') ~ 'backups/', code: true},
 				}" />
+				{% if usage %}
+					{% if usage.problem %}
+						<twig:Notice class="mt-3" tone="warning" text="{{ usage.problem }}" />
+					{% else %}
+						{% set used = {} %}
+						{% for folder, label in {'project-logos': 'settings.section.projects', 'profile-images': 'settings.section.people', 'host-images': 'settings.section.hosts', 'backups': 'settings.section.backups'} %}
+							{% set one = usage.folders[folder] ?? {files: 0, bytes: 0} %}
+							{% set used = used|merge({(label|trans): 'settings.storage.usage.size'|trans({size: one.bytes|bytes, files: one.files})}) %}
+						{% endfor %}
+						{% set used = used|merge({('settings.storage.usage.total'|trans): 'settings.storage.usage.size'|trans({size: usage.bytes|bytes, files: usage.files})}) %}
+						<twig:Facts class="mt-3" title="{{ 'settings.storage.usage.title'|trans }}" :facts="used" />
+					{% endif %}
+				{% endif %}
 			{% endif %}
 		</twig:block>
 	</twig:Page>

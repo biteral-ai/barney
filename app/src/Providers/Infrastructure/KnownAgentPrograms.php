@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Providers\Infrastructure\ClaudeCode;
+namespace App\Providers\Infrastructure;
 
 use App\Providers\Application\Port\AgentProgram;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Domain\Provider\ProviderKind;
+use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use App\Providers\Infrastructure\Opencode\OpencodeGoogleProgram;
 
 /**

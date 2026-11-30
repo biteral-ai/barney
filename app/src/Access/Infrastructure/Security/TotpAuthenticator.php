@@ -32,7 +32,7 @@ final readonly class TotpAuthenticator implements Authenticator
 	public function matches(#[\SensitiveParameter] string $secret, string $code): bool
 	{
 		$code = (string) preg_replace('/\s+/', '', $code);
-		if (1 !== preg_match('/^\d{6}$/', $code) || '' === $secret) {
+		if (1 !== preg_match('/^\d{6}$/D', $code) || '' === $secret) {
 			return false;
 		}
 

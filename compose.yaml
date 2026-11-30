@@ -1,8 +1,8 @@
 # Development environment, driven exclusively through the Taskfile (`task up`).
 #
-# Four services from one image: the Symfony application on FrankenPHP, the workers (long work in
-# the background; short work that must not wait behind it), and the sampler, which reads what the
-# projects' containers use.
+# Five services from one image: the Symfony application on FrankenPHP, the workers (the agents'
+# turns; the environments' long steps; short work that must not wait behind them), and the
+# sampler, which reads what the projects' containers use.
 # Their one SQLite database lives in app/var/data, so there is no database container.
 name: barney
 
@@ -43,6 +43,29 @@ services:
     # The image's own health check is the web server's; the worker serves nothing.
     healthcheck:
       disable: true
+    # Its work is short (the agents' turns are followed a step at a time): a stop waits a little.
+    stop_grace_period: 2m
+    depends_on:
+      - app
+
+  # The environments' worker: long work in one piece, from the `steps` transport (building an
+  # environment's image, cloning, the project's setup and start, up to an hour), so the agents'
+  # turns never wait behind it.
+  worker-steps:
+    image: barney/php-dev
+    container_name: barney-worker-steps
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      APP_ENV: dev
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./app:/app
+    working_dir: /app
+    command: ["php", "bin/console", "messenger:consume", "steps", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
     # Stopping waits for the step in progress to end (a project's setup can take minutes).
     stop_grace_period: 10m
     depends_on:
@@ -62,7 +85,7 @@ services:
     volumes:
       - ./app:/app
     working_dir: /app
-    command: ["php", "bin/console", "messenger:consume", "quick", "scheduler_backups", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    command: ["php", "bin/console", "messenger:consume", "quick", "scheduler_backups", "scheduler_runs", "--time-limit=3600", "--memory-limit=256M", "-v"]
     restart: unless-stopped
     healthcheck:
       disable: true

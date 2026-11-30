@@ -37,10 +37,11 @@ final readonly class TryTurnHandler
 			$deadline = time() + 600;
 			do {
 				usleep(500_000);
-				$read = $this->runner->read($target, $turnId, \strlen($output));
+				$read = $this->runner->read($target, $turnId, \strlen($output), TurnStepper::CHUNK);
 				$output .= $read->output;
-			} while (null === $read->exitCode && time() < $deadline);
+			} while ((null === $read->exitCode || TurnStepper::CHUNK === \strlen($read->output)) && time() < $deadline && \strlen($output) < TurnStepper::MAX_JOURNAL);
 		} finally {
+			$this->runner->stop($target, $turnId);
 			$this->runner->clean($target, $turnId);
 		}
 

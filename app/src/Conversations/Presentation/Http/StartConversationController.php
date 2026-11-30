@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Conversations, Presentation: a person starts a job of the current project by writing its first
@@ -32,6 +33,7 @@ final readonly class StartConversationController
 		private FormGuard $guard,
 		private Security $security,
 		private UrlGeneratorInterface $urls,
+		private TranslatorInterface $translator,
 	) {
 	}
 
@@ -40,10 +42,20 @@ final readonly class StartConversationController
 	{
 		$this->guard->check($request, PostMessageController::CSRF_ID);
 		$project = $this->currentProject->get() ?? throw new NotFoundHttpException('No project.');
+		// The page was drawn for one project; another tab may have switched to another since. The
+		// message goes to the project it was written for, or nowhere.
+		if ($request->request->getString('project') !== $project->key) {
+			$session = $request->getSession();
+			if ($session instanceof FlashBagAwareSessionInterface) {
+				$session->getFlashBag()->add('conversation', $this->translator->trans('job.new.other_project', ['project' => $project->name]));
+			}
+
+			return new RedirectResponse($this->urls->generate('jobs_new'));
+		}
 		$email = (string) $this->security->getUser()?->getUserIdentifier();
 		$name = $this->queries->ask(new FindPersonQuery($email), PersonView::class)->name;
 		try {
-			$jobId = $this->commands->dispatch(new StartConversationCommand($project->id, $project->key, $name, $request->request->getString('body'), $request->request->getString('effort')));
+			$jobId = $this->commands->dispatch(new StartConversationCommand($project->id, $project->key, $name, $request->request->getString('body'), $request->request->getString('effort'), $request->request->getString('model')));
 		} catch (\InvalidArgumentException $refused) {
 			$session = $request->getSession();
 			if ($session instanceof FlashBagAwareSessionInterface) {

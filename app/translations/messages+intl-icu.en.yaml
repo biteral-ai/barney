@@ -11,6 +11,7 @@ nav:
     settings: Settings
     fold: Fold the column
     unfold: Unfold the column
+    dashboard: Dashboard
 
 dialog:
     close: Close
@@ -18,10 +19,6 @@ dialog:
 
 page:
     details: Details
-
-theme:
-    switch: 'Colours: follow the system, light or dark'
-    label: Colours
 
 time:
     now: just now
@@ -53,6 +50,13 @@ picture:
     change: Change
     upload: Upload
     remove: Remove
+    crop:
+        title: Frame the picture
+        stage: Drag to move it, scroll or use the slider to size it
+        size: Size
+        background: Background colour
+        centre: Centre
+        save: Save
 
 effort:
     label: Effort
@@ -63,6 +67,10 @@ effort:
         high: High effort
         xhigh: Extra high effort
         max: Maximum effort
+
+model:
+    label: Model
+    default: (default)
 
 maintenance:
     title: Restoring a backup
@@ -79,6 +87,7 @@ job:
         action: New job
         title: New job
         question: 'What should Barney work on in {project}?'
+        other_project: 'Another window switched to {project} since this page was drawn: nothing was sent. Write it again here if it is for {project}.'
         placeholder: A defect, a request or a question. Barney names the job from what you write.
     list:
         title: Jobs
@@ -134,9 +143,7 @@ job:
             shipped: Shipped
             parked: Parked
     facts:
-        title: Facts
         copy: Copy
-        where: Where it stands
         source: Came from
         phase: Phase
         turns: Turns
@@ -186,6 +193,9 @@ folder:
 
 access:
     sign_out: Sign out
+    confirm:
+        password: Your password
+        code: Your code
     profile:
         title: Your profile
         image: Profile image
@@ -256,6 +266,10 @@ settings:
         disconnect: Disconnect
         checked: Checked
         folders: Folders in the bucket
+        usage:
+            title: Space used
+            size: '{size}, {files, plural, one {# file} other {# files}}'
+            total: Total
         field:
             endpoint: Endpoint
             region: Region
@@ -274,12 +288,13 @@ settings:
     backups:
         lead: The database and this installation's key, sealed with the passphrase.
         needs_storage: Backups go into the bucket, and none is connected yet.
-        failed: 'The backup failed: {why}'
+        queued: A backup has started. Its outcome shows here once it is done.
         now: Back up now
         passphrase:
             title: Passphrase
             lead: 'Needed to restore. Barney does not keep it: lose it and its backups cannot be restored.'
             set: Set. A new one applies only to backups made from now on.
+            current: The passphrase in use
             field: Passphrase
             again: The same passphrase again
             help: 'At least {minimum} characters.'
@@ -307,14 +322,13 @@ settings:
             size: Size
             ago: '{when} ago'
         facts:
+            space: Space used
             state: Backing up on its own
             on: On
             off: Off
             keep: 'The last {count}'
             last: Last backup
             never: Never
-            last_ok: How it went
-            last_failed: Why it failed
         restore:
             action: Restore…
             title: Restore a backup
@@ -416,6 +430,8 @@ settings:
             order: A project's instructions come after those for every project; its skill replaces one of the same name.
             kinds: Guides and rules are read every turn; a skill only when its description fits the task.
     hosts:
+        image:
+            title: Picture
         empty:
             choose: Choose a host
             none: No hosts yet
@@ -470,8 +486,7 @@ settings:
             key: Short name
             program: Program
             version: Version
-            model: Model
-            model_help: Empty for the program's default.
+            default_model: Default model
         kind:
             claude-code: Claude Code
             opencode-google: Gemini (opencode)
@@ -510,6 +525,12 @@ settings:
             resets: 'Starts again {when} UTC.'
             reported: 'As reported with the last turn, {when} ago.'
             none: Reported with the first turn.
+        spending:
+            title: Spending
+            month: This month
+            today: Today
+            since: 'As the program reckons each turn, at list prices, since {when}. UTC.'
+            none: Counted from the first turn.
         setup:
             lead: Choose the projects that will use this provider.
             switch: 'Uses {current} now, will be rebuilt with {name}'
@@ -604,8 +625,64 @@ settings:
             running: running
             stopped: stopped
 
+spending:
+    label: '{key}, this month'
+    today: '{amount} today'
+    title: '{key}: ${month} this month and ${today} today (UTC), as its program reckons what each turn costs.'
+
 limits:
     label: '{key}, this week'
     under: 'Under the even pace. Starts again {when} UTC.'
     ahead: 'Ahead of the even pace. Starts again {when} UTC.'
     title: '{key}: {used}% of the week used; at an even pace it would be {pace}%. Starts again {when} UTC.'
+
+dashboard:
+    title: Dashboard
+    aria: 'Barney in the middle, the AI providers on its left, and on its right each work host with its projects and the containers running in them'
+    figures_old: 'The containers'' figures are not current: the sampler is not running.'
+    offline: 'Not updating: Barney does not answer. Trying again.'
+    # The script fills these in: {count}, {used}, {total}... are replaced as they are.
+    js:
+        containers_one: '{count} container'
+        containers_other: '{count} containers'
+        memory: '{used} of {total}'
+        tokens: '{count} tokens in 24 hours'
+        agents_one: '{count} agent working'
+        agents_other: '{count} agents working'
+        barney: Barney
+        barney_state: '{running} answering, {queued} waiting'
+        worker_answers: answers
+        worker_builds: builds
+        worker_naming: naming
+        worker_bucket: bucket
+        week: This week
+        limits_pending: Limits come with the first turn
+        month: This month
+        spent_today: '{amount} today'
+        provider_tokens: '{count} in 24 h'
+        kind_claude-code: Claude Code, by Anthropic
+        kind_opencode-google: Gemini, through opencode
+        idle: Idle
+        last: 'Last answer {ago} ago, {tokens} tokens in 24 h'
+        no_answers: No answers in 24 hours
+        purpose_title: Naming a job
+        purpose_check: Checking the provider
+        untitled: A new job
+        starting: Starting
+        queued: Waiting to start
+        more_queued: '+{count} waiting'
+        building: 'Building: {step}'
+        waiting_one: '{count} job waits for you'
+        waiting_other: '{count} jobs wait for you'
+        not_set_up: No environment yet
+        no_figures: No figures yet
+        host: work host
+        no_host: Not set up
+        cpu: CPU
+        memory_label: Memory
+        container: '{name}: CPU {cpu}%, memory {memory}, {processes} processes'
+        everything: '{name}, everything in it: CPU {cpu}%, memory {memory}'
+        open_project: 'Choose {name}'
+        seconds: '{count} s'
+        minutes: '{count} min'
+        hours: '{count} h'

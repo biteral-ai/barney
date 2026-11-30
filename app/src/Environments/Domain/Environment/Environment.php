@@ -27,7 +27,8 @@ use App\Shared\Domain\Identifier\ProjectId;
  *   live on volumes the new container keeps, only the image changes; the container is marked to
  *   rebuild until it has been created again, which never takes the stage back;
  * - the last failure is kept until the next success;
- * - one piece of work at a time: a step cannot start while another runs, unless the other has
+ * - one piece of work at a time: a step cannot start, and the description cannot change, while
+ *   another step runs, unless the other has
  *   printed nothing for fifteen minutes (its worker was stopped or died); its output is kept, the
  *   last 20 000 characters.
  */
@@ -101,9 +102,14 @@ class Environment
 	 * @param list<string> $limits
 	 *
 	 * @throws \InvalidArgumentException
+	 * @throws EnvironmentBusy           while a step runs
 	 */
 	public function reconfigure(string $hostId, ?string $providerKey, Repository $repository, array $packages, array $limits, ?string $setupCommand, ?string $startCommand, \DateTimeImmutable $now): void
 	{
+		// A step under way would end on the old description and overwrite the new one.
+		if ($this->isBusy($now)) {
+			throw EnvironmentBusy::with((string) $this->activity);
+		}
 		$packages = self::cleanPackages($packages);
 		$limits = self::cleanLimits($limits);
 		if ($hostId !== $this->hostId || $packages !== $this->packages || $limits !== $this->limits) {
@@ -145,7 +151,7 @@ class Environment
 
 	public function containerCreated(string $deployKey): void
 	{
-		if (1 !== preg_match('/^ssh-ed25519 [A-Za-z0-9+\/]+=*( \S+)?$/', trim($deployKey))) {
+		if (1 !== preg_match('/^ssh-ed25519 [A-Za-z0-9+\/]+=*( \S+)?$/D', trim($deployKey))) {
 			throw new \InvalidArgumentException('The deploy key must be an ed25519 public key.');
 		}
 		$this->deployKey = trim($deployKey);
@@ -371,7 +377,7 @@ class Environment
 		$clean = [];
 		foreach ($packages as $package) {
 			$package = trim($package);
-			if (1 !== preg_match('/^[a-z0-9][a-z0-9+.-]{1,62}$/', $package)) {
+			if (1 !== preg_match('/^[a-z0-9][a-z0-9+.-]{1,62}$/D', $package)) {
 				throw new \InvalidArgumentException('"'.$package.'" is not a Debian package name.');
 			}
 			$clean[$package] = $package;
@@ -391,7 +397,7 @@ class Environment
 		$clean = [];
 		foreach ($limits as $limit) {
 			$limit = trim($limit);
-			if (1 !== preg_match('/^(core|cpu|data|fsize|locks|memlock|msgqueue|nice|nofile|nproc|rss|rtprio|rttime|sigpending|stack)=(-1|\d{1,19})(:(-1|\d{1,19}))?$/', $limit, $match)) {
+			if (1 !== preg_match('/^(core|cpu|data|fsize|locks|memlock|msgqueue|nice|nofile|nproc|rss|rtprio|rttime|sigpending|stack)=(-1|\d{1,19})(:(-1|\d{1,19}))?$/D', $limit, $match)) {
 				throw new \InvalidArgumentException('"'.$limit.'" is not a limit like memlock=-1:-1.');
 			}
 			$clean[$match[1]] = $limit;

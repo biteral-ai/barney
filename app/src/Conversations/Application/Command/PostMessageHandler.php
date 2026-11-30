@@ -58,7 +58,7 @@ final readonly class PostMessageHandler
 		// before this handler returns.
 		$this->commands->dispatch(new PassTurnCommand($command->projectId, $job->id, 'barney'));
 		try {
-			$this->commands->dispatch(new StartTurnCommand($command->projectId, $command->projectKey, $job->id, $job->title, $command->body, $command->effort));
+			$this->commands->dispatch(new StartTurnCommand($command->projectId, $command->projectKey, $job->id, $job->title, $command->body, $command->effort, $command->model));
 		} catch (DomainException $cannot) {
 			$this->messages->add(Message::fromBarney(MessageId::generate(), $projectId, $job->id, 'none', 'I cannot answer yet: '.$cannot->getMessage(), true, $this->clock->now()));
 			$this->commands->dispatch(new PassTurnCommand($command->projectId, $job->id, 'owner'));

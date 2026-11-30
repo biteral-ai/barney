@@ -1,0 +1,24 @@
+{#
+ # Projects:Choose (App\Projects\Presentation\Twig\ProjectChoice): every project, in the left column
+ # while none is chosen, in place of the project and its jobs. A heading with + (adding a project),
+ # then one row per project, its logo or initial and its name; choosing one posts at once, with no
+ # script of Barney's own: back to the dashboard when chosen there, on to a new job otherwise. In the
+ # rail (the Sidebar folded) only the pictures stay.
+ #}
+{% set onDashboard = app.request.attributes.get('_route') in ['home', 'dashboard'] %}
+<form method="post" action="{{ path('projects_choose') }}" {{ attributes.defaults({class: 'projectChoice'}) }}>
+	<input type="hidden" name="_token" value="{{ csrf_token(this.CSRF_ID) }}">
+	{% if onDashboard %}<input type="hidden" name="then" value="dashboard">{% endif %}
+	<div class="projectChoiceHeader">
+		<span>{{ 'projects.switcher.title'|trans }}</span>
+		<a class="barneyIconButton isTiny" href="{{ path('settings_projects_new') }}" title="{{ 'projects.switcher.add'|trans }}" aria-label="{{ 'projects.switcher.add'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon', 'aria-hidden': 'true'}) }}</a>
+	</div>
+	{% for project in this.projects %}
+		<button type="submit" name="project" value="{{ project.id }}" class="projectChoiceItem" title="{{ project.name }}">
+			<twig:Avatar name="{{ project.name }}" shape="hexagon" image="{{ project.logo ? path('storage_file', {folder: 'project-logos', name: project.logo}) : null }}" />
+			<span class="projectChoiceName text-truncate">{{ project.name }}</span>
+		</button>
+	{% else %}
+		<div class="jobListEmpty">{{ 'projects.none.title'|trans }}</div>
+	{% endfor %}
+</form>

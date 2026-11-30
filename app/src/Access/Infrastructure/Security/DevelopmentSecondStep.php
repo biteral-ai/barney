@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Access\Infrastructure\Security;
 
+use App\Access\Application\Port\SecondStep;
 use Scheb\TwoFactorBundle\Security\TwoFactor\AuthenticationContextInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Condition\TwoFactorConditionInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -17,7 +18,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * the second step is always asked. Every page shows a "dev" badge in development, so the weaker
  * door is never mistaken for the real one.
  */
-final readonly class DevelopmentSecondStep implements TwoFactorConditionInterface
+final readonly class DevelopmentSecondStep implements TwoFactorConditionInterface, SecondStep
 {
 	public function __construct(
 		#[Autowire('%kernel.environment%')]
@@ -28,6 +29,11 @@ final readonly class DevelopmentSecondStep implements TwoFactorConditionInterfac
 	}
 
 	public function shouldPerformTwoFactorAuthentication(AuthenticationContextInterface $context): bool
+	{
+		return $this->isRequired();
+	}
+
+	public function isRequired(): bool
 	{
 		return !('dev' === $this->environment && true === $this->passwordOnly);
 	}

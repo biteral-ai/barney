@@ -1,6 +1,6 @@
 /*
  * Component Job:Track: a job's six phases as thin segments under its title: the accent for the
- * phases behind it, amber for where it is when it waits for the person (the accent otherwise).
+ * phases behind it, the waiting colour for where it is when it waits for the person (the accent otherwise).
  */
 .barneyPhases { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: .75rem 0 0; padding: 0; list-style: none; }
 .barneyPhases li { padding-top: .35rem; border-top: 3px solid var(--tblr-border-color); font-size: .75rem; line-height: 1.25; color: var(--barney-faint); }

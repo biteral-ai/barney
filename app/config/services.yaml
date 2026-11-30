@@ -46,6 +46,8 @@ services:
     # ── Access ──
     App\Access\Domain\Person\PersonRepository: '@App\Access\Infrastructure\Persistence\DoctrinePersonRepository'
     App\Access\Application\Port\PasswordHasher: '@App\Access\Infrastructure\Security\SymfonyPasswordHasher'
+    App\Access\Application\Port\SecondStep: '@App\Access\Infrastructure\Security\DevelopmentSecondStep'
+    App\Access\Application\Port\ConfirmationThrottle: '@App\Access\Infrastructure\Security\LimiterConfirmationThrottle'
     App\Access\Application\Port\Authenticator: '@App\Access\Infrastructure\Security\TotpAuthenticator'
 
     # ── Hosts ──
@@ -61,10 +63,11 @@ services:
     App\Environments\Application\Port\ContainerFeeds: '@App\Environments\Infrastructure\Docker\DockerContainerFeeds'
     App\Environments\Application\Port\WatchedContainers: '@App\Environments\Infrastructure\Persistence\DoctrineWatchedContainers'
     App\Environments\Application\Port\FiguresStore: '@App\Environments\Infrastructure\Figures\FileFiguresStore'
+    App\Environments\Application\Port\TurnsInProgress: '@App\Runs\Infrastructure\Environments\RunsTurnsInProgress'
 
     # ── Providers ──
     App\Providers\Domain\Provider\ProviderRepository: '@App\Providers\Infrastructure\Persistence\DoctrineProviderRepository'
-    App\Providers\Application\Port\AgentPrograms: '@App\Providers\Infrastructure\ClaudeCode\KnownAgentPrograms'
+    App\Providers\Application\Port\AgentPrograms: '@App\Providers\Infrastructure\KnownAgentPrograms'
 
     # ── Instructions ──
     App\Instructions\Domain\Instruction\InstructionRepository: '@App\Instructions\Infrastructure\Persistence\DoctrineInstructionRepository'
@@ -72,6 +75,7 @@ services:
     # ── Runs ──
     App\Runs\Application\Port\TurnRunner: '@App\Runs\Infrastructure\Docker\DockerTurnRunner'
     App\Runs\Domain\Turn\TurnRepository: '@App\Runs\Infrastructure\Persistence\DoctrineTurnRepository'
+    App\Runs\Application\Port\TurnActivity: '@App\Runs\Infrastructure\Persistence\DoctrineTurnActivity'
 
     # ── Storage ──
     App\Storage\Domain\Connection\StorageConnectionRepository: '@App\Storage\Infrastructure\Persistence\DoctrineStorageConnectionRepository'
@@ -82,6 +86,7 @@ services:
     App\Backups\Application\Port\Database: '@App\Backups\Infrastructure\Sqlite\SqliteDatabase'
     App\Backups\Application\Port\InstallationKey: '@App\Backups\Infrastructure\Installation\EnvFileInstallationKey'
     App\Backups\Application\Port\KeyProtection: '@App\Backups\Infrastructure\Installation\SodiumKeyProtection'
+    App\Backups\Application\Port\BackupCipher: '@App\Backups\Infrastructure\Installation\SodiumBackupCipher'
     App\Backups\Application\Port\Maintenance: '@App\Backups\Infrastructure\Installation\FileMaintenance'
 
     # ── Conversations ──

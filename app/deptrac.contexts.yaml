@@ -35,6 +35,8 @@ deptrac:
     - { name: BackupsApi, collectors: [{ type: classLike, value: '^App\\Backups\\Application\\.*' }] }
     - { name: Conversations, collectors: [{ type: classLike, value: '^App\\Conversations\\(?!Application\\).*' }] }
     - { name: ConversationsApi, collectors: [{ type: classLike, value: '^App\\Conversations\\Application\\.*' }] }
+    - { name: Dashboard, collectors: [{ type: classLike, value: '^App\\Dashboard\\(?!Application\\).*' }] }
+    - { name: DashboardApi, collectors: [{ type: classLike, value: '^App\\Dashboard\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi, StorageApi]
@@ -47,8 +49,8 @@ deptrac:
     # them names it.
     Access: [Shared, Vendor, Php, AccessApi, StorageApi]
     AccessApi: [Shared, Vendor, Php, Access, StorageApi]
-    Hosts: [Shared, Vendor, Php, HostsApi]
-    HostsApi: [Shared, Vendor, Php, Hosts]
+    Hosts: [Shared, Vendor, Php, HostsApi, StorageApi]
+    HostsApi: [Shared, Vendor, Php, Hosts, StorageApi]
     # Environments resolve their project by key (Projects' FindProjectByKey), act on their host
     # only through Hosts' WorkHosts port and FindHost query, and get their AI program's install
     # lines from Providers' ProviderImage query.
@@ -60,14 +62,23 @@ deptrac:
     Instructions: [Shared, Vendor, Php, InstructionsApi, ProjectsApi]
     InstructionsApi: [Shared, Vendor, Php, Instructions, ProjectsApi]
     # A turn brings the others together: where the project runs (Environments), what Barney gives it
-    # (Instructions), the program and credential (Providers), and the host it runs on (Hosts).
+    # (Instructions), the program and credential (Providers), and the host it runs on (Hosts). The
+    # provider wizard (ProviderSetupController, InstallProviderHandler) names the projects it switches
+    # and finds the one it checks the provider in (Projects).
     Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
-    RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi]
+    RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
     # A conversation lives on a job of the current project (Jobs, Projects), starts the agent's
     # turns and shows them (Runs), and names who wrote (Access).
     Conversations: [Shared, Vendor, Php, ConversationsApi, JobsApi, ProjectsApi, RunsApi, AccessApi]
     ConversationsApi: [Shared, Vendor, Php, Conversations, JobsApi, ProjectsApi, RunsApi]
-    Storage: [Shared, Vendor, Php, StorageApi]
+    # Connecting another bucket, changing the backups' passphrase and restoring ask the signed-in
+    # person to confirm who they are (Access' ConfirmIdentityCommand).
+    Storage: [Shared, Vendor, Php, StorageApi, AccessApi]
     StorageApi: [Shared, Vendor, Php, Storage]
-    Backups: [Shared, Vendor, Php, BackupsApi, StorageApi]
+    Backups: [Shared, Vendor, Php, BackupsApi, StorageApi, AccessApi]
     BackupsApi: [Shared, Vendor, Php, Backups, StorageApi]
+    # The dashboard only reads: it puts the installation's picture together from the other
+    # contexts' own queries (projects, jobs waiting, environments and their figures, hosts,
+    # providers, the agents' turns, whether a bucket is connected), and owns nothing.
+    Dashboard: [Shared, Vendor, Php, DashboardApi, ProjectsApi, JobsApi, EnvironmentsApi, HostsApi, ProvidersApi, RunsApi, StorageApi]
+    DashboardApi: [Shared, Vendor, Php, Dashboard, ProjectsApi, JobsApi, EnvironmentsApi, HostsApi, ProvidersApi, RunsApi, StorageApi]

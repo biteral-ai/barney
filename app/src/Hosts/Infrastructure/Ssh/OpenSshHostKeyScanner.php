@@ -20,7 +20,7 @@ final readonly class OpenSshHostKeyScanner implements HostKeyScanner
 		$scan->run();
 		$line = '';
 		foreach (explode("\n", $scan->getOutput()) as $candidate) {
-			if (1 === preg_match('/^\S+ (ssh-ed25519 [A-Za-z0-9+\/]+=*)$/', trim($candidate), $match)) {
+			if (1 === preg_match('/^\S+ (ssh-ed25519 [A-Za-z0-9+\/]+=*)$/D', trim($candidate), $match)) {
 				$line = $match[1];
 				break;
 			}

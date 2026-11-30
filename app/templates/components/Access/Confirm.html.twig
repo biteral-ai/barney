@@ -1,0 +1,11 @@
+{#
+ # Access:Confirm: the person's password and authenticator code, asked again inside a form that
+ # could hand Barney over (App\Access\Presentation\Twig\Confirm). `panel` names the panel it sits in
+ # when a form repeats it in each panel of a switch, so its fields keep ids of their own.
+ #}
+{# Read here: inside Form:Row's content, `this` is Form:Row. #}
+{% set codeRequired = this.codeRequired %}
+<twig:Form:Row>
+	<twig:Field label="{{ 'access.confirm.password'|trans }}" name="confirm_password" id="field-confirm-password{{ panel ? '-' ~ panel }}" type="password" autocomplete="current-password" />
+	{% if codeRequired %}<twig:Field label="{{ 'access.confirm.code'|trans }}" name="confirm_code" id="field-confirm-code{{ panel ? '-' ~ panel }}" width="short" autocomplete="one-time-code" inputmode="numeric" maxlength="6" />{% endif %}
+</twig:Form:Row>

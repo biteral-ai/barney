@@ -39,7 +39,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 
 	public function releaseChecksum(string $version): string
 	{
-		if (1 !== preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+		if (1 !== preg_match('/^\d+\.\d+\.\d+$/D', $version)) {
 			throw new \InvalidArgumentException('A version is three numbers, like 2.1.289.');
 		}
 		$manifest = $this->http->request('GET', self::RELEASES.'/'.$version.'/manifest.json', ['timeout' => 20]);
@@ -49,7 +49,7 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		$platforms = $manifest->toArray()['platforms'] ?? null;
 		$platform = \is_array($platforms) ? ($platforms['linux-x64'] ?? null) : null;
 		$checksum = \is_array($platform) ? ($platform['checksum'] ?? null) : null;
-		if (!\is_string($checksum) || 1 !== preg_match('/^[a-f0-9]{64}$/', $checksum)) {
+		if (!\is_string($checksum) || 1 !== preg_match('/^[a-f0-9]{64}$/D', $checksum)) {
 			throw new \RuntimeException('The manifest of Claude Code '.$version.' has no checksum for linux-x64.');
 		}
 
@@ -97,20 +97,18 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		return ['.claude-plugin/plugin.json' => (string) json_encode(['name' => 'barney', 'version' => '1.0.0', 'description' => 'Skills written in Barney'], \JSON_PRETTY_PRINT)];
 	}
 
-	public function turnCommand(TurnRequest $request, ?string $model): array
+	public function turnCommand(TurnRequest $request, string $model): array
 	{
-		$command = ['claude', '-p', $request->message, '--output-format', 'stream-json', '--verbose',
+		$command = ['claude', '-p', '--output-format', 'stream-json', '--verbose',
 			'--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'dontAsk'];
 		$tools = implode(',', match ($request->tools) {
 			ToolAccess::None => [],
 			ToolAccess::ReadOnly => self::READ_ONLY_TOOLS,
 		});
 		array_push($command, '--tools', $tools, '--allowed-tools', $tools);
-		if (null !== $model) {
-			array_push($command, '--model', $model);
-		}
+		array_push($command, '--model', $model);
 		if (null !== $request->sessionId) {
-			array_push($command, '--resume', $request->sessionId);
+			array_push($command, '--resume', self::session($request->sessionId) ?? throw new \InvalidArgumentException('That is not a Claude Code session.'));
 		}
 		if ($request->light) {
 			// A small task needs none of Claude Code's own system prompt, which would cost thousands
@@ -126,8 +124,29 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		if ($request->skills) {
 			array_push($command, '--plugin-dir', (string) $request->folder);
 		}
+		// Last, after `--`: a message that starts with a dash is still the message, never an option.
+		array_push($command, '--', $request->message);
 
 		return $command;
+	}
+
+	/**
+	 * The models Claude Code 2.1.289 takes by `--model`, most capable first. Sonnet is the default:
+	 * the one Claude Code chose itself when Barney named none (2026-11-27).
+	 */
+	public function models(): array
+	{
+		return [
+			'claude-fable-5-2' => 'Fable 5.2',
+			'claude-opus-5-5' => 'Opus 5.5',
+			'claude-sonnet-5-5' => 'Sonnet 5.5',
+			'claude-haiku-5-5' => 'Haiku 5.5',
+		];
+	}
+
+	public function defaultModel(): string
+	{
+		return 'claude-sonnet-5-5';
 	}
 
 	/**
@@ -143,9 +162,13 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		return 'medium';
 	}
 
-	public function reportsLimits(): bool
+	/**
+	 * A subscription's five-hour and weekly windows; an API key has only the spending limit set in
+	 * Anthropic's console, which Claude Code does not report.
+	 */
+	public function reportsLimits(CredentialKind $kind): bool
 	{
-		return true;
+		return CredentialKind::SubscriptionToken === $kind;
 	}
 
 	public function lightModel(): string
@@ -179,19 +202,20 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 		return $described;
 	}
 
-	public function readTurn(string $output, ?string $model): TurnOutcome
+	public function readTurn(string $output, string $model): TurnOutcome
 	{
 		$reply = '';
 		$sessionId = null;
 		$failed = true;
 		$tokens = [];
 		$limits = null;
+		$cost = null;
 		foreach (explode("\n", $output) as $line) {
 			$event = json_decode(trim($line), true);
 			if (!\is_array($event)) {
 				continue;
 			}
-			$sessionId = \is_string($event['session_id'] ?? null) ? $event['session_id'] : $sessionId;
+			$sessionId = self::session($event['session_id'] ?? null) ?? $sessionId;
 			if ('rate_limit_event' === ($event['type'] ?? null)) {
 				$limits = $this->limits($event['rate_limit_info'] ?? []);
 			}
@@ -199,10 +223,11 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 				$reply = \is_string($event['result'] ?? null) ? $event['result'] : '';
 				$failed = true === ($event['is_error'] ?? true);
 				$tokens = $this->tokens($event['modelUsage'] ?? []);
+				$cost = $this->float($event['total_cost_usd'] ?? null);
 			}
 		}
 
-		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits);
+		return new TurnOutcome($reply, $sessionId, $failed, $tokens, $limits, null === $cost ? null : max(0.0, $cost));
 	}
 
 	/**
@@ -243,5 +268,14 @@ final readonly class ClaudeCodeProgram implements AgentProgram
 	private function moment(mixed $epoch): ?\DateTimeImmutable
 	{
 		return \is_int($epoch) ? new \DateTimeImmutable('@'.$epoch)->setTimezone(new \DateTimeZone('UTC')) : null;
+	}
+
+	/**
+	 * A Claude Code session id (a UUID), or null: what a turn printed is not trusted to name the
+	 * session the next turn resumes.
+	 */
+	private static function session(mixed $id): ?string
+	{
+		return \is_string($id) && 1 === preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $id) ? $id : null;
 	}
 }

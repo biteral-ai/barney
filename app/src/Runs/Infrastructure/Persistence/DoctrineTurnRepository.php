@@ -8,6 +8,7 @@ use App\Runs\Domain\Turn\Turn;
 use App\Runs\Domain\Turn\TurnId;
 use App\Runs\Domain\Turn\TurnPurpose;
 use App\Runs\Domain\Turn\TurnRepository;
+use App\Runs\Domain\Turn\TurnStatus;
 use App\Shared\Domain\Identifier\ProjectId;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -39,6 +40,26 @@ final readonly class DoctrineTurnRepository implements TurnRepository
 	public function lastCheckOf(string $provider): ?Turn
 	{
 		return $this->entities->getRepository(Turn::class)->findOneBy(['provider' => $provider, 'purpose' => TurnPurpose::Check], ['queuedAt' => 'DESC']);
+	}
+
+	public function anyRunningIn(string $projectKey): bool
+	{
+		return null !== $this->entities->getRepository(Turn::class)->findOneBy(['projectKey' => $projectKey, 'status' => TurnStatus::Running->value]);
+	}
+
+	public function stale(\DateTimeImmutable $startedBefore, \DateTimeImmutable $queuedBefore): array
+	{
+		/** @var list<Turn> $turns */
+		$turns = $this->entities->createQueryBuilder()
+			->select('turn')->from(Turn::class, 'turn')
+			->where('(turn.status = :running AND turn.startedAt < :startedBefore) OR (turn.status = :queued AND turn.queuedAt < :queuedBefore)')
+			->setParameter('running', TurnStatus::Running->value)
+			->setParameter('queued', TurnStatus::Queued->value)
+			->setParameter('startedBefore', $startedBefore, 'datetime_immutable')
+			->setParameter('queuedBefore', $queuedBefore, 'datetime_immutable')
+			->getQuery()->getResult();
+
+		return $turns;
 	}
 
 	public function ofJob(string $jobId): array

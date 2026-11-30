@@ -26,7 +26,7 @@ final readonly class BackupName
 	 */
 	public static function fromString(string $value): self
 	{
-		if (1 !== preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}$/', $value) || false === \DateTimeImmutable::createFromFormat('!'.self::FORMAT, $value, new \DateTimeZone('UTC'))) {
+		if (1 !== preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}$/D', $value) || false === \DateTimeImmutable::createFromFormat('!'.self::FORMAT, $value, new \DateTimeZone('UTC'))) {
 			throw new \InvalidArgumentException('Not a backup\'s name.');
 		}
 

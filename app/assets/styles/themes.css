@@ -5,7 +5,7 @@
  * both applied before the first paint by templates/base.html.twig.
  *
  * Every theme has the same roles: one accent (and its soft tint), the page, the raised sheet, lines,
- * text in three strengths, a hover tone, and amber, which only ever means "this needs you".
+ * text in three strengths, a hover tone, and the waiting colour (vermilion in Iris, amber in the others), which only ever means "this needs you".
  * Iris is Barney's own, in light and dark; GitHub, Solarized, Dracula and Nord follow those palettes.
  *
  * The interface's typeface, self-hosted: Atkinson Hyperlegible Next, made by the Braille Institute
@@ -26,6 +26,8 @@
 	--tblr-border-radius-lg: 12px;
 	--tblr-shadow-card: none;
 	--barney-radius-sheet: 12px;
+	/* The one space between the window's edges, the left column's blocks and the sheet. */
+	--barney-gap: .75rem;
 }
 
 /* Headings: the text's typeface, tracked a little tighter. */
@@ -65,8 +67,8 @@ html[data-barney-theme="iris"][data-bs-theme="light"], [data-barney-theme="iris"
 	--barney-accent-soft: #eeedfb;
 	--barney-faint: #9a9aa6;
 	--barney-hover: #f1f1f3;
-	--barney-waiting: #b7791f;
-	--barney-waiting-soft: #fdf3dc;
+	--barney-waiting: #d9480f;
+	--barney-waiting-soft: #fdece4;
 }
 
 html[data-barney-theme="iris"][data-bs-theme="dark"], [data-barney-theme="iris"][data-bs-theme="dark"] {
@@ -100,8 +102,8 @@ html[data-barney-theme="iris"][data-bs-theme="dark"], [data-barney-theme="iris"]
 	--barney-accent-soft: #26244a;
 	--barney-faint: #6f6f7a;
 	--barney-hover: #222227;
-	--barney-waiting: #f0b849;
-	--barney-waiting-soft: #3a2e12;
+	--barney-waiting: #ff8a5b;
+	--barney-waiting-soft: #3d2117;
 }
 
 html[data-barney-theme="github"][data-bs-theme="light"], [data-barney-theme="github"][data-bs-theme="light"] {

@@ -1,34 +1,102 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Keeps a part of the page current while something runs on a host: every few seconds it asks the
- * page again and replaces this element with the same element of the answer. It stops when the
- * answer's element no longer asks to be refreshed (the work ended). Nothing is sent but a GET.
+ * Keeps a part of the page current while something runs (a step on a host, an agent's turn): every
+ * few seconds it asks the page again and puts the answer's copy of this element in its place. It
+ * stops when the answer's copy no longer asks to be refreshed (the work ended).
+ *
+ * What the person sees is kept across a refresh: a part they unfolded (`details` with an id) stays
+ * unfolded, a scrolled area (`scroll-end`) they scrolled up in stays where they are, and a notice
+ * already shown (inside a `data-refresh-slot`) stays when the fresh copy brings none. Elements of
+ * the page marked `data-refresh-also` (with an id) are brought up to date at the same time, so the
+ * rest of the page does not lag behind (a job's cost when its turn ends).
+ *
+ * It waits while the tab is hidden, tries again more slowly when the page does not answer (a
+ * restart, a restore), and reloads the whole page when the answer is somewhere else (signed out):
+ * it never stops silently. Nothing is sent but a GET.
  */
 export default class extends Controller {
 	static values = { every: { type: Number, default: 2000 } };
 
 	connect() {
-		this.timer = setTimeout(() => this.reload(), this.everyValue);
+		this.failures = 0;
+		this.onVisible = () => {
+			if (!document.hidden && !this.timer) {
+				this.reload();
+			}
+		};
+		document.addEventListener('visibilitychange', this.onVisible);
+		this.schedule(this.everyValue);
 	}
 
 	disconnect() {
 		clearTimeout(this.timer);
+		this.timer = null;
+		document.removeEventListener('visibilitychange', this.onVisible);
+	}
+
+	schedule(delay) {
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => {
+			this.timer = null;
+			if (!document.hidden) {
+				this.reload();
+			}
+		}, delay);
 	}
 
 	async reload() {
+		let answer;
 		try {
-			const answer = await fetch(window.location.href, { headers: { 'X-Requested-With': 'refresh' }, credentials: 'same-origin' });
-			if (!answer.ok) {
-				return;
-			}
-			const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
-			const fresh = page.getElementById(this.element.id);
-			if (fresh) {
-				this.element.replaceWith(fresh);
-			}
+			answer = await fetch(window.location.href, { headers: { 'X-Requested-With': 'refresh' }, credentials: 'same-origin' });
 		} catch (error) {
-			this.timer = setTimeout(() => this.reload(), this.everyValue * 2);
+			this.retry();
+			return;
 		}
+		if (answer.redirected) {
+			window.location.reload();
+			return;
+		}
+		if (!answer.ok) {
+			this.retry();
+			return;
+		}
+		this.failures = 0;
+		const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+		const fresh = page.getElementById(this.element.id);
+		if (!fresh) {
+			window.location.reload();
+			return;
+		}
+		this.keep(this.element, fresh);
+		page.querySelectorAll('[data-refresh-also][id]').forEach((also) => {
+			document.getElementById(also.id)?.replaceWith(document.importNode(also, true));
+		});
+		this.element.replaceWith(document.importNode(fresh, true));
+	}
+
+	retry() {
+		this.failures += 1;
+		this.schedule(Math.min(this.everyValue * 2 ** this.failures, 30000));
+	}
+
+	/*
+	 * Carries into the fresh copy what the person has done with the current one.
+	 */
+	keep(current, fresh) {
+		current.querySelectorAll('details[id][open]').forEach((details) => {
+			fresh.querySelector('#' + CSS.escape(details.id))?.setAttribute('open', '');
+		});
+		const scrolled = current.querySelector('[data-controller~="scroll-end"]');
+		const freshScrolled = fresh.querySelector('[data-controller~="scroll-end"]');
+		if (scrolled && freshScrolled && scrolled.scrollHeight - scrolled.scrollTop - scrolled.clientHeight > 24) {
+			freshScrolled.dataset.scrollAt = String(scrolled.scrollTop);
+		}
+		current.querySelectorAll('[data-refresh-slot]').forEach((slot) => {
+			const freshSlot = fresh.querySelector('[data-refresh-slot="' + CSS.escape(slot.dataset.refreshSlot) + '"]');
+			if (freshSlot && freshSlot.children.length === 0 && slot.children.length > 0) {
+				freshSlot.replaceChildren(...Array.from(slot.childNodes).map((node) => node.cloneNode(true)));
+			}
+		});
 	}
 }

@@ -47,7 +47,7 @@ final readonly class PostMessageController
 		$email = (string) $this->security->getUser()?->getUserIdentifier();
 		$name = $this->queries->ask(new FindPersonQuery($email), PersonView::class)->name;
 		try {
-			$this->commands->dispatch(new PostMessageCommand($project->id, $project->key, $id, $name, $request->request->getString('body'), $request->request->getString('effort')));
+			$this->commands->dispatch(new PostMessageCommand($project->id, $project->key, $id, $name, $request->request->getString('body'), $request->request->getString('effort'), $request->request->getString('model')));
 		} catch (NotFound) {
 			throw new NotFoundHttpException('No such job in this project.');
 		} catch (DomainException|\InvalidArgumentException $refused) {

@@ -1,0 +1,109 @@
+/*
+ * The dashboard (templates/dashboard/show.html.twig, dashboard_controller.js): the map, one SVG
+ * drawn by the script, and under it the totals in a line at the sheet's foot. Every colour is the theme's own: the accent for
+ * Claude, teal for Gemini, cyan for a container's memory, the waiting colour only for "this needs you", red only for a container near its
+ * memory limit.
+ */
+.dashboard {
+	--dashboard-claude: var(--tblr-primary);
+	--dashboard-gemini: var(--tblr-teal);
+	--dashboard-memory: var(--tblr-cyan);
+	--dashboard-glow: .5;
+}
+[data-bs-theme="light"] .dashboard { --dashboard-glow: .22; }
+/* The map scrolls; the totals stay at the sheet's foot (Tabler's card-footer). */
+.dashboard { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.dashboardStats { display: flex; flex: none; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 0; list-style: none; color: var(--tblr-secondary); }
+.dashboardStats li { font-variant-numeric: tabular-nums; }
+.dashboardStats li:first-child { color: var(--tblr-body-color); font-weight: var(--tblr-font-weight-semibold); }
+.dashboardNotice { margin: 0 0 .75rem; color: var(--barney-waiting); }
+
+.dashboardStage { overflow-x: auto; }
+.dashboardMap { display: block; }
+
+.dashboardMap text { font-family: var(--tblr-font-sans-serif); fill: var(--tblr-body-color); }
+.dashboardMap .dashboardMono { font-family: var(--tblr-font-monospace); font-variant-numeric: tabular-nums; }
+.dashboardMap .isMuted { fill: var(--tblr-secondary); }
+.dashboardMap .isFaint { fill: var(--barney-faint); }
+.dashboardMap .isHidden { display: none; }
+.dashboardSmall { font-size: 12px; }
+.dashboardMap a, .dashboardProject { cursor: pointer; }
+/* A link on the map is never underlined: a provider's box tints, a host's name takes the accent. */
+.dashboardMap a, .dashboardMap a:hover, .dashboardMap a:focus-visible { text-decoration: none; }
+.dashboardMap .dashboardHost a:hover .dashboardHostName, .dashboardMap .dashboardHost a:focus-visible .dashboardHostName { fill: var(--tblr-primary); }
+/* Never the browser's own focus rectangle, which frames a project's whole area on a click: the
+   keyboard's focus outlines the box itself, below. */
+.dashboardMap a:focus, .dashboardProject:focus { outline: none; }
+.dashboardMap a:focus-visible .dashboardBox, .dashboardProject:focus-visible .dashboardBox { stroke: var(--tblr-primary); stroke-width: 2; }
+
+.dashboardGridDot { fill: var(--tblr-border-color); }
+.dashboardHalo { opacity: var(--dashboard-glow); }
+.dashboardHaloInner { stop-color: var(--tblr-primary); stop-opacity: .45; }
+.dashboardHaloOuter { stop-color: var(--tblr-primary); stop-opacity: 0; }
+
+.isFlowClaude { --dashboard-flow: var(--dashboard-claude); }
+.isFlowGemini { --dashboard-flow: var(--dashboard-gemini); }
+
+/* The lines from the providers to Barney and from Barney to the projects: lit while a turn runs. */
+.dashboardLink { fill: none; stroke: var(--tblr-border-color); stroke-width: 1.5; transition: stroke .5s, stroke-width .5s; }
+.dashboardLink.isFlowing { stroke: var(--dashboard-flow); stroke-width: 2.5; stroke-opacity: .7; filter: drop-shadow(0 0 5px var(--dashboard-flow)); }
+.dashboardLink.isAbsent { stroke-dasharray: 2 6; stroke-linecap: round; }
+.dashboardPulse { fill: var(--dashboard-flow); filter: drop-shadow(0 0 4px var(--dashboard-flow)); }
+
+/* Boxes: a provider, a project. */
+.dashboardBox { fill: var(--tblr-bg-surface); stroke: var(--tblr-border-color); stroke-width: 1; transition: stroke .5s; }
+.dashboardProvider.isFlowing .dashboardBox, .dashboardProject.isWorking .dashboardBox { stroke: var(--dashboard-flow); }
+.dashboardProject.isWaiting .dashboardBox { stroke: var(--barney-waiting); }
+/* The project chosen: the accent, drawn thicker. */
+.dashboardProject.isChosen .dashboardBox { stroke: var(--tblr-primary); stroke-width: 2; }
+/* Hovered: a light tint of the waiting colour, outlined in it; after the states, so it wins. */
+.dashboardProvider:hover .dashboardBox, .dashboardProject:hover .dashboardBox { fill: color-mix(in oklab, var(--barney-waiting) 2.5%, var(--tblr-bg-surface)); stroke: var(--barney-waiting); }
+.dashboardBoxName { font-size: 15px; font-weight: 600; }
+.dashboardBar { fill: var(--dashboard-flow); opacity: .75; }
+
+/* Barney: the filled cell of its mark, its workers as the cells around it. */
+.dashboardCoreCell { fill: var(--tblr-primary); }
+.dashboardCoreMark path { fill: none; stroke: var(--tblr-primary-fg); stroke-width: 1.6; stroke-linejoin: round; }
+.dashboardCoreMark path.isFilled { fill: var(--tblr-primary-fg); stroke-width: 1.3; }
+.dashboardCoreName { font-size: 17px; font-weight: 700; text-anchor: middle; }
+.dashboardCoreState { font-size: 12px; text-anchor: middle; fill: var(--tblr-secondary); font-family: var(--tblr-font-monospace); }
+.dashboardSpoke { stroke: var(--tblr-border-color); stroke-width: 1.5; }
+.dashboardWorkerCell { fill: var(--tblr-body-bg); stroke: var(--tblr-border-color); stroke-width: 2; transition: fill .4s, stroke .4s; }
+.dashboardWorker.isBusy .dashboardWorkerCell { fill: var(--barney-accent-soft); stroke: var(--tblr-primary); }
+.dashboardWorker.isAbsent .dashboardWorkerCell { stroke-dasharray: 4 4; }
+.dashboardMap .dashboardWorkerLabel { font-size: 12px; text-anchor: middle; fill: var(--tblr-secondary); }
+.dashboardMap .dashboardWorker.isBusy .dashboardWorkerLabel { fill: var(--tblr-body-color); }
+
+/* A work host framing its projects. */
+.dashboardHostFrame { fill: none; stroke: var(--tblr-border-color); stroke-dasharray: 3 7; stroke-linecap: round; stroke-width: 1.5; }
+.dashboardHostName { font-size: 14px; font-weight: 600; }
+
+/* A project: its logo or initial, its line (the job and what the agent does), its containers. */
+.dashboardLogo { fill: var(--barney-accent-soft); }
+.dashboardMap .dashboardLogoLetter { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--tblr-primary); }
+.dashboardMap .dashboardHostLetter { font-size: 12px; }
+.dashboardDot { fill: var(--barney-faint); }
+.dashboardProject.isWorking .dashboardDot { fill: var(--dashboard-flow); animation: dashboardBeat 1.2s ease-in-out infinite; }
+.dashboardProject.isBuilding .dashboardDot { fill: var(--tblr-primary); animation: dashboardBeat 1.2s ease-in-out infinite; }
+.dashboardProject.isWaiting .dashboardDot { fill: var(--barney-waiting); }
+.dashboardLine { font-size: 13px; }
+.dashboardMap .dashboardProject:not(.isWorking):not(.isWaiting) .dashboardLine { fill: var(--tblr-secondary); }
+.dashboardMap .dashboardProject.isWaiting .dashboardLine { fill: var(--barney-waiting); }
+.dashboardAction { font-size: 11.5px; }
+
+/* A meter's boxes, in a row (a provider's week, a host's CPU and memory) or a container's grid:
+   lit for CPU (or use), the memory under it in cyan, the rest faint; the outer corners chamfered.
+   A container's name turns red when its memory nears its limit. */
+.dashboardMeterBox { fill: var(--dashboard-flow, var(--tblr-primary)); opacity: .13; }
+.dashboardMeterBox.isOn { opacity: 1; }
+.dashboardMeterBox.isMemory { fill: var(--dashboard-memory); opacity: .55; }
+.dashboardCellHit { fill: transparent; }
+.dashboardMap .dashboardCellLabel { font-size: 10.5px; text-anchor: middle; fill: var(--tblr-secondary); }
+.dashboardMap .dashboardCell:hover .dashboardCellLabel { fill: var(--tblr-body-color); }
+.dashboardMap .dashboardCell.isHot .dashboardCellLabel { fill: var(--tblr-red); }
+
+@keyframes dashboardBeat { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+	.dashboardProject .dashboardDot { animation: none !important; }
+	.dashboardLink, .dashboardBox, .dashboardWorkerCell { transition: none; }
+}

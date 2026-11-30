@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Environments\Presentation\Http;
 
+use App\Environments\Application\Command\AddProjectWithEnvironmentCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\EnvironmentNotConfigured;
 use App\Environments\Application\Command\EnvironmentSteps;
@@ -14,7 +15,6 @@ use App\Environments\Application\Query\ListEnvironmentsQuery;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
 use App\Hosts\Application\Query\HostsView;
 use App\Hosts\Application\Query\ListHostsQuery;
-use App\Projects\Application\Command\AddProjectCommand;
 use App\Projects\Application\Query\FindProjectByKeyQuery;
 use App\Projects\Application\Query\ListProjectsQuery;
 use App\Projects\Application\Query\ProjectsView;
@@ -70,10 +70,10 @@ final readonly class ProjectsController
 			$this->guard->check($request, self::CSRF_ID);
 			$key = $request->request->getString('key');
 			try {
-				$this->commands->dispatch(new AddProjectCommand($key, $request->request->getString('name')));
+				$this->commands->dispatch(new AddProjectWithEnvironmentCommand($request->request->getString('name'), $this->description($request, $key)));
 
-				return $this->describeAndBuild($request, $key);
-			} catch (DomainException|\InvalidArgumentException $refused) {
+				return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+			} catch (DomainException|\InvalidArgumentException|\RuntimeException $refused) {
 				$problem = $refused->getMessage();
 			}
 		}
@@ -110,7 +110,8 @@ final readonly class ProjectsController
 			}
 		}
 		try {
-			$environment = $this->queries->ask(new ShowEnvironmentQuery($key), EnvironmentView::class);
+			// A refresh redraws only the step (refresh_controller.js), not the container's state.
+			$environment = $this->queries->ask(new ShowEnvironmentQuery($key, 'refresh' !== $request->headers->get('X-Requested-With')), EnvironmentView::class);
 		} catch (EnvironmentNotConfigured) {
 			$environment = null;
 		}
@@ -123,8 +124,18 @@ final readonly class ProjectsController
 	 */
 	private function describeAndBuild(Request $request, string $key): Response
 	{
-		$provider = $this->text($request, 'provider');
-		$this->commands->dispatch(new ConfigureEnvironmentCommand(
+		$this->commands->dispatch($this->description($request, $key));
+		$this->commands->dispatch(new StartEnvironmentStepCommand($key, EnvironmentSteps::CREATE));
+
+		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+	}
+
+	/**
+	 * The environment's description as the form gives it.
+	 */
+	private function description(Request $request, string $key): ConfigureEnvironmentCommand
+	{
+		return new ConfigureEnvironmentCommand(
 			$key,
 			$request->request->getString('host'),
 			$request->request->getString('repository'),
@@ -132,11 +143,8 @@ final readonly class ProjectsController
 			$this->words($request, 'limits'),
 			$this->text($request, 'setup'),
 			$this->text($request, 'start'),
-			$provider,
-		));
-		$this->commands->dispatch(new StartEnvironmentStepCommand($key, EnvironmentSteps::CREATE));
-
-		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+			$this->text($request, 'provider'),
+		);
 	}
 
 	/**

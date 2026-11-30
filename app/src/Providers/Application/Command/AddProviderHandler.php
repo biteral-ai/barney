@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Application\Command;
 
+use App\Providers\Application\CredentialPolicy;
 use App\Providers\Application\Port\AgentPrograms;
 use App\Providers\Domain\Provider\Provider;
 use App\Providers\Domain\Provider\ProviderId;
@@ -14,7 +15,7 @@ use App\Shared\Domain\Time\Clock;
 
 /**
  * Providers, Application: handles AddProviderCommand. The provider pins the version of its program
- * Barney was last tested with and runs the program's default model; its key, which the console and
+ * Barney was last tested with; its key, which the console and
  * the environments use and which never changes, is made from its name (`claude`, then `claude-2`
  * for a second Claude account). The credential is stored with it, in the same transaction, so a
  * provider is never left without one; a credential the program cannot take is refused before
@@ -26,7 +27,7 @@ final readonly class AddProviderHandler
 	public function __construct(
 		private ProviderRepository $providers,
 		private AgentPrograms $programs,
-		private SetProviderCredentialHandler $credentials,
+		private CredentialPolicy $credentials,
 		private Clock $clock,
 	) {
 	}
@@ -41,7 +42,7 @@ final readonly class AddProviderHandler
 		$program = $this->programs->for($kind);
 		$version = $program->testedVersion();
 		$key = $this->freeKey(self::keyFrom($command->name));
-		$provider = Provider::add(ProviderId::generate(), $key, $command->name, $kind, $version, $program->releaseChecksum($version), null, $this->clock->now());
+		$provider = Provider::add(ProviderId::generate(), $key, $command->name, $kind, $version, $program->releaseChecksum($version), $this->clock->now());
 		$this->credentials->store($provider, $command->credentialKind, $command->credential);
 		$this->providers->add($provider);
 

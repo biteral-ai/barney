@@ -14,7 +14,7 @@
 		<twig:block name="list">
 			<div class="barneyRows pt-1">
 				{% for each in hosts %}
-					<twig:Settings:ListItem href="{{ path('settings_host', {key: each.key}) }}" title="{{ each.name }}" line="{{ each.user ~ '@' ~ each.address }}" status="{{ each.lastCheckOk ? 'ok' : (each.trustedFingerprint ? 'problem' : 'waiting') }}" :active="host and host.key == each.key" />
+					<twig:Settings:ListItem href="{{ path('settings_host', {key: each.key}) }}" title="{{ each.name }}" :avatar="true" image="{{ each.image ? path('storage_file', {folder: 'host-images', name: each.image}) : null }}" line="{{ each.user ~ '@' ~ each.address }}" status="{{ each.lastCheckOk ? 'ok' : (each.trustedFingerprint ? 'problem' : 'waiting') }}" :active="host and host.key == each.key" />
 				{% endfor %}
 			</div>
 		</twig:block>
@@ -43,6 +43,7 @@
 				</form>
 			</twig:Form:Section>
 		{% else %}
+			<twig:Hosts:ImageField :host="host" />
 			{% set step = host.lastCheckOk ? 4 : (host.trustedFingerprint ? 3 : 2) %}
 			<twig:Steps :steps="[
 				{label: 'settings.hosts.step.describe'|trans, state: 'done'},

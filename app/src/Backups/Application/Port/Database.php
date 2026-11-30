@@ -22,15 +22,25 @@ interface Database
 
 	/**
 	 * Writes a backup's database next to the live one and checks it is whole and is Barney's. Work
-	 * queued in it is dropped: it belongs to a moment that has passed. Returns where it is.
+	 * queued in it is dropped and work under way in it is closed (turns failed, environments no
+	 * longer busy): it belongs to a moment that has passed and nothing will carry it on. Returns
+	 * where it is.
 	 *
 	 * @throws \RuntimeException when it is not a whole Barney database
 	 */
 	public function prepare(string $bytes): string;
 
 	/**
-	 * Puts a prepared database in place of the live one, then brings its schema up to date. Every
-	 * connection to the old one must be closed first; this closes this process's own.
+	 * Brings a prepared database's schema up to date, before it is put in place: a migration that
+	 * fails leaves the live database as it was.
+	 *
+	 * @throws \RuntimeException
+	 */
+	public function migrate(string $prepared): void;
+
+	/**
+	 * Puts a prepared (and migrated) database in place of the live one. Every connection to the old
+	 * one must be closed first; this closes this process's own.
 	 *
 	 * @throws \RuntimeException
 	 */

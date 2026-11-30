@@ -12,6 +12,8 @@ use App\Providers\Application\Port\ToolAccess;
 use App\Providers\Application\Port\TurnRequest;
 use App\Providers\Application\Query\EffortLevelsQuery;
 use App\Providers\Application\Query\EffortLevelsView;
+use App\Providers\Application\Query\ModelsQuery;
+use App\Providers\Application\Query\ModelsView;
 use App\Providers\Application\Query\PreparedTurn;
 use App\Providers\Application\Query\PrepareTurnQuery;
 use App\Runs\Application\Port\TurnFiles;
@@ -68,6 +70,25 @@ final readonly class TurnPreparation
 	}
 
 	/**
+	 * The model a turn runs on: the one asked for, which must be one of the provider's models, or
+	 * null for its default (the turn then follows a change of the program's default).
+	 *
+	 * @throws \InvalidArgumentException when the model asked for is not one of its models
+	 */
+	public function model(EnvironmentTarget $target, ?string $asked): ?string
+	{
+		if (null === $asked || '' === $asked) {
+			return null;
+		}
+		$models = $this->queries->ask(new ModelsQuery((string) $target->provider), ModelsView::class);
+		if (!\array_key_exists($asked, $models->models)) {
+			throw new \InvalidArgumentException('That model is not one this AI provider offers.');
+		}
+
+		return $asked;
+	}
+
+	/**
 	 * A small task for the program's lightest model: no instructions, no skills, no tools, no
 	 * session; only the prompt.
 	 *
@@ -97,7 +118,7 @@ final readonly class TurnPreparation
 	/**
 	 * @return array{files: TurnFiles, turn: PreparedTurn}
 	 */
-	public function prepare(EnvironmentTarget $target, string $project, string $turnId, string $message, ?string $sessionId, string $preface = '', ?string $effort = null): array
+	public function prepare(EnvironmentTarget $target, string $project, string $turnId, string $message, ?string $sessionId, string $preface = '', ?string $effort = null, ?string $model = null): array
 	{
 		$instructions = $this->queries->ask(new InstructionSetQuery($project), InstructionSetView::class);
 		$folder = $this->runner->folder($turnId);
@@ -117,6 +138,7 @@ final readonly class TurnPreparation
 			'' !== $guidance,
 			[] !== $instructions->skills,
 			effort: $effort,
+			model: $model,
 		);
 		$turn = $this->queries->ask(new PrepareTurnQuery((string) $target->provider, $request), PreparedTurn::class);
 

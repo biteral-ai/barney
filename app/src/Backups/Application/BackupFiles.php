@@ -6,7 +6,9 @@ namespace App\Backups\Application;
 
 /**
  * Backups, Application: the layout of a backup in the bucket: `backups/<name>/` holding the
- * database, the protected key and the manifest.
+ * database, the protected key and the manifest. Format 2 encrypts the database and binds it to its
+ * name and manifest (BackupCipher); format 1, written before, kept it only compressed and is still
+ * read.
  */
 final class BackupFiles
 {
@@ -18,7 +20,21 @@ final class BackupFiles
 
 	public const string MANIFEST = 'manifest.json';
 
-	public const int FORMAT = 1;
+	public const int FORMAT = 2;
+
+	/** Backups made before the database was encrypted: read, never written. */
+	public const int UNENCRYPTED_FORMAT = 1;
+
+	/** The largest database a backup may hold once decompressed, so a backup cannot exhaust memory. */
+	public const int MAX_DATABASE_BYTES = 1 << 30;
+
+	/**
+	 * What a database is bound to: the backup's name and its manifest, as stored.
+	 */
+	public static function associated(string $name, string $manifest): string
+	{
+		return $name."\n".$manifest;
+	}
 
 	/**
 	 * Files of the backups folder, grouped by backup, newest first. Folders not named as backups,
@@ -33,7 +49,7 @@ final class BackupFiles
 		$backups = [];
 		foreach ($files as $file) {
 			$parts = explode('/', $file['name'], 2);
-			if (2 !== \count($parts) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}$/', $parts[0])) {
+			if (2 !== \count($parts) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}$/D', $parts[0])) {
 				continue;
 			}
 			$backups[$parts[0]] ??= ['name' => $parts[0], 'size' => 0, 'files' => []];

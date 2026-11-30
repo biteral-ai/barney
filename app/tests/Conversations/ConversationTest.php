@@ -23,6 +23,8 @@ use App\Providers\Application\Command\ConfigureProviderCommand;
 use App\Providers\Application\Command\SetProviderCredentialCommand;
 use App\Providers\Application\Port\AgentProgram;
 use App\Providers\Application\Port\AgentPrograms;
+use App\Providers\Application\Query\FindProviderQuery;
+use App\Providers\Application\Query\ProviderView;
 use App\Providers\Domain\Provider\ProviderKind;
 use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
 use App\Runs\Application\Port\TurnRunner;
@@ -35,9 +37,9 @@ use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Identifier\ProjectId;
-use App\Tests\Environments\Application\StandInContainers;
-use App\Tests\Runs\Application\StandInRunner;
 use App\Tests\Support\FreshDatabase;
+use App\Tests\Support\StandInContainers;
+use App\Tests\Support\StandInRunner;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -120,6 +122,17 @@ final class ConversationTest extends KernelTestCase
 		self::assertStringContainsString('Scene feed fails for authors without a city', $this->runner->files?->files['instructions.md'] ?? '', 'The agent is told which job it works on');
 	}
 
+	public function testWhatATurnCostIsAddedToItsProvidersSpending(): void
+	{
+		$this->runner->answer = str_replace('"type":"result","is_error":false,', '"type":"result","is_error":false,"total_cost_usd":0.25,', $this->runner->answer);
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'And how do we fix it?'));
+
+		$provider = $this->queries->ask(new FindProviderQuery('claude'), ProviderView::class);
+		self::assertEqualsWithDelta(0.5, $provider->spentToday, 1e-9);
+		self::assertEqualsWithDelta(0.5, $provider->spentThisMonth, 1e-9);
+	}
+
 	public function testTheNextMessageResumesTheConversation(): void
 	{
 		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
@@ -129,7 +142,7 @@ final class ConversationTest extends KernelTestCase
 		$command = $this->runner->turn->command;
 		$at = array_search('--resume', $command, true);
 		self::assertIsInt($at, 'The second turn resumes the first one\'s session');
-		self::assertSame('s-1', $command[$at + 1]);
+		self::assertSame('9c8b7a6f-5e4d-4c3b-a2a1-0f9e8d7c6b5a', $command[$at + 1]);
 	}
 
 	public function testATurnRunsAtTheEffortChosenOrTheRecommendedOne(): void
@@ -151,6 +164,31 @@ final class ConversationTest extends KernelTestCase
 			self::fail('An unknown effort was taken');
 		} catch (\InvalidArgumentException $refused) {
 			self::assertStringContainsString('effort', $refused->getMessage());
+		}
+		self::assertSame([], $this->thread()->messages, 'The message was not kept either');
+	}
+
+	public function testATurnRunsOnTheModelChosenOrTheProgramsDefault(): void
+	{
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+		self::assertNotNull($this->runner->turn);
+		$command = $this->runner->turn->command;
+		self::assertSame('claude-sonnet-5-5', $command[(int) array_search('--model', $command, true) + 1], 'None chosen: the default');
+
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Think it through.', model: 'claude-opus-5-5'));
+		$command = $this->runner->turn->command;
+		self::assertSame('claude-opus-5-5', $command[(int) array_search('--model', $command, true) + 1]);
+		$turns = self::getContainer()->get(TurnRepository::class)->ofJob($this->job);
+		self::assertSame([null, 'claude-opus-5-5'], array_map(static fn (Turn $turn): ?string => $turn->model(), $turns), 'Each turn records the model chosen');
+	}
+
+	public function testAModelTheProviderDoesNotOfferIsRefusedAndNothingIsWritten(): void
+	{
+		try {
+			$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?', model: 'claude-opus-5-5; rm -rf /'));
+			self::fail('An unknown model was taken');
+		} catch (\InvalidArgumentException $refused) {
+			self::assertStringContainsString('model', $refused->getMessage());
 		}
 		self::assertSame([], $this->thread()->messages, 'The message was not kept either');
 	}

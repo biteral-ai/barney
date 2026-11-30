@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Backups;
 
 use App\Backups\Application\BackupFiles;
+use App\Backups\Application\BackupRun;
 use App\Backups\Application\Command\BackupOutcome;
 use App\Backups\Application\Command\PlanBackupsCommand;
-use App\Backups\Application\Command\RunBackupCommand;
 use App\Backups\Application\Command\SetBackupPassphraseCommand;
+use App\Backups\Application\Port\BackupCipher;
+use App\Backups\Application\Port\BackupDamaged;
 use App\Backups\Application\Port\Database;
 use App\Backups\Application\Port\InstallationKey;
 use App\Backups\Application\Port\KeyProtection;
@@ -17,7 +19,11 @@ use App\Backups\Application\Port\WrongPassphrase;
 use App\Backups\Application\RestoreBackup;
 use App\Backups\Infrastructure\Sqlite\SqliteDatabase;
 use App\Projects\Application\Command\AddProjectCommand;
+use App\Runs\Domain\Turn\Turn;
+use App\Runs\Domain\Turn\TurnId;
+use App\Runs\Domain\Turn\TurnRepository;
 use App\Shared\Application\Bus\CommandBus;
+use App\Shared\Domain\Identifier\ProjectId;
 use App\Shared\Domain\Time\Clock;
 use App\Storage\Application\Command\ConnectStorageCommand;
 use App\Storage\Application\Port\ObjectStore;
@@ -75,6 +81,22 @@ final class BackupAndRestoreTest extends KernelTestCase
 		return $this->now;
 	}
 
+	public function testOnlyWhoeverKnowsThePassphraseCanReplaceIt(): void
+	{
+		$this->commands->dispatch(new SetBackupPassphraseCommand(self::PASSPHRASE, self::PASSPHRASE));
+		$another = 'another long passphrase of mine';
+
+		try {
+			$this->commands->dispatch(new SetBackupPassphraseCommand($another, $another, 'not the passphrase in use'));
+			self::fail('A session alone cannot point the backups at a passphrase of its own');
+		} catch (WrongPassphrase) {
+		}
+		$this->commands->dispatch(new SetBackupPassphraseCommand($another, $another, self::PASSPHRASE));
+
+		$this->expectException(WrongPassphrase::class);
+		$this->commands->dispatch(new SetBackupPassphraseCommand(self::PASSPHRASE, self::PASSPHRASE, self::PASSPHRASE));
+	}
+
 	public function testWithoutABucketABackupFailsAndSaysWhy(): void
 	{
 		$this->commands->dispatch(new SetBackupPassphraseCommand(self::PASSPHRASE, self::PASSPHRASE));
@@ -97,7 +119,9 @@ final class BackupAndRestoreTest extends KernelTestCase
 		$folder = 'barney/backups/2026-11-28-100000/';
 		self::assertSame([$folder.BackupFiles::DATABASE, $folder.BackupFiles::KEY, $folder.BackupFiles::MANIFEST], $this->store->keys());
 
-		$database = gzdecode($this->store->objects[$folder.BackupFiles::DATABASE]['body']);
+		self::assertFalse(gzdecode($this->store->objects[$folder.BackupFiles::DATABASE]['body']), 'The bucket holds nothing readable');
+		$installationKey = self::getContainer()->get(InstallationKey::class)->current();
+		$database = gzdecode(self::getContainer()->get(BackupCipher::class)->open($this->store->objects[$folder.BackupFiles::DATABASE]['body'], $installationKey, BackupFiles::associated('2026-11-28-100000', $this->store->objects[$folder.BackupFiles::MANIFEST]['body'])));
 		self::assertIsString($database);
 		$file = tempnam(sys_get_temp_dir(), 'backup');
 		file_put_contents($file, $database);
@@ -148,6 +172,50 @@ final class BackupAndRestoreTest extends KernelTestCase
 		self::assertSame([], $steps->taken, 'Nothing changed');
 	}
 
+	public function testABackupChangedInTheBucketIsRefused(): void
+	{
+		$steps = $this->standIns();
+		$this->connect();
+		$this->commands->dispatch(new SetBackupPassphraseCommand(self::PASSPHRASE, self::PASSPHRASE));
+		$this->backUp();
+		$this->backUp(new \DateTimeImmutable('2026-11-28 11:00:00 UTC'));
+		$restore = self::getContainer()->get(RestoreBackup::class);
+		$first = 'barney/backups/2026-11-28-100000/';
+		$second = 'barney/backups/2026-11-28-110000/';
+		$original = $this->store->objects[$first.BackupFiles::DATABASE]['body'];
+
+		$this->replaceBody($first.BackupFiles::DATABASE, $this->store->objects[$second.BackupFiles::DATABASE]['body']);
+		$this->refused($restore, 'A database moved in from another backup');
+		$this->replaceBody($first.BackupFiles::DATABASE, substr($original, 0, -40));
+		$this->refused($restore, 'A database cut short');
+		$this->replaceBody($first.BackupFiles::DATABASE, $original);
+		$this->replaceBody($first.BackupFiles::MANIFEST, str_replace('"schema"', '"schema" ', $this->store->objects[$first.BackupFiles::MANIFEST]['body']));
+		$this->refused($restore, 'A manifest changed');
+		self::assertSame([], $steps->taken, 'Nothing changed');
+	}
+
+	public function testWorkUnderWayInABackupIsClosedWhenItIsRestored(): void
+	{
+		$turn = Turn::queue(TurnId::generate(), ProjectId::generate(), 'litmind', 'job-1', 'claude', 'Why?', null, $this->now);
+		$turn->start($this->now);
+		self::getContainer()->get(TurnRepository::class)->add($turn);
+		self::getContainer()->get(EntityManagerInterface::class)->flush();
+		$database = self::getContainer()->get(Database::class);
+
+		$prepared = $database->prepare($database->snapshot());
+		try {
+			$row = new \PDO('sqlite:'.$prepared)->query("SELECT status, failure FROM runs_turn WHERE id = '".$turn->id()->toString()."'");
+			self::assertNotFalse($row);
+			$restored = $row->fetch(\PDO::FETCH_ASSOC);
+		} finally {
+			$database->discard($prepared);
+		}
+		self::assertIsArray($restored);
+		self::assertSame('failed', $restored['status'], 'Nothing will follow it once restored: it must not stay open');
+		self::assertIsString($restored['failure']);
+		self::assertStringContainsString('restored from a backup', $restored['failure']);
+	}
+
 	public function testARestorePutsTheBackupInPlaceUnderMaintenance(): void
 	{
 		$steps = $this->standIns();
@@ -158,15 +226,30 @@ final class BackupAndRestoreTest extends KernelTestCase
 
 		self::getContainer()->get(RestoreBackup::class)->restore('2026-11-28-100000', self::PASSPHRASE, 'RESTORE');
 
-		self::assertSame(['prepare', 'maintenance on', 'replace', 'key', 'restart workers', 'discard', 'maintenance off'], $steps->taken);
+		self::assertSame(['prepare', 'migrate', 'maintenance on', 'key', 'replace', 'restart workers', 'discard', 'maintenance off'], $steps->taken, 'Migrated before anything changes; the key and the database change together');
 	}
 
-	private function backUp(): BackupOutcome
+	private function replaceBody(string $key, string $body): void
 	{
-		$outcome = $this->commands->dispatch(new RunBackupCommand());
-		self::assertInstanceOf(BackupOutcome::class, $outcome);
+		$this->store->objects[$key] = ['body' => $body, 'contentType' => $this->store->objects[$key]['contentType']];
+	}
 
-		return $outcome;
+	private function refused(RestoreBackup $restore, string $what): void
+	{
+		try {
+			$restore->restore('2026-11-28-100000', self::PASSPHRASE, 'RESTORE');
+			self::fail($what.' was restored');
+		} catch (BackupDamaged) {
+		}
+	}
+
+	private function backUp(?\DateTimeImmutable $at = null): BackupOutcome
+	{
+		if (null !== $at) {
+			$this->now = $at;
+		}
+
+		return self::getContainer()->get(BackupRun::class)->run();
 	}
 
 	private function connect(): void
@@ -207,6 +290,11 @@ final class BackupAndRestoreTest extends KernelTestCase
 				$this->real->discard($prepared);
 
 				return 'prepared';
+			}
+
+			public function migrate(string $prepared): void
+			{
+				$this->steps->taken[] = 'migrate';
 			}
 
 			public function replace(string $prepared): void

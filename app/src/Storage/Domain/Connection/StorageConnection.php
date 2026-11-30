@@ -73,15 +73,15 @@ class StorageConnection
 		if ('' === $endpoint) {
 			$endpoint = null;
 		}
-		if (null !== $endpoint && 1 !== preg_match('#^https?://[^\s/]+(:\d+)?$#', $endpoint)) {
+		if (null !== $endpoint && 1 !== preg_match('#^https?://[^\s/]+(:\d+)?$#D', $endpoint)) {
 			throw new \InvalidArgumentException('The endpoint must be an address like https://s3.example.com (or empty for AWS).');
 		}
 		$region = trim($region);
-		if (1 !== preg_match('/^[a-z0-9-]{1,40}$/', $region)) {
+		if (1 !== preg_match('/^[a-z0-9-]{1,40}$/D', $region)) {
 			throw new \InvalidArgumentException('The region must be like us-east-1 (or "auto" for services that ask for it).');
 		}
 		$bucket = trim($bucket);
-		if (1 !== preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/', $bucket)) {
+		if (1 !== preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D', $bucket)) {
 			throw new \InvalidArgumentException('The bucket name must be 3 to 63 lowercase letters, digits, dots and dashes.');
 		}
 		$accessKeyId = trim($accessKeyId);
@@ -89,7 +89,7 @@ class StorageConnection
 			throw new \InvalidArgumentException('The access key ID is needed.');
 		}
 		$prefix = trim($prefix, " \t/");
-		if ('' !== $prefix && 1 !== preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#', $prefix)) {
+		if ('' !== $prefix && 1 !== preg_match('#^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$#D', $prefix)) {
 			throw new \InvalidArgumentException('The folder in the bucket may only hold letters, digits, dots, dashes, underscores and slashes between names.');
 		}
 

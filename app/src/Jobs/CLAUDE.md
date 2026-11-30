@@ -45,9 +45,9 @@ Deleting a job is for good and takes its conversation and turns with it: Convers
   deleting included.
 - **`Infrastructure/Persistence`**: tables `jobs_job` (index on project and latest activity) and
   `jobs_folder`. Every read filters by project in the query itself.
-- **`Presentation`**: `GET /` (a new job: the person writes its first message, posted to
+- **`Presentation`**: `GET /jobs/new` (a new job: the person writes its first message, posted to
   Conversations' `POST /jobs`) and `GET /jobs/{id}` (`JobsController`, templates
-  `templates/jobs/`); the actions of `ManageJobsController`, each back to the page it came from;
+  `templates/jobs/`; with no project chosen both go to `/`, the dashboard); the actions of `ManageJobsController`, each back to the page it came from;
   the `Jobs:List` component; `barney:jobs:open <project> <title> [--source=]`.
 - **Words**: the chip of a row is `job.chip.<turn>.<phase>` in the translations, so every pair
   that can happen needs a text.

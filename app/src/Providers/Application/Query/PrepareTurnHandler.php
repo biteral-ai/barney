@@ -36,8 +36,19 @@ final readonly class PrepareTurnHandler
 		}
 		$program = $this->programs->for($provider->kind());
 
-		$model = $query->request->light ? $program->lightModel() : $provider->model();
+		$model = $query->request->light ? $program->lightModel() : self::model($program->models(), $program->defaultModel(), $query->request->model);
 
 		return new PreparedTurn($program->turnCommand($query->request, $model), $program->turnFiles($query->request), $program->credentialVariable($kind), $this->secrets->decrypt($encrypted));
+	}
+
+	/**
+	 * The model asked for when the program offers it, its default otherwise: a name that is not one
+	 * of the program's models never reaches its command line.
+	 *
+	 * @param array<string, string> $models
+	 */
+	public static function model(array $models, string $default, ?string $asked): string
+	{
+		return null !== $asked && \array_key_exists($asked, $models) ? $asked : $default;
 	}
 }

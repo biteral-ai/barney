@@ -41,7 +41,7 @@ class Instruction
 	 */
 	public static function write(InstructionId $id, ?ProjectId $projectId, InstructionKind $kind, string $name, ?string $description, string $body, \DateTimeImmutable $now): self
 	{
-		if (1 !== preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $name) || \strlen($name) > 64) {
+		if (1 !== preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/D', $name) || \strlen($name) > 64) {
 			throw new \InvalidArgumentException('A name is lowercase words joined by dashes, at most 64 characters.');
 		}
 		$instruction = new self($id, $projectId, $kind, $name, null, '', $now);

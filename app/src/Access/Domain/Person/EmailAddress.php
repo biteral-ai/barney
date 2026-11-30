@@ -23,7 +23,7 @@ final readonly class EmailAddress
 	public static function fromString(string $text): self
 	{
 		$value = strtolower(trim($text));
-		if (strlen($value) > 180 || 1 !== preg_match('/^[^@\s]+@[^@\s]+\.[^@\s]+$/', $value)) {
+		if (strlen($value) > 180 || 1 !== preg_match('/^[^@\s]+@[^@\s]+\.[^@\s]+$/D', $value)) {
 			throw new \InvalidArgumentException('That is not an email address.');
 		}
 

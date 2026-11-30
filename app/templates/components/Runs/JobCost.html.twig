@@ -1,6 +1,6 @@
 {#
  # Runs:JobCost (App\Runs\Presentation\Twig\JobCost): what a job has cost so far: its turns
- # and tokens, then each turn's tokens as a small bar against the largest. The call that named the
+ # and tokens, then each turn's tokens as a Meter against the largest. The call that named the
  # job is listed as such and not counted among the turns.
  #}
 {% set turns = this.turns %}
@@ -15,6 +15,6 @@
 	{% for turn in turns.turns %}
 		{% if turn.isAnswer %}{% set n = n + 1 %}{% set label = 'job.facts.turn_n'|trans({n: n}) %}{% else %}{% set label = 'job.facts.naming'|trans %}{% endif %}
 		<div class="d-flex small text-secondary mt-2"><span>{{ label }}{% if turn.isOpen %}, {{ 'job.facts.running'|trans }}{% endif %}</span><span class="ms-auto">{{ turn.totalTokens|number_format }}</span></div>
-		<progress class="progress progress-sm" value="{{ turn.totalTokens }}" max="{{ largest }}" aria-label="{{ label }}"></progress>
+		<twig:Meter :value="turn.totalTokens / largest" class="mt-1" label="{{ label }}" />
 	{% endfor %}
 </div>

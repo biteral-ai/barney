@@ -18,8 +18,8 @@ use App\Shared\Domain\Identifier\ProjectId;
 interface CurrentProject
 {
 	/**
-	 * The project chosen, or the first one when none was chosen yet or the chosen one is gone.
-	 * Null only when there is no project at all.
+	 * The project chosen, or null when none is (opening Barney at its root chooses none) or the
+	 * chosen one is gone.
 	 */
 	public function get(): ?ProjectView;
 
@@ -29,4 +29,9 @@ interface CurrentProject
 	 * @throws NotFound when it does not exist
 	 */
 	public function choose(ProjectId $id): void;
+
+	/**
+	 * Leaves no project chosen.
+	 */
+	public function clear(): void;
 }

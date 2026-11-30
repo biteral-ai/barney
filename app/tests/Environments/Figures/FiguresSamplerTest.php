@@ -21,8 +21,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Protects what the dashboard will show of the containers: figures that are current, a container
- * that stopped not shown as still running, a host that fails not asked every second, and a
- * project gone from Barney gone from the figures.
+ * that stopped not shown as still running, a host that fails not asked every second, a project
+ * gone from Barney gone from the figures, and each container's last CPU and memory readings.
  */
 final class FiguresSamplerTest extends TestCase
 {
@@ -123,6 +123,53 @@ final class FiguresSamplerTest extends TestCase
 		$history = $this->store->saved()->projects['litmind']->history;
 		self::assertCount(FiguresSampler::HISTORY_POINTS, $history);
 		self::assertSame(FiguresSampler::HISTORY_EVERY, $history[1][0] - $history[0][0]);
+	}
+
+	public function testEachContainerKeepsItsLastTenReadingsAndAContainerGoneIsForgotten(): void
+	{
+		$this->sampler->step();
+		for ($reading = 1; $reading <= FiguresSampler::RECENT_POINTS + 3; ++$reading) {
+			$this->feeds->say('inside barney-litmind', [new ContainerReading('php', (float) $reading, 100 * $reading, 2000, 40), new ContainerReading('redis', 0.5, 10, 0, 4), new ContainerReading('node', 2.0, 512 * 1024 ** 2, 4096, 9)]);
+			$this->clock->pass(2);
+			$this->sampler->step();
+		}
+
+		$recent = $this->store->saved()->projects['litmind']->recent;
+		self::assertSame(array_map(static fn (float $n): array => [$n, 5 * $n], range(4.0, 13.0)), $recent['php'], 'the last ten, oldest first: CPU and the share of its own memory limit');
+		self::assertSame([2.0, 50.0], $recent['node'][0], 'a limit as large as its host\'s memory is none of its own: 512 MiB of 1 GiB');
+		self::assertSame([0.5, 0.0], $recent['redis'][0], 'no limit reported: of 1 GiB too');
+		self::assertCount(FiguresSampler::RECENT_POINTS, $recent['redis']);
+		self::assertEquals($recent, Figures::fromArray($this->store->saved()->toArray())->projects['litmind']->recent, 'kept as saved');
+
+		$this->feeds->say('inside barney-litmind', [new ContainerReading('php', 1.0, 600, 2000, 40)]);
+		$this->clock->pass(2);
+		$this->sampler->step();
+		self::assertSame(['php'], array_keys($this->store->saved()->projects['litmind']->recent), 'a container gone is forgotten');
+	}
+
+	public function testARestartedSamplerGoesOnFromWhatItSaved(): void
+	{
+		$this->sampler->step();
+		for ($second = 0; $second < 60; $second += 2) {
+			$this->feeds->say('outside barney-litmind', [new ContainerReading('barney-litmind', 1.0, 100, 2000, 1)]);
+			$this->feeds->say('inside barney-litmind', [new ContainerReading('php', 7.0, 600, 2000, 40)]);
+			$this->clock->pass(2);
+			$this->sampler->step();
+		}
+		$before = $this->store->saved()->projects['litmind'];
+
+		$this->clock->pass(5);
+		$restarted = new FiguresSampler($this->watched, $this->feeds, $this->store, $this->clock);
+		$restarted->step();
+		$after = $this->store->saved()->projects['litmind'];
+		self::assertSame($before->history, $after->history, 'the hour\'s history goes on');
+		self::assertSame($before->recent['php'], $after->recent['php'] ?? null, 'the charts start full');
+
+		$this->clock->pass(FiguresSampler::RESUME_RECENT_WITHIN + 1);
+		$late = new FiguresSampler($this->watched, $this->feeds, $this->store, $this->clock);
+		$late->step();
+		self::assertSame([], $this->store->saved()->projects['litmind']->recent, 'readings saved too long ago are not shown as current');
+		self::assertNotSame([], $this->store->saved()->projects['litmind']->history, 'the history still goes on');
 	}
 
 	public function testOldFiguresSayTheSamplerHasStopped(): void

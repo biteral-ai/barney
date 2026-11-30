@@ -9,6 +9,7 @@ use App\Access\Domain\Person\Person;
 use App\Access\Domain\Person\PersonId;
 use App\Access\Domain\Person\PersonRepository;
 use App\Shared\Application\Port\Secrets;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -24,9 +25,17 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  */
 final readonly class PersonUserProvider implements UserProviderInterface
 {
+	/**
+	 * A hash of nothing anyone signs in with, made with the passwords' own settings: an email that
+	 * signs nobody in is checked against it, so it takes as long as a wrong password and the time an
+	 * answer takes does not tell whether the email exists.
+	 */
+	private const string NOBODY = '$2y$13$zaUsjxhndxGFanUTvCky7eDHM9wLCz/VABNJGFXyksTpZ4fhVipjS';
+
 	public function __construct(
 		private PersonRepository $people,
 		private Secrets $secrets,
+		private PasswordHasherFactoryInterface $hashers,
 	) {
 	}
 
@@ -36,6 +45,9 @@ final readonly class PersonUserProvider implements UserProviderInterface
 			$person = $this->people->findByEmail(EmailAddress::fromString($identifier));
 		} catch (\InvalidArgumentException) {
 			$person = null;
+		}
+		if (null === $person || !$person->canSignIn()) {
+			$this->hashers->getPasswordHasher(SecurityPerson::class)->verify(self::NOBODY, $identifier);
 		}
 
 		return $this->securityPerson($person);

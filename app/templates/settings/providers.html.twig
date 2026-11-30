@@ -15,11 +15,7 @@
 			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_providers_new') }}" title="{{ 'settings.providers.new.title'|trans }}" aria-label="{{ 'settings.providers.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
 		<twig:block name="list">
-			<div class="barneyRows pt-1">
-				{% for each in providers %}
-					<twig:Settings:ListItem href="{{ path('settings_provider', {key: each.key}) }}" title="{{ each.name }}" icon="{{ each.kind|provider_logo }}" line="{{ ('settings.providers.kind.' ~ each.kind)|trans ~ ' ' ~ each.version }}" status="{{ each.credentialKind ? 'ok' : 'waiting' }}" :active="provider and provider.key == each.key" />
-				{% endfor %}
-			</div>
+			<twig:Providers:List :providers="providers" active="{{ provider ? provider.key : null }}" />
 		</twig:block>
 
 		{% if 'empty' == mode %}
@@ -62,10 +58,7 @@
 			<twig:Form:Section title="{{ 'settings.providers.program.title'|trans }}" lead="{{ 'settings.providers.program.version_help'|trans }}">
 				<form method="post">
 					<input type="hidden" name="_token" value="{{ token }}">
-					<twig:Form:Row>
-						<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" width="short" value="{{ provider.version }}" pattern="\d+\.\d+\.\d+" />
-						<twig:Field label="{{ 'settings.providers.field.model'|trans }}" name="model" value="{{ provider.model ?? '' }}" help="{{ 'settings.providers.field.model_help'|trans }}" :required="false" />
-					</twig:Form:Row>
+					<twig:Field label="{{ 'settings.providers.field.version'|trans }}" name="version" width="short" value="{{ provider.version }}" pattern="\d+\.\d+\.\d+" />
 					<twig:Form:Actions><twig:Button label="{{ 'settings.save'|trans }}" /></twig:Form:Actions>
 				</form>
 			</twig:Form:Section>
@@ -79,17 +72,23 @@
 						<div class="subheader mb-2">{{ 'settings.providers.limits.title'|trans }}</div>
 						{% if provider.weeklyUtilization is not null %}
 							<div class="d-flex mb-1"><span class="text-secondary">{{ 'settings.providers.limits.weekly'|trans }}</span><strong class="ms-auto">{{ (provider.weeklyUtilization * 100)|round }}%</strong></div>
-							<progress class="progress progress-sm mb-2" value="{{ (provider.weeklyUtilization * 100)|round }}" max="100" aria-label="{{ 'settings.providers.limits.weekly'|trans }}"></progress>
+							<twig:Meter :value="provider.weeklyUtilization" class="mb-2" label="{{ 'settings.providers.limits.weekly'|trans }}" />
 							{% if provider.weeklyResetsAt %}<div class="text-secondary small">{{ 'settings.providers.limits.resets'|trans({when: provider.weeklyResetsAt|date('Y-m-d H:i', 'UTC')}) }}</div>{% endif %}
 							<div class="text-secondary small mb-4">{{ 'settings.providers.limits.reported'|trans({when: provider.limitsReportedAt|waited}) }}</div>
 						{% else %}
 							<p class="text-secondary mb-4">{{ 'settings.providers.limits.none'|trans }}</p>
 						{% endif %}
+					{% elseif provider.credentialKind %}
+						<div class="subheader mb-2">{{ 'settings.providers.spending.title'|trans }}</div>
+						<div class="d-flex mb-1"><span class="text-secondary">{{ 'settings.providers.spending.month'|trans }}</span><strong class="ms-auto">${{ provider.spentThisMonth|number_format(2) }}</strong></div>
+						<div class="d-flex mb-2"><span class="text-secondary">{{ 'settings.providers.spending.today'|trans }}</span><strong class="ms-auto">${{ provider.spentToday|number_format(2) }}</strong></div>
+						<div class="text-secondary small mb-4">{{ provider.spendingSince ? 'settings.providers.spending.since'|trans({when: provider.spendingSince|date('Y-m-d', 'UTC')}) : 'settings.providers.spending.none'|trans }}</div>
 					{% endif %}
 					<twig:Facts :facts="{
 						('settings.providers.field.key'|trans): {text: provider.key, code: true},
 						('settings.providers.field.program'|trans): ('settings.providers.kind.' ~ provider.kind)|trans,
 						('settings.providers.field.version'|trans): {text: provider.version, code: true},
+						('settings.providers.field.default_model'|trans): provider.defaultModel,
 						('settings.providers.checksum'|trans): provider.releaseChecksum,
 					}" />
 				{% endif %}
