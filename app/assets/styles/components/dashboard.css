@@ -11,9 +11,9 @@
 	--dashboard-glow: .5;
 }
 [data-bs-theme="light"] .dashboard { --dashboard-glow: .22; }
-/* The map scrolls; the totals stay at the sheet's foot (Tabler's card-footer). */
+/* The map scrolls; the totals stay at the sheet's foot (Tabler's card-footer, its line kept, on the sheet's own ground). */
 .dashboard { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.dashboardStats { display: flex; flex: none; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 0; list-style: none; color: var(--tblr-secondary); }
+.dashboardStats { display: flex; flex: none; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 0; list-style: none; background: var(--tblr-bg-surface); color: var(--tblr-secondary); }
 .dashboardStats li { font-variant-numeric: tabular-nums; }
 .dashboardStats li:first-child { color: var(--tblr-body-color); font-weight: var(--tblr-font-weight-semibold); }
 .dashboardNotice { margin: 0 0 .75rem; color: var(--barney-waiting); }
