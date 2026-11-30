@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { hexagonPath } from '../lib/hexagon.js';
 
 /*
  * The dashboard (templates/dashboard/show.html.twig): draws the installation as one SVG map and
@@ -50,10 +51,6 @@ const svg = (tag, attributes = {}, parent = null, text = null) => {
 	}
 	return node;
 };
-const hexPoints = (r) => Array.from({ length: 6 }, (_, k) => {
-	const a = Math.PI / 180 * (-90 + 60 * k);
-	return (r * Math.cos(a)).toFixed(2) + ',' + (r * Math.sin(a)).toFixed(2);
-}).join(' ');
 /**
  * One box of a meter or a grid: a rectangle, the corners named in `cut` (tl, tr, br, bl) cut by `c`.
  * The grids' corner boxes and a meter's end boxes are cut on their outer side, so the whole reads
@@ -317,11 +314,11 @@ export default class extends Controller {
 			const y = 112 * Math.sin(a);
 			svg('line', { class: 'dashboardSpoke', x1: 0, y1: 0, x2: x.toFixed(1), y2: y.toFixed(1) }, this.core);
 			const node = svg('g', { class: 'dashboardWorker', transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` }, this.core);
-			svg('polygon', { class: 'dashboardWorkerCell', points: hexPoints(27) }, node);
+			svg('path', { class: 'dashboardWorkerCell', d: hexagonPath(27) }, node);
 			svg('text', { class: 'dashboardWorkerLabel', y: angle > 180 ? -36 : 46 }, node, this.say('worker_' + key));
 			this.workers[key] = node;
 		}
-		svg('polygon', { class: 'dashboardCoreCell', points: hexPoints(CORE.r) }, this.core);
+		svg('path', { class: 'dashboardCoreCell', d: hexagonPath(CORE.r) }, this.core);
 		const mark = svg('g', { class: 'dashboardCoreMark', transform: 'translate(-39,-41) scale(3.25)' }, this.core);
 		svg('path', { d: 'M12 3.67L15.68 5.8L15.68 10.05L12 12.17L8.32 10.05L8.32 5.8Z', class: 'isFilled' }, mark);
 		svg('path', { d: 'M7.06 12.73L10.31 14.6L10.31 18.35L7.06 20.23L3.82 18.35L3.82 14.6Z' }, mark);
@@ -532,8 +529,8 @@ export default class extends Controller {
 		};
 		const clip = svg('clipPath', { id: 'dashboardLogo-' + project.key }, node);
 		// A project's picture is a hexagon standing on a point, as everywhere a project is shown.
-		svg('polygon', { points: hexPoints(16), transform: 'translate(31,29)' }, clip);
-		svg('polygon', { class: 'dashboardLogo', points: hexPoints(16), transform: 'translate(31,29)' }, node);
+		svg('path', { d: hexagonPath(16, 31, 29) }, clip);
+		svg('path', { class: 'dashboardLogo', d: hexagonPath(16, 31, 29) }, node);
 		shape.letter = svg('text', { class: 'dashboardLogoLetter', x: 31, y: 34.5 }, node, project.name.slice(0, 1).toUpperCase());
 		// The logo as it was framed when uploaded, cut to the hexagon.
 		shape.logo = svg('image', { x: 15, y: 13, width: 32, height: 32, 'clip-path': `url(#dashboardLogo-${project.key})`, preserveAspectRatio: 'xMidYMid slice' }, node);

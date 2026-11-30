@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from '@tabler/core';
+import { hexagonPath } from '../lib/hexagon.js';
 
 /*
  * Component PictureField: a chosen picture opens a dialog to frame it before it is sent.
@@ -16,7 +17,7 @@ import { Modal } from '@tabler/core';
  */
 const SIZE = 512;
 const MASKS = {
-	hexagon: 'M50,0 L93.3,25 L93.3,75 L50,100 L6.7,75 L6.7,25 Z',
+	hexagon: hexagonPath(50, 50, 50),
 	square: 'M25,0 H75 A25,25 0 0 1 100,25 V75 A25,25 0 0 1 75,100 H25 A25,25 0 0 1 0,75 V25 A25,25 0 0 1 25,0 Z',
 	circle: 'M50,0 A50,50 0 1 1 49.99,0 Z',
 };
