@@ -21,7 +21,7 @@ build, clone, setup, start), as a tab per source across the foot of every screen
   page's sheet, its output light on dark in every theme (`--barney-terminal-*`). Not rendered on a
   part's refresh (`X-Requested-With: refresh`). The script draws the tabs from the template's
   `<template>`: a tab shows unless closed during the same run; output in a tab not shown puts a
-  dot on it; Follow shows the tab that got output last; it folds to its bar, and a step the
+  dot on it; Follow (shown only unfolded) shows the tab that got output last; it folds to its bar, and a step the
   browser has not seen start unfolds it on that step's tab; the
   text is drawn as a terminal would (carriage returns, no colour codes) and stays at its end unless
   scrolled up. The person's choices live in the browser (`barney.terminals`). Texts `terminals.*`.

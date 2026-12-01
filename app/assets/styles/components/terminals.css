@@ -3,7 +3,7 @@
  * its own under the page's sheet, after the same gap, on the desktop's background. A bar of tabs
  * with "Follow" and the fold button at its far end, then the shown tab's output in the code
  * typeface, light on dark as a terminal in every theme (--barney-terminal-*), scrolling on its own
- * at a fixed height. Folded, only the bar shows. A tab: its state (a spinner while it runs, the
+ * at a fixed height. Folded, only the bar shows, without "Follow", which only matters unfolded. A tab: its state (a spinner while it runs, the
  * problem colour's icon when it failed), its title, the accent's dot when it has output not seen
  * yet, and its close button.
  */
@@ -11,8 +11,9 @@
 .terminals[hidden] { display: none; }
 
 .terminalsBar { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: 0 .75rem; }
-.terminalsTabs { display: flex; align-items: stretch; align-self: stretch; gap: .25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.terminalsFollow { flex: none; margin: 0 0 0 auto; white-space: nowrap; }
+.terminalsTabs { display: flex; flex: 1 1 auto; align-items: stretch; align-self: stretch; gap: .25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.terminalsFollow { flex: none; margin: 0; white-space: nowrap; }
+.terminals.isCollapsed .terminalsFollow { display: none; }
 .terminalsFold { display: flex; flex: none; }
 .terminalsFold[hidden] { display: none; }
 

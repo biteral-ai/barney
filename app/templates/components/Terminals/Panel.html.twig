@@ -1,8 +1,9 @@
 {#
  # Terminals:Panel (App\Terminals\Presentation\Twig\Panel): the terminal logs panel, a rounded sheet
  # of its own under the page's sheet (terminals.css). A bar with a tab per source of output on the
- # work hosts, titled with its name (a project's environment: the project's), "Follow" and the
- # button that folds the panel to its bar; under it the shown tab's output, light on dark.
+ # work hosts, titled with its name (a project's environment: the project's), "Follow" (only
+ # while unfolded) and the button that folds the panel to its bar; under it the shown tab's
+ # output, light on dark.
  # terminals_controller.js draws the tabs from `snapshot` and keeps them current from
  # `/terminals/live`: a step that starts unfolds the panel on its tab, output arriving in a tab not
  # shown puts a badge on it, and "Follow" shows whichever tab got output last. Closing a tab hides
