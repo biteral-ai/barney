@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Environments\Application\Port;
 
 use App\Environments\Domain\Environment\Environment;
+use App\Environments\Domain\Environment\Service;
 
 /**
  * Environments, Application: everything a host needs to know to build and run one environment.
@@ -15,6 +16,7 @@ final readonly class EnvironmentSpec
 	 * @param list<string>                                      $packages
 	 * @param list<string>                                      $limits
 	 * @param array{docker: string, work: string, home: string} $volumes
+	 * @param list<array{host: int, container: int}>            $published the ports published on the work host, each to one in the container
 	 */
 	public function __construct(
 		public string $hostId,
@@ -27,6 +29,7 @@ final readonly class EnvironmentSpec
 		public array $packages,
 		public array $limits,
 		public string $providerImage = '',
+		public array $published = [],
 	) {
 	}
 
@@ -46,6 +49,10 @@ final readonly class EnvironmentSpec
 			$environment->packages(),
 			$environment->limits(),
 			$providerImage,
+			array_values(array_map(
+				static fn (Service $service): array => ['host' => (int) $service->hostPort, 'container' => $service->port],
+				array_filter($environment->services(), static fn (Service $service): bool => $service->byPort() && null !== $service->hostPort),
+			)),
 		);
 	}
 }

@@ -1,0 +1,9 @@
+{#
+ # Settings:RemoveButton: the quiet red button that removes what a Settings page shows (a host, an
+ # AI provider), for the foot of its details column (Page's block `detailsFoot`). It opens the shared
+ # confirmation dialog, which posts to `url` with `token` (Dialogs, dialog_controller.js): `title`
+ # heads the dialog and labels the button, `text` says what goes, `action` labels the dialog's own
+ # button.
+ #}
+{% props url, token, title, text, action %}
+<button type="button" {{ attributes.defaults({class: 'btn btn-ghost-danger'}) }} data-bs-toggle="modal" data-bs-target="#confirmDialog" data-action="dialog#confirm" data-dialog-url-param="{{ url }}" data-dialog-token-param="{{ token }}" data-dialog-title-param="{{ title }}" data-dialog-text-param="{{ text }}" data-dialog-action-param="{{ action }}">{{ title }}</button>

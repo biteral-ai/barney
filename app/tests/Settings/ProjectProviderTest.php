@@ -88,7 +88,7 @@ final class ProjectProviderTest extends WebTestCase
 		$commands->dispatch(new CloneRepositoryCommand('litmind'));
 
 		$this->browser->request('POST', '/settings/projects/litmind', ['_token' => $this->token('/settings/projects/litmind'), 'action' => 'provider', 'provider' => 'gemini']);
-		self::assertResponseRedirects('/settings/projects/litmind');
+		self::assertResponseRedirects('/settings/projects/litmind?tab=provider', null, 'Back on its own tab');
 
 		$environment = $this->environment();
 		self::assertSame('gemini', $environment->provider);

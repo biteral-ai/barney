@@ -42,7 +42,7 @@ final readonly class EnvironmentStepWorkHandler
 			match ($work->step) {
 				EnvironmentSteps::CREATE => $this->steps->create($environment, $heard),
 				EnvironmentSteps::CLONE => $this->steps->clone($environment, $heard),
-				EnvironmentSteps::SETUP, EnvironmentSteps::START => $this->steps->run($environment, $work->step, $heard),
+				EnvironmentSteps::SETUP, EnvironmentSteps::START, EnvironmentSteps::STOP => $this->steps->run($environment, $work->step, $heard),
 				default => throw new \InvalidArgumentException('Unknown step "'.$work->step.'".'),
 			};
 		} catch (DomainException|\RuntimeException|\InvalidArgumentException $failure) {

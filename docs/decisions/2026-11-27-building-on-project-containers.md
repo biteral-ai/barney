@@ -129,7 +129,7 @@ New bounded contexts, each with its four layers and its note:
 - **Live pages**: the item's page updates through Mercure, which FrankenPHP already includes.
 - **Secrets at rest** are encrypted with a key from Lenny's environment, never stored beside them.
 
-## Previews (designed here, built later)
+## Previews (built 2026-12-01 as "Services exposed": `2026-12-01-project-tabs.md`; the proxy on 8443 and 8080)
 
 A project declares what can be looked at: a name, a port in its container, and the hostnames it
 answers to if it chooses sites by hostname. Lenny publishes plain ports on the work host from a

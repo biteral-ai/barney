@@ -447,9 +447,11 @@ settings:
             order: A project's instructions come after those for every project; its skill replaces one of the same name.
             kinds: Guides and rules are read every turn; a skill only when its description fits the task.
     hosts:
+        access:
+            title: Barney's access
+            lead: Removing the host does not take it away on the machine. To do that, run this as root there.
         remove:
             title: Remove host
-            lead: Barney forgets this host. To take its access away on the machine, run this as root there.
             text: '{name} is forgotten: its address, its key and Barney''s key for it. Nothing on the machine changes.'
             action: Remove
         image:
@@ -626,7 +628,9 @@ settings:
             setup: Setup command
             setup_help: Run once in the clone.
             start: Start command
-            start_help: Brings its services up again later.
+            start_help: Brings its services up.
+            stop: Stop command
+            stop_help: Stops them.
         step:
             build: Build
             key: Deploy key
@@ -642,11 +646,13 @@ settings:
                 clone: Cloning...
                 setup: Setting up...
                 start: Starting...
+                stop: Stopping...
         running:
             create: Building the image and starting the container
             clone: Cloning the repository
             setup: Running the setup command
             start: Running the start command
+            stop: Running the stop command
             since: 'started {when}'
         build:
             lead: 'Builds the project image and starts its container on {host}.'
@@ -657,10 +663,49 @@ settings:
             read_only: leave "Allow write access" unticked
             action: I added it, clone the repository
         commands:
-            lead: Guessed from the repository. Check them; the setup runs now.
             action: Save and run the setup
+        tab:
+            dev: Dev environment
+            services: Services exposed
+            provider: AI provider
+        services:
+            service: Service
+            port: Port
+            reached: Reached at
+            exposed: Exposed
+            added: Added
+            local: Listens only inside its container
+            by_name: 'By name, on {host}:{port}'
+            on_save: Given a port on saving
+            not_exposed: Not exposed
+            names: Names it answers to
+            names_help: 'Only for a site that picks by name. Point each name at {host}.'
+            secure: Over HTTPS, with its own certificates
+            add_found: 'Found in {file}, or add one'
+            add: Add a service
+            name: Name
+            add_action: Add
+            save: Save and rebuild
+            port_number: A port is a number.
+        dev:
+            after_clone: What the repository offers is read once it is cloned.
+            found_title: Found in the repository
+            found: Found
+            not_found: Not found
+            from: Commands from
+            custom: Custom
+            save: Save
+            missing: 'These commands need {packages}, which the environment does not have.'
+            add_packages: Add them and rebuild
+            kind:
+                make: Makefile
+                task: Taskfile
+                just: justfile
+                compose: Compose file
+                node: package.json
         actions:
             start: Run the start command
+            stop: Run the stop command
             fetch: Fetch the repository
             setup: Run the setup again
             rebuild: Rebuild the environment

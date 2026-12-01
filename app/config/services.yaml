@@ -60,6 +60,7 @@ services:
     # ── Environments ──
     App\Environments\Domain\Environment\EnvironmentRepository: '@App\Environments\Infrastructure\Persistence\DoctrineEnvironmentRepository'
     App\Environments\Application\Port\ProjectContainers: '@App\Environments\Infrastructure\Docker\DockerProjectContainers'
+    App\Environments\Application\Port\HostProxy: '@App\Environments\Infrastructure\Docker\DockerHostProxy'
     App\Environments\Application\Port\ContainerFeeds: '@App\Environments\Infrastructure\Docker\DockerContainerFeeds'
     App\Environments\Application\Port\WatchedContainers: '@App\Environments\Infrastructure\Persistence\DoctrineWatchedContainers'
     App\Environments\Application\Port\FiguresStore: '@App\Environments\Infrastructure\Figures\FileFiguresStore'
@@ -98,3 +99,7 @@ when@test:
     services:
         # The test HTTP client's answer to every request: a failure (config/packages/framework.yaml).
         App\Tests\Support\NoNetwork: ~
+        # No test reaches a work host's proxy: the routes it would be given are kept for the test.
+        App\Tests\Support\StandInProxy:
+            public: true
+        App\Environments\Application\Port\HostProxy: '@App\Tests\Support\StandInProxy'

@@ -2,9 +2,10 @@
  # Field:Area: a labelled multi-line text field, with an optional line of help. Other attributes
  # land on the textarea.
  #}
-{% props label, name, value = '', help = null, rows = 8, required = true %}
+{% props label, name, value = '', help = null, rows = 8, required = true, id = null %}
+{% set id = id ?? ('field-' ~ name) %}
 <div class="barneyField">
-	<label class="form-label" for="field-{{ name }}">{{ label }}</label>
-	<textarea {{ attributes.defaults({class: 'form-control', id: 'field-' ~ name, name: name, rows: rows, required: required}) }}>{{ value }}</textarea>
+	<label class="form-label" for="{{ id }}">{{ label }}</label>
+	<textarea {{ attributes.defaults({class: 'form-control', id: id, name: name, rows: rows, required: required}) }}>{{ value }}</textarea>
 	{% if help %}<div class="form-hint">{{ help }}</div>{% endif %}
 </div>

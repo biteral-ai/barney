@@ -25,6 +25,7 @@
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
 		{% if problem %}<twig:Notice tone="danger" text="{{ problem }}" />{% endif %}
+		{% for message in app.flashes('host_remove') %}<twig:Notice tone="danger" text="{{ message }}" />{% endfor %}
 
 		{% if host is null %}
 			<twig:Steps :steps="[
@@ -94,12 +95,8 @@
 				</twig:Form:Section>
 			{% endif %}
 
-			<twig:Form:Section title="{{ 'settings.hosts.remove.title'|trans }}" lead="{{ 'settings.hosts.remove.lead'|trans }}">
-				{% for message in app.flashes('host_remove') %}<twig:Notice tone="danger" text="{{ message }}" />{% endfor %}
+			<twig:Form:Section title="{{ 'settings.hosts.access.title'|trans }}" lead="{{ 'settings.hosts.access.lead'|trans }}">
 				<twig:CopyBlock text="{{ revoke }}" label="{{ 'settings.copy'|trans }}" />
-				<twig:Form:Actions>
-					<button type="button" class="btn btn-ghost-danger" data-bs-toggle="modal" data-bs-target="#confirmDialog" data-action="dialog#confirm" data-dialog-url-param="{{ path('settings_host_remove', {key: host.key}) }}" data-dialog-token-param="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}" data-dialog-title-param="{{ 'settings.hosts.remove.title'|trans }}" data-dialog-text-param="{{ 'settings.hosts.remove.text'|trans({name: host.name}) }}" data-dialog-action-param="{{ 'settings.hosts.remove.action'|trans }}">{{ 'settings.hosts.remove.title'|trans }}</button>
-				</twig:Form:Actions>
 			</twig:Form:Section>
 		{% endif %}
 		</div></div>
@@ -126,6 +123,12 @@
 						</dl>
 					</section>
 				{% endif %}
+		</twig:block>
+
+		<twig:block name="detailsFoot">
+			{% if host %}
+				<twig:Settings:RemoveButton url="{{ path('settings_host_remove', {key: host.key}) }}" token="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}" title="{{ 'settings.hosts.remove.title'|trans }}" text="{{ 'settings.hosts.remove.text'|trans({name: host.name}) }}" action="{{ 'settings.hosts.remove.action'|trans }}" />
+			{% endif %}
 		</twig:block>
 	</twig:Page>
 {% endblock %}

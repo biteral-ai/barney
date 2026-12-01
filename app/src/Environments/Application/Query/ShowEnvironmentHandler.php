@@ -8,6 +8,8 @@ use App\Environments\Application\Command\EnvironmentNotConfigured;
 use App\Environments\Application\Command\EnvironmentStep;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Domain\Environment\ProjectSetup;
+use App\Environments\Domain\Environment\Service;
 use App\Hosts\Application\Query\FindHostQuery;
 use App\Hosts\Application\Query\HostView;
 use App\Shared\Application\Bus\AsQueryHandler;
@@ -64,6 +66,12 @@ final readonly class ShowEnvironmentHandler
 			$environment->isBusy($this->clock->now()) ? $environment->activity() : null,
 			$environment->activityStartedAt(),
 			$environment->activityLog(),
+			$environment->stopCommand(),
+			$environment->commandsFrom(),
+			array_map(static fn (ProjectSetup $setup): array => $setup->toArray(), $environment->setups()),
+			$environment->missingPackages(),
+			array_map(static fn (Service $service): array => $service->toArray(), $environment->services()),
+			$host->address,
 		);
 	}
 }

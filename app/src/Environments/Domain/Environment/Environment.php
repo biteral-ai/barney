@@ -25,7 +25,15 @@ use App\Shared\Domain\Identifier\ProjectId;
  *   (the container must be recreated), keeping the clone;
  * - changing the AI provider keeps the stage reached: the clone, its setup and its inner Docker
  *   live on volumes the new container keeps, only the image changes; the container is marked to
- *   rebuild until it has been created again, which never takes the stage back;
+ *   rebuild until it has been created again, which never takes the stage back; so does adding the
+ *   packages its chosen commands need;
+ * - services found in the Compose file are found again at each clone, keeping what the owner chose
+ *   for them; those the owner added stay; a host port and a name (over HTTPS or plain HTTP) belong
+ *   to one service of one environment on a work host; changing how services are reached marks the
+ *   container to rebuild, keeping the stage reached;
+ * - the setup, start and stop commands come from one of the ways the repository offers (its
+ *   setups, found at each clone or fetch) or are the owner's own (`custom`); the first way found
+ *   fills them when none was given, and a way no longer found leaves them as the owner's own;
  * - the last failure is kept until the next success;
  * - one piece of work at a time: a step cannot start, and the description cannot change, while
  *   another step runs, unless the other has
@@ -34,6 +42,9 @@ use App\Shared\Domain\Identifier\ProjectId;
  */
 class Environment
 {
+	/** The commands are the owner's own, not a way the repository offers. */
+	public const string CUSTOM = 'custom';
+
 	private string $repository;
 
 	private string $stage;
@@ -53,6 +64,17 @@ class Environment
 	private string $activityLog = '';
 
 	private bool $rebuildNeeded = false;
+
+	private ?string $stopCommand = null;
+
+	/** Where the commands come from: a setup's kind, `custom`, or null before the first clone. */
+	private ?string $commandsFrom = null;
+
+	/** @var list<array<mixed>> the ways the repository offers, as ProjectSetup::toArray() */
+	private array $setups = [];
+
+	/** @var list<array<mixed>> the services that can be reached from outside, as Service::toArray() */
+	private array $services = [];
 
 	/**
 	 * @param list<string> $packages
@@ -124,8 +146,13 @@ class Environment
 		$this->repository = $repository->sshAddress();
 		$this->packages = $packages;
 		$this->limits = $limits;
-		$this->setupCommand = self::cleanCommand($setupCommand);
-		$this->startCommand = self::cleanCommand($startCommand);
+		$setupCommand = self::cleanCommand($setupCommand);
+		$startCommand = self::cleanCommand($startCommand);
+		if ($setupCommand !== $this->setupCommand || $startCommand !== $this->startCommand) {
+			$this->commandsFrom = self::CUSTOM;
+		}
+		$this->setupCommand = $setupCommand;
+		$this->startCommand = $startCommand;
 		$this->configuredAt = $now;
 	}
 
@@ -141,9 +168,6 @@ class Environment
 		}
 	}
 
-	/**
-	 * The container no longer matches what the environment should be (its AI provider changed).
-	 */
 	/**
 	 * Its provider's program changed version: the container must be built again to install it,
 	 * keeping the stage reached (a configured environment installs it when first built).
@@ -224,12 +248,252 @@ class Environment
 	}
 
 	/**
-	 * Fills the setup and start commands the owner has not set, with what the repository suggests.
+	 * Keeps the ways the repository offers, as found at a clone or a fetch. The first with something
+	 * to run fills the commands when none was given; commands given before (the console's) are the owner's own; a
+	 * way the commands came from that is no longer found leaves them as the owner's own.
+	 *
+	 * @param list<ProjectSetup> $setups in the order the project's own way wins
 	 */
-	public function suggestCommands(?string $setupCommand, ?string $startCommand): void
+	public function detected(array $setups): void
 	{
-		$this->setupCommand ??= self::cleanCommand($setupCommand);
-		$this->startCommand ??= self::cleanCommand($startCommand);
+		$this->setups = array_map(static fn (ProjectSetup $setup): array => $setup->toArray(), $setups);
+		if (null === $this->commandsFrom) {
+			if (null !== $this->setupCommand || null !== $this->startCommand) {
+				$this->commandsFrom = self::CUSTOM;
+			} else {
+				foreach ($setups as $setup) {
+					if (null !== $setup->setup || null !== $setup->start) {
+						$this->commandsFrom = $setup->kind;
+						$this->setupCommand = $setup->setup;
+						$this->startCommand = $setup->start;
+						$this->stopCommand = $setup->stop;
+						break;
+					}
+				}
+			}
+		} elseif (self::CUSTOM !== $this->commandsFrom && null === $this->offered($this->commandsFrom)) {
+			$this->commandsFrom = self::CUSTOM;
+		}
+	}
+
+	/**
+	 * The commands, taken from one of the ways found (`$from`, a kind) or the owner's own
+	 * (`custom`), as the owner left them.
+	 *
+	 * @throws \InvalidArgumentException a way the repository does not offer, or a command too long
+	 * @throws EnvironmentBusy           while a step runs
+	 */
+	public function chooseCommands(string $from, ?string $setupCommand, ?string $startCommand, ?string $stopCommand, \DateTimeImmutable $now): void
+	{
+		if ($this->isBusy($now)) {
+			throw EnvironmentBusy::with((string) $this->activity);
+		}
+		if (self::CUSTOM !== $from && null === $this->offered($from)) {
+			throw new \InvalidArgumentException('The repository offers no such way to set it up.');
+		}
+		$this->commandsFrom = $from;
+		$this->setupCommand = self::cleanCommand($setupCommand);
+		$this->startCommand = self::cleanCommand($startCommand);
+		$this->stopCommand = self::cleanCommand($stopCommand);
+	}
+
+	/**
+	 * The Debian packages the chosen way's commands need that the environment does not have.
+	 *
+	 * @return list<string>
+	 */
+	public function missingPackages(): array
+	{
+		$setup = null === $this->commandsFrom ? null : $this->offered($this->commandsFrom);
+
+		return null === $setup ? [] : array_values(array_diff($setup->packages, $this->packages));
+	}
+
+	/**
+	 * Adds the packages the chosen commands need. The container is marked to rebuild, keeping the
+	 * stage reached: the clone and the inner Docker are on volumes the new container keeps.
+	 *
+	 * @throws \InvalidArgumentException nothing is missing
+	 */
+	public function addMissingPackages(): void
+	{
+		$missing = $this->missingPackages();
+		if ([] === $missing) {
+			throw new \InvalidArgumentException('The environment has every package its commands need.');
+		}
+		$this->packages = self::cleanPackages([...$this->packages, ...$missing]);
+		$this->rebuildNeeded = Stage::Configured !== $this->stage();
+	}
+
+	/**
+	 * The Compose file's services as found at a clone or a fetch, each keeping what the owner chose
+	 * for it before; those no longer found go, those the owner added stay.
+	 *
+	 * @param list<Service> $found
+	 */
+	public function servicesFound(array $found): void
+	{
+		$before = [];
+		foreach ($this->services() as $service) {
+			$before[$service->key()] = $service;
+		}
+		$services = [];
+		foreach ($found as $service) {
+			$kept = $before[$service->key()] ?? null;
+			$services[$service->key()] = null === $kept || $service->local
+				? new Service($service->name, $service->port, found: true, local: $service->local)
+				: new Service($service->name, $service->port, $kept->names, $kept->secure, $kept->exposed, true, false, $kept->hostPort);
+		}
+		foreach ($before as $key => $service) {
+			if (!$service->found && !isset($services[$key])) {
+				$services[$key] = $service;
+			}
+		}
+		$this->keepServices(array_values($services));
+	}
+
+	/**
+	 * The owner's choices for the services (by key: exposed or not, names, HTTPS or not), one
+	 * added and those added before taken away. A service exposed without names gets the first host
+	 * port free on its work host; a name is refused when another service on the work host answers
+	 * to it the same way. A change in how they are reached marks the container to rebuild.
+	 *
+	 * @param array<string, array{exposed: bool, names: list<string>, secure: bool}> $choices
+	 * @param list<string>                                                           $removed    keys of services the owner added
+	 * @param list<int>                                                              $takenPorts host ports other environments on the work host use
+	 * @param list<string>                                                           $takenNames names other environments on the work host use, as Service::routes()
+	 *
+	 * @throws \InvalidArgumentException a service twice, a name or port taken, no port left
+	 * @throws EnvironmentBusy           while a step runs
+	 */
+	public function chooseServices(array $choices, ?Service $added, array $removed, array $takenPorts, array $takenNames, \DateTimeImmutable $now): void
+	{
+		if ($this->isBusy($now)) {
+			throw EnvironmentBusy::with((string) $this->activity);
+		}
+		$services = [];
+		foreach ($this->services() as $service) {
+			if (!$service->found && \in_array($service->key(), $removed, true)) {
+				continue;
+			}
+			$choice = $choices[$service->key()] ?? null;
+			$services[$service->key()] = null === $choice ? $service : $service->chosen($choice['exposed'], $choice['names'], $choice['secure']);
+		}
+		if (null !== $added) {
+			if (isset($services[$added->key()])) {
+				throw new \InvalidArgumentException('There is already a service "'.$added->name.'" on port '.$added->port.'.');
+			}
+			$services[$added->key()] = $added;
+		}
+
+		$routes = $takenNames;
+		foreach ($services as $service) {
+			foreach ($service->exposed ? $service->routes() : [] as $route) {
+				if (\in_array($route, $routes, true)) {
+					throw new \InvalidArgumentException('Another service on this host answers to '.substr($route, (int) strpos($route, ' ') + 1).' already.');
+				}
+				$routes[] = $route;
+			}
+		}
+		$ports = $takenPorts;
+		foreach ($services as $service) {
+			if ($service->byPort() && null !== $service->hostPort) {
+				$ports[] = $service->hostPort;
+			}
+		}
+		foreach ($services as $key => $service) {
+			if ($service->byPort() && (null === $service->hostPort || \in_array($service->hostPort, $takenPorts, true))) {
+				$free = self::freePort($ports);
+				$ports[] = $free;
+				$services[$key] = $service->onHostPort($free);
+			}
+		}
+		$this->keepServices(array_values($services));
+	}
+
+	/**
+	 * @return list<Service>
+	 */
+	public function services(): array
+	{
+		return array_map(static fn (array $stored): Service => Service::fromArray($stored), $this->services);
+	}
+
+	/**
+	 * @return list<ProjectSetup>
+	 */
+	public function setups(): array
+	{
+		return array_map(static fn (array $stored): ProjectSetup => ProjectSetup::fromArray($stored), $this->setups);
+	}
+
+	public function commandsFrom(): ?string
+	{
+		return $this->commandsFrom;
+	}
+
+	public function stopCommand(): ?string
+	{
+		return $this->stopCommand;
+	}
+
+	/**
+	 * Keeps the services; when how they are reached changed, the container is marked to rebuild.
+	 *
+	 * @param list<Service> $services
+	 */
+	private function keepServices(array $services): void
+	{
+		if (self::reached($services) !== self::reached($this->services())) {
+			$this->rebuildNeeded = $this->rebuildNeeded || Stage::Configured !== $this->stage();
+		}
+		$this->services = array_map(static fn (Service $service): array => $service->toArray(), $services);
+	}
+
+	/**
+	 * How the exposed services are reached, to tell whether that changed.
+	 *
+	 * @param list<Service> $services
+	 *
+	 * @return list<array{string, list<string>, bool, ?int}>
+	 */
+	private static function reached(array $services): array
+	{
+		$reached = [];
+		foreach ($services as $service) {
+			if ($service->exposed) {
+				$reached[] = [$service->key(), $service->names, $service->secure, $service->hostPort];
+			}
+		}
+
+		return $reached;
+	}
+
+	/**
+	 * @param list<int> $taken
+	 *
+	 * @throws \InvalidArgumentException none is left
+	 */
+	private static function freePort(array $taken): int
+	{
+		for ($port = Service::FIRST_PORT; $port <= Service::LAST_PORT; ++$port) {
+			if (!\in_array($port, $taken, true)) {
+				return $port;
+			}
+		}
+
+		throw new \InvalidArgumentException('Every port of the work host Barney publishes on is taken.');
+	}
+
+	private function offered(string $kind): ?ProjectSetup
+	{
+		foreach ($this->setups() as $setup) {
+			if ($kind === $setup->kind) {
+				return $setup;
+			}
+		}
+
+		return null;
 	}
 
 	public function activity(): ?string

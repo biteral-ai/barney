@@ -6,8 +6,11 @@ namespace App\Tests\Support;
 
 use App\Environments\Application\Port\CommandRun;
 use App\Environments\Application\Port\ContainerFailure;
+use App\Environments\Application\Port\Detection;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Domain\Environment\ProjectSetup;
+use App\Environments\Domain\Environment\Service;
 
 /**
  * A work host that records what it was asked and does nothing.
@@ -22,8 +25,19 @@ final class StandInContainers implements ProjectContainers
 
 	public ?string $failure = null;
 
+	/** @var list<ProjectSetup> what the clone offers: a Makefile, unless a test says otherwise */
+	public array $setups;
+
+	/** @var list<Service> the services its Compose file publishes */
+	public array $services = [];
+
 	/** @var list<string> the containers removed, by name */
 	public array $removed = [];
+
+	public function __construct()
+	{
+		$this->setups = [new ProjectSetup('make', 'Makefile', 'make init', 'make start', 'make stop')];
+	}
 
 	public function create(EnvironmentSpec $spec, ?callable $onOutput = null): void
 	{
@@ -43,9 +57,9 @@ final class StandInContainers implements ProjectContainers
 		return 'Cloning into '.$spec->workingDirectory;
 	}
 
-	public function suggestCommands(EnvironmentSpec $spec): array
+	public function detect(EnvironmentSpec $spec): Detection
 	{
-		return ['setup' => 'make init', 'start' => 'make start'];
+		return new Detection($this->setups, $this->services);
 	}
 
 	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun

@@ -7,7 +7,9 @@ namespace App\Tests\Environments\Domain;
 use App\Environments\Domain\Environment\Environment;
 use App\Environments\Domain\Environment\EnvironmentBusy;
 use App\Environments\Domain\Environment\EnvironmentId;
+use App\Environments\Domain\Environment\ProjectSetup;
 use App\Environments\Domain\Environment\Repository;
+use App\Environments\Domain\Environment\Service;
 use App\Environments\Domain\Environment\Stage;
 use App\Environments\Domain\Environment\StageNotReached;
 use App\Shared\Domain\Identifier\ProjectId;
@@ -117,21 +119,92 @@ final class EnvironmentTest extends TestCase
 		self::assertSame('', $environment->activityLog(), 'A new step starts with an empty output');
 	}
 
-	public function testSuggestionsNeverReplaceTheOwnersCommands(): void
+	public function testWhatTheRepositoryOffersNeverReplacesTheOwnersCommands(): void
 	{
 		$environment = $this->environment();
-		$environment->suggestCommands('docker compose up -d --build', 'docker compose up -d');
+		$environment->detected([self::compose()]);
 
 		self::assertSame('make init', $environment->setupCommand());
 		self::assertSame('make start', $environment->startCommand());
+		self::assertSame(Environment::CUSTOM, $environment->commandsFrom(), 'Commands given before are the owner\'s own');
+	}
+
+	public function testTheFirstWayWithSomethingToRunFillsTheCommands(): void
+	{
+		$environment = $this->environment(setupCommand: null, startCommand: null);
+		$environment->detected([new ProjectSetup('make', 'Makefile', null, null, null), self::compose()]);
+
+		self::assertSame('compose', $environment->commandsFrom(), 'A Makefile with nothing to run is passed over');
+		self::assertSame('docker compose up -d --build', $environment->setupCommand());
+		self::assertSame('docker compose stop', $environment->stopCommand());
+	}
+
+	public function testCommandsComeFromAWayTheRepositoryOffersOrTheOwnersOwn(): void
+	{
+		$environment = $this->environment(setupCommand: null, startCommand: null);
+		$environment->detected([self::compose()]);
+		$now = new \DateTimeImmutable();
+
+		$environment->chooseCommands(Environment::CUSTOM, 'make init', null, null, $now);
+		self::assertSame(Environment::CUSTOM, $environment->commandsFrom());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$environment->chooseCommands('task', 'task setup', null, null, $now);
+	}
+
+	public function testAWayNoLongerFoundLeavesTheCommandsAsTheOwnersOwn(): void
+	{
+		$environment = $this->environment(setupCommand: null, startCommand: null);
+		$environment->detected([self::compose()]);
+		$environment->detected([]);
+
+		self::assertSame(Environment::CUSTOM, $environment->commandsFrom());
+		self::assertSame('docker compose up -d --build', $environment->setupCommand(), 'The commands stay');
+	}
+
+	public function testThePackagesTheChosenCommandsNeedAreAddedWithARebuildKeepingTheStage(): void
+	{
+		$environment = $this->environment(['jq'], setupCommand: null, startCommand: null);
+		$environment->containerCreated('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
+		$environment->cloned();
+		$environment->detected([new ProjectSetup('node', 'package.json', 'npm ci', null, null, ['nodejs', 'npm'])]);
+
+		self::assertSame(['nodejs', 'npm'], $environment->missingPackages());
+		$environment->addMissingPackages();
+		self::assertSame(['jq', 'nodejs', 'npm'], $environment->packages());
+		self::assertSame([], $environment->missingPackages());
+		self::assertTrue($environment->rebuildNeeded());
+		self::assertSame(Stage::Cloned, $environment->stage(), 'The clone is kept');
+	}
+
+	public function testAFetchKeepsWhatTheOwnerChoseForEachServiceAndTheServicesTheyAdded(): void
+	{
+		$environment = $this->environment();
+		$environment->servicesFound([new Service('mailpit', 8025, found: true), new Service('minio', 9001, found: true)]);
+		$environment->chooseServices(['mailpit:8025' => ['exposed' => true, 'names' => [], 'secure' => false]], new Service('docs', 8080, exposed: true), [], [Service::FIRST_PORT], [], new \DateTimeImmutable());
+
+		$environment->servicesFound([new Service('mailpit', 8025, found: true)]);
+
+		$byKey = [];
+		foreach ($environment->services() as $service) {
+			$byKey[$service->key()] = $service;
+		}
+		self::assertSame(['mailpit:8025', 'docs:8080'], array_keys($byKey), 'One no longer found goes; one the owner added stays');
+		self::assertTrue($byKey['mailpit:8025']->exposed);
+		self::assertSame(Service::FIRST_PORT + 1, $byKey['mailpit:8025']->hostPort, 'A port another environment uses is passed over');
+	}
+
+	private static function compose(): ProjectSetup
+	{
+		return new ProjectSetup('compose', 'compose.yaml', 'docker compose up -d --build', 'docker compose up -d', 'docker compose stop');
 	}
 
 	/**
 	 * @param list<string> $packages
 	 * @param list<string> $limits
 	 */
-	private function environment(array $packages = [], array $limits = []): Environment
+	private function environment(array $packages = [], array $limits = [], ?string $setupCommand = 'make init', ?string $startCommand = 'make start'): Environment
 	{
-		return Environment::configure(EnvironmentId::generate(), ProjectId::generate(), 'litmind', 'host', null, Repository::fromString('git@github.com:litmind/litmind-web.git'), $packages, $limits, 'make init', 'make start', new \DateTimeImmutable());
+		return Environment::configure(EnvironmentId::generate(), ProjectId::generate(), 'litmind', 'host', null, Repository::fromString('git@github.com:litmind/litmind-web.git'), $packages, $limits, $setupCommand, $startCommand, new \DateTimeImmutable());
 	}
 }

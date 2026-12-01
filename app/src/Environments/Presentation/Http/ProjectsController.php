@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Environments\Presentation\Http;
 
 use App\Access\Application\Command\ConfirmIdentityCommand;
+use App\Environments\Application\Command\AddMissingPackagesCommand;
 use App\Environments\Application\Command\AddProjectWithEnvironmentCommand;
+use App\Environments\Application\Command\ChooseCommandsCommand;
+use App\Environments\Application\Command\ChooseServicesCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\EnvironmentNotConfigured;
 use App\Environments\Application\Command\EnvironmentSteps;
@@ -43,10 +46,12 @@ use Twig\Environment;
 /**
  * Environments, Presentation: Settings, Projects, and the wizard that brings a project to life:
  * describe it (repository, host, and the AI provider its agents use, one of those configured),
- * build its environment, add its deploy key, clone, confirm its setup and start commands (guessed
- * from the repository), set it up. Once built, its page switches it to another provider
- * (SwitchProviderCommand: the container rebuilt, the clone and setup kept;
- * docs/decisions/2026-11-30-providers-from-the-project.md), and removes the project, once the
+ * build its environment, add its deploy key, clone, choose its setup, start and stop commands
+ * among the ways the repository offers or its own (ChooseCommandsCommand), set it up. Its page
+ * holds tabs (docs/decisions/2026-12-01-project-tabs.md): Dev environment (the commands, and the
+ * packages they need, added with a rebuild: AddMissingPackagesCommand) and AI provider (another
+ * provider: SwitchProviderCommand, the container rebuilt, the clone and setup kept;
+ * docs/decisions/2026-11-30-providers-from-the-project.md). It removes the project, once the
  * person has confirmed who they are (RemoveProjectCommand: everything Barney holds of it, its
  * container removed from the host in the background). Every step on the host runs in the
  * worker; the page follows it live and shows whichever step it has reached.
@@ -54,6 +59,12 @@ use Twig\Environment;
 final readonly class ProjectsController
 {
 	public const string CSRF_ID = 'settings.projects';
+
+	/** The project page's tabs, its address's `tab` (the first, the default, has none). */
+	public const string TAB_DEV = 'dev';
+	public const string TAB_SERVICES = 'services';
+	public const string TAB_PROVIDER = 'provider';
+	public const array TABS = [self::TAB_DEV, self::TAB_SERVICES, self::TAB_PROVIDER];
 
 	public function __construct(
 		private QueryBus $queries,
@@ -120,11 +131,24 @@ final readonly class ProjectsController
 				if ('provider' === $action) {
 					$this->commands->dispatch(new SwitchProviderCommand($key, $this->chosenProvider($request)));
 
+					return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key, 'tab' => self::TAB_PROVIDER]));
+				}
+				if ('services' === $action) {
+					$this->commands->dispatch($this->services($request, $key));
+
+					return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key, 'tab' => self::TAB_SERVICES]));
+				}
+				if ('packages' === $action) {
+					$this->commands->dispatch(new AddMissingPackagesCommand($key));
+
 					return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
 				}
 				if ('commands' === $action) {
-					$current = $this->queries->ask(new ShowEnvironmentQuery($key), EnvironmentView::class);
-					$this->commands->dispatch(new ConfigureEnvironmentCommand($key, $current->host, $current->repository, $current->packages, $current->limits, $this->text($request, 'setup'), $this->text($request, 'start'), $current->provider));
+					$this->commands->dispatch(new ChooseCommandsCommand($key, $request->request->getString('from'), $this->text($request, 'setup'), $this->text($request, 'start'), $this->text($request, 'stop')));
+					// Waiting for its setup, the commands are saved to be run; once ready, only saved.
+					if ('cloned' !== $this->queries->ask(new ShowEnvironmentQuery($key, false), EnvironmentView::class)->stage) {
+						return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+					}
 					$action = EnvironmentSteps::SETUP;
 				}
 				$this->commands->dispatch(new StartEnvironmentStepCommand($key, $action));
@@ -141,7 +165,7 @@ final readonly class ProjectsController
 			$environment = null;
 		}
 
-		return $this->page($project, $environment, $problem, $request->request->all(), false);
+		return $this->page($project, $environment, $problem, $request->request->all(), false, $request->query->getString('tab'));
 	}
 
 	/**
@@ -153,6 +177,56 @@ final readonly class ProjectsController
 		$this->commands->dispatch(new StartEnvironmentStepCommand($key, EnvironmentSteps::CREATE));
 
 		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+	}
+
+	/**
+	 * The services tab's form: each service's switch, names and HTTPS, one to add (its row filled),
+	 * one added before to take away (its button), and whether to apply it now (Save and rebuild).
+	 *
+	 * @throws \InvalidArgumentException a port that is not a number
+	 */
+	private function services(Request $request, string $key): ChooseServicesCommand
+	{
+		$choices = [];
+		foreach ($request->request->all('services') as $row) {
+			if (\is_array($row) && \is_string($row['key'] ?? null)) {
+				$choices[$row['key']] = ['exposed' => '1' === ($row['exposed'] ?? null), 'names' => self::split(self::posted($row, 'names')), 'secure' => '1' === ($row['secure'] ?? null)];
+			}
+		}
+		$new = $request->request->all('new');
+		$name = trim(self::posted($new, 'name'));
+		$added = null;
+		if ('' !== $name) {
+			$port = trim(self::posted($new, 'port'));
+			if (1 !== preg_match('/^[0-9]{1,5}$/D', $port)) {
+				throw new \InvalidArgumentException($this->translator->trans('settings.projects.services.port_number'));
+			}
+			$added = ['name' => strtolower($name), 'port' => (int) $port, 'names' => self::split(self::posted($new, 'names')), 'secure' => '1' === ($new['secure'] ?? null)];
+		}
+		$do = $request->request->getString('do');
+		$removed = str_starts_with($do, 'remove:') ? [substr($do, 7)] : [];
+
+		return new ChooseServicesCommand($key, $choices, $added, $removed, 'save' === $do);
+	}
+
+	/**
+	 * One text field of a group the form posted (`services[0][names]`), empty when absent.
+	 *
+	 * @param array<mixed> $group
+	 */
+	private static function posted(array $group, string $field): string
+	{
+		return \is_string($group[$field] ?? null) ? $group[$field] : '';
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function split(string $words): array
+	{
+		$split = preg_split('/[\s,]+/', $words);
+
+		return array_values(array_filter(false === $split ? [] : $split, static fn (string $word): bool => '' !== $word));
 	}
 
 	/**
@@ -187,7 +261,7 @@ final readonly class ProjectsController
 	/**
 	 * @param array<string, mixed> $form
 	 */
-	private function page(?ProjectView $project, ?EnvironmentView $environment, ?string $problem, array $form, bool $adding): Response
+	private function page(?ProjectView $project, ?EnvironmentView $environment, ?string $problem, array $form, bool $adding, string $tab = self::TAB_DEV): Response
 	{
 		$hosts = [];
 		foreach ($this->queries->ask(new ListHostsQuery(), HostsView::class)->hosts as $host) {
@@ -208,6 +282,7 @@ final readonly class ProjectsController
 			'providers' => $providers,
 			'problem' => $problem,
 			'form' => $form,
+			'tab' => \in_array($tab, self::TABS, true) ? $tab : self::TAB_DEV,
 		]));
 	}
 
@@ -223,8 +298,6 @@ final readonly class ProjectsController
 	 */
 	private function words(Request $request, string $field): array
 	{
-		$words = preg_split('/[\s,]+/', $request->request->getString($field));
-
-		return array_values(array_filter(false === $words ? [] : $words, static fn (string $word): bool => '' !== $word));
+		return self::split($request->request->getString($field));
 	}
 }

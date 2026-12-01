@@ -47,7 +47,7 @@
 			<twig:Field:Area label="{{ 'settings.instructions.body'|trans }}" name="body" value="{{ draft.body }}" rows="18" help="{{ 'settings.instructions.body_help'|trans }}" class="form-control font-monospace" />
 			<twig:Form:Actions>
 				<twig:Button label="{{ 'settings.save'|trans }}" />
-				{% if editing %}<button class="btn btn-outline-danger ms-auto" type="submit" name="remove" value="1" formnovalidate>{{ 'settings.remove'|trans }}</button>{% endif %}
+				{% if editing %}<button class="btn btn-ghost-danger ms-auto" type="submit" name="remove" value="1" formnovalidate>{{ 'settings.remove'|trans }}</button>{% endif %}
 			</twig:Form:Actions>
 		</form>
 		</div></div>

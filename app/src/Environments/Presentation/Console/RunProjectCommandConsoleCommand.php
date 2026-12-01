@@ -18,7 +18,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Environments, Presentation: `barney:environments:run <project> setup|start`. Runs the project's
+ * Environments, Presentation: `barney:environments:run <project> setup|start|stop`. Runs the project's
  * own setup or start command in its environment, showing its output as it comes; with
  * `--background`, the worker runs it and `barney:environments:show` follows it.
  */
@@ -34,13 +34,13 @@ final readonly class RunProjectCommandConsoleCommand
 		OutputInterface $output,
 		#[Argument('The project\'s key (litmind)')]
 		string $project,
-		#[Argument('setup or start')]
+		#[Argument('setup, start or stop')]
 		string $which,
 		#[Option('Hand it to the worker and return at once')]
 		bool $background = false,
 	): int {
-		if (!\in_array($which, [RunProjectCommandCommand::SETUP, RunProjectCommandCommand::START], true)) {
-			$io->error('Say setup or start.');
+		if (!\in_array($which, [RunProjectCommandCommand::SETUP, RunProjectCommandCommand::START, RunProjectCommandCommand::STOP], true)) {
+			$io->error('Say setup, start or stop.');
 
 			return Command::FAILURE;
 		}

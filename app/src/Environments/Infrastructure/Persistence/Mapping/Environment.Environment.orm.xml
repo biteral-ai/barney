@@ -14,6 +14,14 @@
         <field name="limits" column="ulimits" type="json"/>
         <field name="setupCommand" type="text" nullable="true"/>
         <field name="startCommand" type="text" nullable="true"/>
+        <field name="stopCommand" type="text" nullable="true"/>
+        <field name="commandsFrom" type="string" length="20" nullable="true"/>
+        <field name="services" type="json">
+            <options><option name="default">[]</option></options>
+        </field>
+        <field name="setups" type="json">
+            <options><option name="default">[]</option></options>
+        </field>
         <field name="stage" type="string" length="20"/>
         <field name="rebuildNeeded" type="boolean">
             <options><option name="default">0</option></options>

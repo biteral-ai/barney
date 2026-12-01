@@ -15,12 +15,16 @@ use App\Shared\Application\Bus\AsWorkHandler;
 #[AsWorkHandler]
 final readonly class RemoveContainerWorkHandler
 {
-	public function __construct(private ProjectContainers $containers)
-	{
+	public function __construct(
+		private ProjectContainers $containers,
+		private HostRoutes $routes,
+	) {
 	}
 
 	public function __invoke(RemoveContainerWork $work): void
 	{
+		// The proxy leaves the project's network first, or the network could not be removed.
+		$this->routes->refresh($work->hostId, $work->projectKey);
 		$this->containers->remove($work->hostId, $work->projectKey, $work->containerName, $work->imageName, $work->volumes);
 	}
 }

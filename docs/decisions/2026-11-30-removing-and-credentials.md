@@ -4,7 +4,8 @@ Decided by the owner, 2026-11-30, the same day as `2026-11-30-providers-from-the
 
 ## Removing
 
-Each is a quiet action at the end of its page.
+Each is a quiet red button at the foot of its page's details column (owner, 2026-12-01; it was at
+the end of the page).
 
 - **A provider** is refused while a project uses it, naming those projects (switch them first). Its
   credential goes with it; its past turns and their cost stay in the ledger, under its key.

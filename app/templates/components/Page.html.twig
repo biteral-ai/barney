@@ -12,6 +12,8 @@
  #   `card-body workspaceScroll`, then an optional `card-footer`.
  # - The details pane, only when the page's block `details` renders something: facts about what
  #   the main pane shows, with no heading of its own (named only for screen readers). Never help text: what needs explaining is said where it is needed.
+ #   Block `detailsFoot` sits at its foot, under the facts: the quiet action that removes what the
+ #   page shows (Settings:RemoveButton).
  #
  # - Under the sheet, a sheet of its own across the same width: the terminal logs panel
  #   (Terminals:Panel), while some output from the work hosts is open in it.
@@ -22,13 +24,14 @@
  #}
 {% props title, active, listTitle = null, openJob = null, heading = true, titleIcon = null, withList = true %}
 {% set details = block('details') is defined ? block('details')|trim : '' %}
+{% set detailsFoot = block('detailsFoot') is defined ? block('detailsFoot')|trim : '' %}
 {% set hasList = withList and block('list') is defined %}
 <div class="page isWorkspacePage" data-controller="dialog">
 	<twig:Sidebar :active="active" :openJob="openJob" />
 	<div class="page-wrapper">
 		{% if not heading %}<h1 class="visually-hidden">{{ title }}</h1>{% endif %}
 		<div class="page-body">
-			<div class="card workspace barneySheet{{ hasList ? ' hasList' }}{{ details ? ' hasDetails' }}">
+			<div class="card workspace barneySheet{{ hasList ? ' hasList' }}{{ details or detailsFoot ? ' hasDetails' }}">
 				{% if hasList %}
 					<section class="workspaceList" aria-label="{{ listTitle ?? title }}">
 						<div class="workspacePaneHeader">
@@ -46,9 +49,12 @@
 					{% endif %}
 					{% block content %}{% endblock %}
 				</section>
-				{% if details %}
+				{% if details or detailsFoot %}
 					<section class="workspaceDetails" aria-label="{{ 'page.details'|trans }}">
-						<div class="workspaceScroll px-4 py-4">{{ details|raw }}</div>
+						<div class="workspaceScroll px-4 py-4 d-flex flex-column">
+							<div>{{ details|raw }}</div>
+							{% if detailsFoot %}<div class="mt-auto pt-4">{{ detailsFoot|raw }}</div>{% endif %}
+						</div>
 					</section>
 				{% endif %}
 			</div>

@@ -6,7 +6,7 @@
  # when two fields of one page share a name (one per panel of a switch).
  #}
 {% props label, name, type = 'text', value = '', help = null, required = true, width = null, id = null %}
-{% set id = id ?? 'field-' ~ name %}
+{% set id = id ?? ('field-' ~ name) %}
 <div class="barneyField{{ width ? ' is' ~ width|capitalize }}">
 	<label class="form-label" for="{{ id }}">{{ label }}</label>
 	<input {{ attributes.defaults({class: 'form-control', id: id, name: name, type: type, value: value, required: required}) }}>

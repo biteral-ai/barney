@@ -5,7 +5,7 @@
  # an installation that asks for no code); a full code, or its Confirm, sends the form, with the
  # button that sent it (confirm_controller.js, Tabler's modal; the code is a Field:Code). `panel` names the panel it sits in when a form
  # repeats it in each panel of a switch, so its fields keep ids of their own; a disabled panel's
- # popup does nothing.
+ # popup does nothing. `text` says what the confirmed action does, above the field.
  #}
 {% set codeRequired = this.codeRequired %}
 <div data-controller="confirm">
@@ -14,6 +14,7 @@
 			<div class="modal-content">
 				<div class="modal-body">
 					<h3 class="modal-title mb-3" id="confirm-title{{ panel ? '-' ~ panel }}">{{ 'access.confirm.title'|trans }}</h3>
+					{% if text %}<p class="text-secondary">{{ text }}</p>{% endif %}
 					{% if codeRequired %}
 						<twig:Field:Code label="{{ 'access.confirm.code'|trans }}" name="confirm_code" id="field-confirm-code{{ panel ? '-' ~ panel }}" input:data-confirm-target="field" data-action="code:complete->confirm#send:prevent" />
 					{% else %}

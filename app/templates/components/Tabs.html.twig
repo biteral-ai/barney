@@ -1,0 +1,12 @@
+{#
+ # Tabs: a page's parts as Tabler's tabs, each a link to the page with its `tab` in the address, so
+ # a saved form comes back to its own tab and the page needs no script for it. `tabs` maps each
+ # tab's key to its label; `active` is the key shown; `href` is the page's address (the first tab
+ # has no `tab` in it).
+ #}
+{% props tabs, active, href %}
+<ul {{ attributes.defaults({class: 'nav nav-tabs mb-4'}) }}>
+	{% for key, label in tabs %}
+		<li class="nav-item"><a class="nav-link{{ key == active ? ' active' }}" href="{{ loop.first ? href : href ~ '?tab=' ~ key|url_encode }}"{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+	{% endfor %}
+</ul>

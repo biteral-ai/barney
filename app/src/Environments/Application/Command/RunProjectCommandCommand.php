@@ -14,10 +14,11 @@ final readonly class RunProjectCommandCommand implements Command
 {
 	public const string SETUP = 'setup';
 	public const string START = 'start';
+	public const string STOP = 'stop';
 
 	/**
-	 * @param self::SETUP|self::START       $which
-	 * @param (\Closure(string): void)|null $onOutput receives the output as it arrives (console only)
+	 * @param self::SETUP|self::START|self::STOP $which
+	 * @param (\Closure(string): void)|null      $onOutput receives the output as it arrives (console only)
 	 */
 	public function __construct(
 		public string $project,

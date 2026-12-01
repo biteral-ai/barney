@@ -6,6 +6,7 @@ namespace App\Environments\Infrastructure\Docker;
 
 use App\Environments\Application\Port\CommandRun;
 use App\Environments\Application\Port\ContainerFailure;
+use App\Environments\Application\Port\Detection;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Port\DockerResult;
@@ -64,6 +65,12 @@ final readonly class DockerProjectContainers implements ProjectContainers
 			$run[] = '--ulimit';
 			$run[] = $limit;
 		}
+		// The services exposed without names, each on its own port of the work host
+		// (docs/decisions/2026-12-01-project-tabs.md); those with names go through the host's proxy.
+		foreach ($spec->published as $port) {
+			$run[] = '--publish';
+			$run[] = $port['host'].':'.$port['container'];
+		}
 		$run[] = $spec->imageName;
 		$this->must($spec, $run, null, 120, 'The container could not be started');
 
@@ -116,24 +123,15 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		return trim($result->output."\n".$result->errorOutput);
 	}
 
-	public function suggestCommands(EnvironmentSpec $spec): array
+	public function detect(EnvironmentSpec $spec): Detection
 	{
-		$script = <<<'SH'
-			targets=""
-			test -f Makefile && targets=$(grep -oE '^(init|setup|install|bootstrap|start|up|run|dev):' Makefile | tr -d ':' | tr '\n' ' ')
-			compose=""
-			for file in compose.yaml compose.yml docker-compose.yaml docker-compose.yml docker/docker-compose.yml; do test -f "$file" && compose="$file" && break; done
-			echo "targets=$targets"
-			echo "compose=$compose"
-			SH;
-		$result = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', $script], null, 30);
-		if (!$result->succeeded()) {
-			return ['setup' => null, 'start' => null];
-		}
-		preg_match('/^targets=(.*)$/m', $result->output, $targets);
-		preg_match('/^compose=(.*)$/m', $result->output, $compose);
+		$result = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::SCRIPT], null, 60);
 
-		return ProjectCommands::suggest(array_values(array_filter(explode(' ', trim($targets[1] ?? '')), static fn (string $target): bool => '' !== $target)), trim($compose[1] ?? ''));
+		if (!$result->succeeded()) {
+			return new Detection([]);
+		}
+
+		return new Detection(RepositoryProbe::setups($result->output), RepositoryProbe::services($result->output));
 	}
 
 	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun

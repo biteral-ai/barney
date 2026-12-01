@@ -8,7 +8,7 @@
  # `disabled`); the others on the field. `autofocus` puts the cursor in the first box.
  #}
 {% props label, name, length = 6, id = null, autofocus = false %}
-{% set id = id ?? 'field-' ~ name %}
+{% set id = id ?? ('field-' ~ name) %}
 <div {{ attributes.defaults({class: 'barneyField barneyCode', 'data-controller': 'code'}) }}>
 	<label class="form-label" for="{{ id }}">{{ label }}</label>
 	<div class="barneyCodeBoxes" role="group" aria-label="{{ label }}">

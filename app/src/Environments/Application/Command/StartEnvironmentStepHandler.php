@@ -17,7 +17,7 @@ use App\Shared\Domain\Time\Clock;
 #[AsCommandHandler]
 final readonly class StartEnvironmentStepHandler
 {
-	public const array STEPS = [EnvironmentSteps::CREATE, EnvironmentSteps::CLONE, EnvironmentSteps::SETUP, EnvironmentSteps::START];
+	public const array STEPS = [EnvironmentSteps::CREATE, EnvironmentSteps::CLONE, EnvironmentSteps::SETUP, EnvironmentSteps::START, EnvironmentSteps::STOP];
 
 	public function __construct(
 		private EnvironmentStep $step,

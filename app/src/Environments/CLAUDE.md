@@ -8,14 +8,17 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
 ## The model
 
 - **`Domain/Environment/Environment`**, one per project: host, repository (`Repository`, a GitHub
-  SSH address), extra Debian packages, limits (`name=soft:hard`), the project's setup and start
-  commands, the deploy key, the last failure, and the `Stage`: configured, created (container up,
+  SSH address), extra Debian packages, limits (`name=soft:hard`), the project's setup, start and
+  stop commands with where they come from (`commandsFrom`: one of its `setups`, the ways the
+  clone offers as `ProjectSetup`s, or `custom`), the deploy key, the last failure, and the `Stage`: configured, created (container up,
   deploy key made), cloned, ready (setup succeeded). Stages are reached in order; changing host,
   packages or limits goes back to configured (the container must be recreated), another
   repository back to created (a new clone). Another AI provider (`useProvider`,
   `SwitchProviderCommand`) keeps the stage reached and marks the container to rebuild
   (`rebuildNeeded`): the clone, its setup and the inner Docker are on volumes the new container
-  keeps. A rebuild (the create step) clears the mark and never takes the stage back.
+  keeps. A rebuild (the create step) clears the mark and never takes the stage back. So does
+  adding the packages the chosen commands need (`addMissingPackages`, `AddMissingPackagesCommand`:
+  Node for a package.json, when the image lacks npm or corepack).
 - **Names on the host** come from the project's key: container `barney-<key>`, image
   `barney-project-<key>`, volumes `barney-<key>-docker` (the inner Docker, `/var/lib/docker`),
   `barney-<key>-work` (`/work`, the clone is `/work/<key>`) and `barney-<key>-home` (the agent's
@@ -23,11 +26,15 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
 
 ## Steps and the worker
 
-- **`Application/Command/EnvironmentSteps`** holds every step (create, clone, setup, start); the
-  console's commands and the worker both call it. Clone also fills the setup and start commands
-  the owner has not given, from the repository (`ProjectCommands`: a Makefile's `init`/`setup`/
-  `install`/`bootstrap` and `start`/`up`/`run`/`dev`, else its Compose file), never replacing the
-  owner's.
+- **`Application/Command/EnvironmentSteps`** holds every step (create, clone, setup, start,
+  stop); the console's commands and the worker both call it. Clone also looks at what the clone
+  offers (`ProjectContainers::detect`, `Infrastructure/Docker/RepositoryProbe`: a Makefile of any
+  name make reads, a Taskfile and a justfile through `task` and `just` themselves, each with its
+  `init`/`setup`/`install`/`bootstrap`, `start`/`up`/`run`/`dev` and `stop`/`down`; a Compose file;
+  a package.json, installed with the manager its lock file names) and keeps every way found; the
+  first with something to run fills the commands when none was given, never replacing the
+  owner's. The project image holds make, just and a pinned Task (`ProjectImage::TASK_VERSION`,
+  checked by its SHA-256).
 - **In the background**: `StartEnvironmentStepCommand` marks the environment busy (`Environment::
   begin`, refused while another step runs, unless that one has printed nothing for fifteen
   minutes) and queues `EnvironmentStepWork` (a rebuild or a setup is refused while an agent's turn
@@ -41,15 +48,26 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   described together, with one of the AI providers configured, the only one chosen already, and
   none without one; the build starts at once; its key made from its name, Shared's `KeyFromName`), then a
   page that shows whichever step it reached: building, the deploy key with the link to add it,
-  the guessed commands to confirm, ready (start, fetch, setup again, rebuild). Once built, the page
-  switches the project to another provider (`SwitchProviderCommand`;
-  `docs/decisions/2026-11-30-providers-from-the-project.md`). While a step runs,
-  its part of the page refreshes itself. Pinned by `tests/Settings/ProjectProviderTest`.
+  ready (start, stop, fetch, setup again, rebuild). Under the step, tabs (links: `?tab=`,
+  `docs/decisions/2026-12-01-project-tabs.md`): Dev environment (what the clone offers, found or
+  not; "Commands from" one of the ways found or Custom, each with its setup, start and stop
+  commands to adjust, `ChooseCommandsCommand`; the packages they need, added with a rebuild) and
+  AI provider (`SwitchProviderCommand`; `docs/decisions/2026-11-30-providers-from-the-project.md`).
+  Services exposed (`Domain/Environment/Service`, found in the Compose file at each clone or added;
+  `ChooseServicesCommand`: on a port of the work host from `Service::FIRST_PORT`..`LAST_PORT`,
+  unique per host and published by the container, or by name through the host's proxy,
+  `Application/Command/HostRoutes` and `Infrastructure/Docker/DockerHostProxy`, on
+  `HostProxy::HTTPS_PORT` 8443 and `HTTP_PORT` 8080; the proxy is rewritten after each build and
+  before a container is removed). Removing the project is the quiet button at the foot of the
+  details column. While a step runs,
+  its part of the page and the tabs refresh themselves. Pinned by
+  `tests/Settings/ProjectProviderTest`, `tests/Settings/DevEnvironmentTest` and
+  `tests/Settings/ServicesExposedTest` (the proxy is a stand-in in tests, `tests/Support/StandInProxy`).
 
 ## Where things are
 
 - **`Application`**: `ConfigureEnvironmentCommand`, `CreateEnvironmentCommand` (answers the
-  deploy key), `CloneRepositoryCommand`, `RunProjectCommandCommand` (setup or start; carries an
+  deploy key), `CloneRepositoryCommand`, `RunProjectCommandCommand` (setup, start or stop; carries an
   optional closure for live output, used by the console), `ShowEnvironmentQuery`,
   `ListEnvironmentOutputsQuery` (each environment's last step and its output, for the terminal
   logs panel: `app/src/Terminals/CLAUDE.md`; the project's page no longer shows the output). Port
@@ -75,7 +93,7 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   SSH client, user `agent` in the `docker` group; the first process is the inner `dockerd`.
 - **`Presentation/Console`**: `barney:environments:configure <project> <host> <repository>
   [--package=]... [--limit=]... [--setup=] [--start=]`, `barney:environments:create <project>`,
-  `barney:environments:clone <project>`, `barney:environments:run <project> setup|start`,
+  `barney:environments:clone <project>`, `barney:environments:run <project> setup|start|stop`,
   `barney:environments:show <project>`.
 - Table `environments_environment`.
 
@@ -108,7 +126,7 @@ request: one `docker stats` sample takes about two seconds, a stream sends one a
 
 ## Not here yet
 
-Secret files (a project's untracked `.env`), previews, removing an environment.
+Secret files (a project's untracked `.env`).
 
 ## Tests
 

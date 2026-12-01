@@ -27,11 +27,13 @@ final readonly class EnvironmentSteps
 	public const string CLONE = 'clone';
 	public const string SETUP = 'setup';
 	public const string START = 'start';
+	public const string STOP = 'stop';
 
 	public function __construct(
 		private ProjectContainers $containers,
 		private QueryBus $queries,
 		private Clock $clock,
+		private HostRoutes $routes,
 	) {
 	}
 
@@ -56,13 +58,20 @@ final readonly class EnvironmentSteps
 			throw $failure;
 		}
 		$environment->containerCreated($key);
+		try {
+			// The host's proxy routes the names of every built environment there, this one's anew.
+			$this->routes->refresh($environment->hostId());
+		} catch (ContainerFailure $failure) {
+			$environment->failed($failure->getMessage(), $this->clock->now());
+			throw $failure;
+		}
 
 		return $key;
 	}
 
 	/**
-	 * Clones the repository or fetches it, then fills the setup and start commands the owner has
-	 * not given with what the repository suggests.
+	 * Clones the repository or fetches it, then keeps the ways it offers to set the project up
+	 * (the first fills the commands when none was given).
 	 *
 	 * @param (callable(string): void)|null $onOutput
 	 *
@@ -75,22 +84,24 @@ final readonly class EnvironmentSteps
 		$spec = EnvironmentSpec::of($environment);
 		try {
 			$output = $this->containers->cloneOrFetch($spec, $onOutput);
-			$suggested = $this->containers->suggestCommands($spec);
+			$detection = $this->containers->detect($spec);
 		} catch (ContainerFailure $failure) {
 			$environment->failed($failure->getMessage(), $this->clock->now());
 			throw $failure;
 		}
 		$environment->cloned();
-		$environment->suggestCommands($suggested['setup'], $suggested['start']);
+		$environment->detected($detection->setups);
+		$environment->servicesFound($detection->services);
 
 		return $output;
 	}
 
 	/**
-	 * Runs the project's setup or start command. A successful setup makes the environment ready.
+	 * Runs the project's setup, start or stop command. A successful setup makes the environment
+	 * ready.
 	 *
-	 * @param self::SETUP|self::START       $which
-	 * @param (callable(string): void)|null $onOutput
+	 * @param self::SETUP|self::START|self::STOP $which
+	 * @param (callable(string): void)|null      $onOutput
 	 *
 	 * @throws StageNotReached
 	 * @throws NoProjectCommand
@@ -100,7 +111,11 @@ final readonly class EnvironmentSteps
 	{
 		$setup = self::SETUP === $which;
 		$environment->requireAtLeast($setup ? Stage::Cloned : Stage::Ready);
-		$shell = $setup ? $environment->setupCommand() : $environment->startCommand();
+		$shell = match ($which) {
+			self::SETUP => $environment->setupCommand(),
+			self::START => $environment->startCommand(),
+			default => $environment->stopCommand(),
+		};
 		if (null === $shell) {
 			throw NoProjectCommand::of($environment->projectKey(), $which);
 		}
