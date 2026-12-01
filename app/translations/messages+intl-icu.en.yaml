@@ -410,7 +410,6 @@ settings:
     instructions:
         title: 'Instructions: {scope}'
         empty:
-            choose: Choose an instruction
             none: No instructions yet
         global: Every project
         scope: For
@@ -438,7 +437,6 @@ settings:
         image:
             title: Picture
         empty:
-            choose: Choose a host
             none: No hosts yet
         its_key: Its own key
         not_trusted: Not trusted yet
@@ -483,7 +481,6 @@ settings:
             result: '{report} Checked {when}.'
     providers:
         empty:
-            choose: Choose an AI provider
             none: No AI providers yet
         checksum: Release checksum
         new:
@@ -574,7 +571,6 @@ settings:
                 max: Max
     projects:
         empty:
-            choose: Choose a project
             none: No projects yet
         container_label: Container
         no_environment: No environment yet

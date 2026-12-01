@@ -20,7 +20,7 @@
 		</twig:block>
 
 		{% if empty_state %}
-		<twig:Settings:Empty icon="tabler:device-desktop" chooseTitle="{{ 'settings.hosts.empty.choose'|trans }}" firstTitle="{{ 'settings.hosts.empty.none'|trans }}" :listEmpty="hosts is empty" addHref="{{ path('settings_hosts_new') }}" addLabel="{{ 'settings.hosts.new.title'|trans }}" />
+		<twig:Settings:Empty icon="tabler:device-desktop" firstTitle="{{ 'settings.hosts.empty.none'|trans }}" :listEmpty="hosts is empty" addHref="{{ path('settings_hosts_new') }}" addLabel="{{ 'settings.hosts.new.title'|trans }}" />
 		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 

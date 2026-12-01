@@ -25,7 +25,7 @@
 		</twig:block>
 
 		{% if empty_state %}
-		<twig:Settings:Empty icon="tabler:file-text" chooseTitle="{{ 'settings.instructions.empty.choose'|trans }}" firstTitle="{{ 'settings.instructions.empty.none'|trans }}" :listEmpty="files is empty" addHref="{{ path('settings_instructions_new', {scope: scope}) }}" addLabel="{{ 'settings.instructions.new'|trans }}" />
+		<twig:Settings:Empty icon="tabler:file-text" firstTitle="{{ 'settings.instructions.empty.none'|trans }}" :listEmpty="files is empty" addHref="{{ path('settings_instructions_new', {scope: scope}) }}" addLabel="{{ 'settings.instructions.new'|trans }}" />
 		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 

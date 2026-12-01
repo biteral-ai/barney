@@ -27,7 +27,7 @@
 		</twig:block>
 
 		{% if empty_state %}
-		<twig:Settings:Empty icon="tabler:folder" chooseTitle="{{ 'settings.projects.empty.choose'|trans }}" firstTitle="{{ 'settings.projects.empty.none'|trans }}" :listEmpty="projects is empty" addHref="{{ path('settings_projects_new') }}" addLabel="{{ 'settings.projects.new.title'|trans }}" />
+		<twig:Settings:Empty icon="tabler:folder" firstTitle="{{ 'settings.projects.empty.none'|trans }}" :listEmpty="projects is empty" addHref="{{ path('settings_projects_new') }}" addLabel="{{ 'settings.projects.new.title'|trans }}" />
 		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 

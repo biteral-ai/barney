@@ -20,7 +20,7 @@
 		</twig:block>
 
 		{% if 'empty' == mode %}
-		<twig:Settings:Empty icon="tabler:box" chooseTitle="{{ 'settings.providers.empty.choose'|trans }}" firstTitle="{{ 'settings.providers.empty.none'|trans }}" :listEmpty="providers is empty" addHref="{{ path('settings_providers_new') }}" addLabel="{{ 'settings.providers.new.title'|trans }}" />
+		<twig:Settings:Empty icon="tabler:box" firstTitle="{{ 'settings.providers.empty.none'|trans }}" :listEmpty="providers is empty" addHref="{{ path('settings_providers_new') }}" addLabel="{{ 'settings.providers.new.title'|trans }}" />
 		{% else %}
 		<div class="card-body workspaceScroll px-4"><div class="workspaceReading">
 
