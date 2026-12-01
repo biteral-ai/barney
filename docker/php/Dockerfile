@@ -10,12 +10,14 @@ ARG GID=1000
 
 # git/unzip: composer. libicu: intl. SQLite is part of the PHP image (pdo_sqlite).
 # openssh-client and Docker's command-line client: Barney drives Docker on its work hosts over SSH
-# (Hosts context). Only the client: the app never runs Docker itself.
+# (Hosts context). Only the client: the app never runs Docker itself. With its buildx plugin:
+# without it `docker build` falls back to the legacy builder, which has no `--progress` and is
+# being removed, so a project's image could not be built.
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libicu-dev openssh-client ca-certificates curl \
     && install -m 0755 -d /etc/apt/keyrings \
     && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
     && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list \
-    && apt-get update && apt-get install -y --no-install-recommends docker-ce-cli \
+    && apt-get update && apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin \
     && rm -rf /var/lib/apt/lists/*
 
 # The SSH settings of each work host are written by Barney under its data folder
