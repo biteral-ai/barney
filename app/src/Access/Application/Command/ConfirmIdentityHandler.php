@@ -14,10 +14,11 @@ use App\Shared\Application\Bus\AsCommandHandler;
 use App\Shared\Application\Port\Secrets;
 
 /**
- * Access, Application: handles ConfirmIdentityCommand. The password must match the person's, and
- * the authenticator's code the one their app shows now, unless the installation asks for no code
- * (SecondStep). Every try counts against a small allowance (ConfirmationThrottle), so neither can
- * be guessed through here; an unknown person, a wrong password and a wrong code are refused alike.
+ * Access, Application: handles ConfirmIdentityCommand. The authenticator's code must be the one
+ * the person's app shows now: what a stolen session lacks is the phone. An installation that asks
+ * for no code (SecondStep, development only) asks for the password instead. Every try counts
+ * against a small allowance (ConfirmationThrottle), so neither can be guessed through here; an
+ * unknown person, a wrong code and a wrong password are refused alike.
  */
 #[AsCommandHandler]
 final readonly class ConfirmIdentityHandler
@@ -45,15 +46,21 @@ final readonly class ConfirmIdentityHandler
 		} catch (\InvalidArgumentException) {
 			$person = null;
 		}
-		$hash = $person?->passwordHash();
-		if (null === $person || null === $hash || !$person->canSignIn() || !$this->hasher->verify($hash, $command->password)) {
-			throw IdentityNotConfirmed::wrong();
+		$code = $this->secondStep->isRequired();
+		if (null === $person || !$person->canSignIn()) {
+			throw IdentityNotConfirmed::wrong($code);
 		}
-		if ($this->secondStep->isRequired()) {
+		if ($code) {
 			$secret = $person->authenticatorSecret();
 			if (null === $secret || !$this->authenticator->matches($this->secrets->decrypt($secret), trim($command->code))) {
-				throw IdentityNotConfirmed::wrong();
+				throw IdentityNotConfirmed::wrong($code);
 			}
+
+			return;
+		}
+		$hash = $person->passwordHash();
+		if (null === $hash || !$this->hasher->verify($hash, $command->password)) {
+			throw IdentityNotConfirmed::wrong($code);
 		}
 	}
 }

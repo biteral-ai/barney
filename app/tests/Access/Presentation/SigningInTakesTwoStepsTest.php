@@ -195,9 +195,13 @@ final class SigningInTakesTwoStepsTest extends WebTestCase
 		$this->browser->submit($form);
 	}
 
+	/**
+	 * Sends the code as a browser does: the step's form holds two fields of that name, the code's
+	 * boxes and the recovery code's (disabled until asked for), which the crawler cannot tell apart.
+	 */
 	private function codeStep(string $code): void
 	{
-		$form = $this->browser->request('GET', '/sign-in/code')->filter('form')->form(['_auth_code' => $code]);
-		$this->browser->submit($form);
+		$form = $this->browser->request('GET', '/sign-in/code')->filter('form')->form();
+		$this->browser->request('POST', $form->getUri(), [...$form->getValues(), '_auth_code' => $code]);
 	}
 }

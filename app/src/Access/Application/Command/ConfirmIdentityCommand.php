@@ -7,9 +7,11 @@ namespace App\Access\Application\Command;
 use App\Shared\Application\Bus\Command;
 
 /**
- * Access, Application: the signed-in person confirms who they are, with their password and the
- * authenticator's code, before something that could hand Barney over: connecting another bucket,
- * changing the backups' passphrase, restoring, inviting someone. A stolen session alone cannot.
+ * Access, Application: the signed-in person confirms who they are, with the code their
+ * authenticator shows now (their password instead, on an installation that asks for no code),
+ * before something that could hand Barney over or lose data: connecting another bucket, changing
+ * the backups' passphrase, restoring, inviting someone, removing a project. A stolen session
+ * alone cannot (docs/decisions/2026-11-30-confirming-with-the-code.md).
  */
 final readonly class ConfirmIdentityCommand implements Command
 {

@@ -32,7 +32,9 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   `RecoveryCodeManager`, `SecondStepThrottle` (five codes per person per 15 minutes),
   `SymfonyPasswordHasher`.
 - **`Presentation`**: `/sign-in` (`SignInController`, the firewall checks the post),
-  `/sign-in/code` (the bundle's controller, template `access/second-step.html.twig`),
+  `/sign-in/code` (the bundle's controller, template `access/second-step.html.twig`: the code in
+  `Field:Code`'s boxes, a recovery code in a plain field behind a link; both send `_auth_code`,
+  the one not in use disabled, `recovery_controller.js`),
   `/setup/{token}` (`SetupController`: the secret proposed is kept in the session between showing
   and posting; pages are not cached and send no referrer; a completed setup signs the person in,
   its passport marked `SecondStep::DONE_AT_SETUP` so the second step is not asked again, and the
@@ -52,11 +54,15 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   (sign-in, second step, identity confirmation, setup links), `config/routes/scheb_2fa.yaml`. The
   counts and the used codes live in the cache pools under `var/state/cache` (`cache.yaml`), which a
   cache clear leaves alone, and are taken under a lock (`lock.yaml`).
-- **Confirming who you are** (`ConfirmIdentityCommand`, `IdentityNotConfirmed`): the signed-in
-  person's password and authenticator code (no code when `SecondStep` says the installation asks
-  none), five tries per 15 minutes (`ConfirmationThrottle`). Asked by `Access:Confirm` in the forms
-  that could hand Barney over: inviting someone (People), connecting or disconnecting a bucket
-  (Storage), changing the backups' passphrase and restoring (Backups).
+- **Confirming who you are** (`ConfirmIdentityCommand`, `IdentityNotConfirmed`): the code the
+  signed-in person's authenticator shows now, alone (what a stolen session lacks is the phone;
+  owner, 2026-11-30, `docs/decisions/2026-11-30-confirming-with-the-code.md`); the password
+  instead when `SecondStep` says the installation asks no code (development only). Five tries per
+  15 minutes (`ConfirmationThrottle`). Asked by `Access:Confirm`, a popup the form's own button
+  opens (`confirm_controller.js`), in the forms that could hand Barney over or lose data: inviting
+  someone (People), connecting or disconnecting a bucket (Storage), changing the backups'
+  passphrase and restoring (Backups), removing a project (Settings, Projects). Pinned by
+  `tests/Access/Presentation/ConfirmingWhoYouAreTest` (mutation-checked).
 - **An unknown email takes as long as a wrong password**: `PersonUserProvider` checks it against a
   fixed hash (`NOBODY`) before refusing, so timing does not tell whether an email exists.
 - Table `access_person`. No other context depends on Access: the firewall keeps their pages behind

@@ -1,11 +1,30 @@
 {#
- # Access:Confirm: the person's password and authenticator code, asked again inside a form that
- # could hand Barney over (App\Access\Presentation\Twig\Confirm). `panel` names the panel it sits in
- # when a form repeats it in each panel of a switch, so its fields keep ids of their own.
+ # Access:Confirm: inside a form that could hand Barney over or lose data, the popup in which the
+ # signed-in person confirms who they are before it is sent (App\Access\Presentation\Twig\Confirm):
+ # sending the form opens it, asking for the code their authenticator shows now (the password, on
+ # an installation that asks for no code); a full code, or its Confirm, sends the form, with the
+ # button that sent it (confirm_controller.js, Tabler's modal; the code is a Field:Code). `panel` names the panel it sits in when a form
+ # repeats it in each panel of a switch, so its fields keep ids of their own; a disabled panel's
+ # popup does nothing.
  #}
-{# Read here: inside Form:Row's content, `this` is Form:Row. #}
 {% set codeRequired = this.codeRequired %}
-<twig:Form:Row>
-	<twig:Field label="{{ 'access.confirm.password'|trans }}" name="confirm_password" id="field-confirm-password{{ panel ? '-' ~ panel }}" type="password" autocomplete="current-password" />
-	{% if codeRequired %}<twig:Field label="{{ 'access.confirm.code'|trans }}" name="confirm_code" id="field-confirm-code{{ panel ? '-' ~ panel }}" width="short" autocomplete="one-time-code" inputmode="numeric" maxlength="6" />{% endif %}
-</twig:Form:Row>
+<div data-controller="confirm">
+	<div class="modal fade" tabindex="-1" aria-labelledby="confirm-title{{ panel ? '-' ~ panel }}" aria-hidden="true" data-confirm-target="dialog">
+		<div class="modal-dialog modal-sm modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-body">
+					<h3 class="modal-title mb-3" id="confirm-title{{ panel ? '-' ~ panel }}">{{ 'access.confirm.title'|trans }}</h3>
+					{% if codeRequired %}
+						<twig:Field:Code label="{{ 'access.confirm.code'|trans }}" name="confirm_code" id="field-confirm-code{{ panel ? '-' ~ panel }}" input:data-confirm-target="field" data-action="code:complete->confirm#send:prevent" />
+					{% else %}
+						<twig:Field label="{{ 'access.confirm.password'|trans }}" name="confirm_password" id="field-confirm-password{{ panel ? '-' ~ panel }}" type="password" autocomplete="current-password" :required="false" data-confirm-target="field" data-action="keydown.enter->confirm#send:prevent" />
+					{% endif %}
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn" data-bs-dismiss="modal">{{ 'dialog.cancel'|trans }}</button>
+					<button type="button" class="btn btn-primary" data-action="confirm#send">{{ 'access.confirm.action'|trans }}</button>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

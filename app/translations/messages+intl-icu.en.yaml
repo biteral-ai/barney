@@ -43,6 +43,9 @@ projects:
         text: Add the first project from the command line. The Settings screen will do this later.
 
 
+field:
+    code:
+        digit: 'Digit {position} of {length}'
 picture:
     help: PNG, JPEG or WebP, up to 5 MB.
     needs_storage: Pictures are kept in a bucket, and none is connected yet.
@@ -195,8 +198,10 @@ folder:
 access:
     sign_out: Sign out
     confirm:
+        title: Confirm it's you
         password: Your password
-        code: Your code
+        code: Your authenticator code
+        action: Confirm
     profile:
         title: Your profile
         image: Profile image
@@ -207,6 +212,7 @@ access:
         password_again: The same password again
         code: Code
         authenticator_code: The code the app shows now
+        recovery_code: Recovery code
     sign_in:
         restored: 'Barney was restored from the backup of {backup}. Sign in again.'
         title: Sign in
@@ -217,7 +223,8 @@ access:
     code:
         title: Your code
         lead: Open your authenticator app and type the six digits it shows for Barney.
-        help: No phone at hand? Type one of your recovery codes instead. Each works once.
+        use_recovery: Use a recovery code instead
+        use_authenticator: Use the authenticator's code
         action: Sign in
         cancel: Start again with another account
         problem:

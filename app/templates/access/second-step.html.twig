@@ -1,6 +1,7 @@
 {#
- # Access: signing in, step two: the authenticator app's code, or a recovery code. Drawn by the
- # two-factor bundle's controller with the variables it provides (config/packages/scheb_2fa.yaml).
+ # Access: signing in, step two: the authenticator app's code, one box per digit, or, behind a
+ # link, a recovery code (recovery_controller.js). Drawn by the two-factor bundle's controller
+ # with the variables it provides (config/packages/scheb_2fa.yaml).
  #}
 {% extends 'base.html.twig' %}
 
@@ -11,9 +12,16 @@
 		{% if authenticationError %}
 			<twig:Notice tone="danger" text="{{ (authenticationError starts with 'Too many' ? 'access.code.problem.too_many' : 'access.code.problem.refused')|trans }}" />
 		{% endif %}
-		<form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}">
+		<form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" data-controller="recovery">
 			{% if isCsrfProtectionEnabled %}<input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">{% endif %}
-			<twig:Field label="{{ 'access.field.code'|trans }}" name="{{ authCodeParameterName }}" help="{{ 'access.code.help'|trans }}" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus />
+			<fieldset data-recovery-target="code">
+				<twig:Field:Code label="{{ 'access.field.code'|trans }}" name="{{ authCodeParameterName }}" autofocus />
+				<button type="button" class="btn btn-link px-0" data-action="recovery#use">{{ 'access.code.use_recovery'|trans }}</button>
+			</fieldset>
+			<fieldset data-recovery-target="recovery" hidden disabled>
+				<twig:Field label="{{ 'access.field.recovery_code'|trans }}" name="{{ authCodeParameterName }}" id="field-recovery-code" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+				<button type="button" class="btn btn-link px-0" data-action="recovery#back">{{ 'access.code.use_authenticator'|trans }}</button>
+			</fieldset>
 			<div class="form-footer"><twig:Button label="{{ 'access.code.action'|trans }}" wide /></div>
 		</form>
 		<twig:block name="below">

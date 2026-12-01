@@ -1,0 +1,20 @@
+{#
+ # Field:Code: a labelled authenticator code, one box per digit (code_controller.js). Typing a
+ # digit moves to the next box, Backspace on an empty box goes back and clears it, the arrows move,
+ # and pasting (or the phone filling in a code) spreads the digits over the boxes. The code is
+ # sent in one hidden input named `name`; once every box holds a digit the field sends its form,
+ # unless the `code:complete` event it dispatches first is cancelled (the Access:Confirm popup
+ # sends it its own way). Attributes prefixed `input:` land on the hidden input (a Stimulus target,
+ # `disabled`); the others on the field. `autofocus` puts the cursor in the first box.
+ #}
+{% props label, name, length = 6, id = null, autofocus = false %}
+{% set id = id ?? 'field-' ~ name %}
+<div {{ attributes.defaults({class: 'barneyField barneyCode', 'data-controller': 'code'}) }}>
+	<label class="form-label" for="{{ id }}">{{ label }}</label>
+	<div class="barneyCodeBoxes" role="group" aria-label="{{ label }}">
+		{% for position in 1..length %}
+			<input class="form-control" type="text" inputmode="numeric" spellcheck="false" aria-label="{{ 'field.code.digit'|trans({position: position, length: length}) }}"{% if 1 == position %} id="{{ id }}" autocomplete="one-time-code"{{ autofocus ? ' autofocus' }}{% else %} autocomplete="off"{% endif %} data-code-target="box" data-action="input->code#typed keydown->code#key paste->code#paste focus->code#select click->code#select">
+		{% endfor %}
+	</div>
+	<input {{ attributes.nested('input').defaults({type: 'hidden', name: name, value: '', 'data-code-target': 'value'}) }}>
+</div>

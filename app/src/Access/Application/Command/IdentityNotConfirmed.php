@@ -12,9 +12,12 @@ use App\Shared\Domain\Exception\DomainException;
  */
 final class IdentityNotConfirmed extends DomainException
 {
-	public static function wrong(): self
+	/**
+	 * @param bool $code whether the authenticator's code was asked (else the password)
+	 */
+	public static function wrong(bool $code): self
 	{
-		return new self('The password or the code is not right.');
+		return new self($code ? 'That code is not right. Type the one your authenticator shows now.' : 'That password is not right.');
 	}
 
 	public static function tooOften(): self

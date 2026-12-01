@@ -118,7 +118,7 @@ final class RemovingTest extends WebTestCase
 
 	public function testRemovingAProjectAsksWhoYouAre(): void
 	{
-		$this->remove('not my password', self::codeFor($this->person['secret']));
+		$this->remove($this->person['password'], '000000');
 
 		self::assertSelectorExists('.alert-danger');
 		self::assertSame(2, $this->rows('projects_project'));
