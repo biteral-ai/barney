@@ -7,6 +7,7 @@ namespace App\Environments\Application\Command;
 use App\Environments\Application\Port\CommandRun;
 use App\Environments\Application\Port\ContainerFailure;
 use App\Environments\Application\Port\EnvironmentSpec;
+use App\Environments\Application\Port\GitHostings;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Environments\Domain\Environment\Environment;
 use App\Environments\Domain\Environment\Stage;
@@ -14,12 +15,14 @@ use App\Environments\Domain\Environment\StageNotReached;
 use App\Providers\Application\Query\ProviderImageQuery;
 use App\Providers\Application\Query\ProviderImageView;
 use App\Shared\Application\Bus\QueryBus;
+use App\Shared\Application\Port\Secrets;
 use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: the steps of an environment's life, the same whether the console
  * runs them or the worker does (EnvironmentStepWork). Each step records on the environment what
- * happened: the next stage, or the failure. Saving is the caller's.
+ * happened: the next stage, or the failure. Saving is the caller's. The private files go into the
+ * clone after each clone or fetch and before each command (docs/decisions/2026-12-01-private-files.md).
  */
 final readonly class EnvironmentSteps
 {
@@ -34,6 +37,8 @@ final readonly class EnvironmentSteps
 		private QueryBus $queries,
 		private Clock $clock,
 		private HostRoutes $routes,
+		private GitHostings $hostings,
+		private Secrets $secrets,
 	) {
 	}
 
@@ -71,7 +76,10 @@ final readonly class EnvironmentSteps
 
 	/**
 	 * Clones the repository or fetches it, then keeps the ways it offers to set the project up
-	 * (the first fills the commands when none was given).
+	 * (the first fills the commands when none was given). On a server that publishes no key and
+	 * whose key the owner has not confirmed, it only reads that key, for them to confirm
+	 * (TrustHostKeyCommand), and clones nothing. The private files go into the clone before it is
+	 * looked at, so the files the project needs are told from those it lacks.
 	 *
 	 * @param (callable(string): void)|null $onOutput
 	 *
@@ -82,8 +90,19 @@ final readonly class EnvironmentSteps
 	{
 		$environment->requireAtLeast(Stage::Created);
 		$spec = EnvironmentSpec::of($environment);
+		$repository = $environment->repository();
+		// Always over SSH, trusting only the key the hosting publishes or the one the owner confirmed.
+		$key = $this->hostings->for($repository->hosting)->publishedKey() ?? $environment->trustedHostKey();
 		try {
-			$output = $this->containers->cloneOrFetch($spec, $onOutput);
+			if (null === $key) {
+				$this->say($onOutput, 'Reading the key of '.$repository->address->host.".\n");
+				$read = $this->containers->readHostKey($spec, $repository->address);
+				$environment->hostKeyRead($read);
+
+				return 'The server\'s key is '.$read->fingerprint().". Compare it with the server's own on the project's page; once it is confirmed, the repository is cloned.\n";
+			}
+			$output = $this->containers->cloneOrFetch($spec, $repository->knownHostsLine($key), $onOutput);
+			$this->putPrivateFiles($environment, $spec, $onOutput);
 			$detection = $this->containers->detect($spec);
 		} catch (ContainerFailure $failure) {
 			$environment->failed($failure->getMessage(), $this->clock->now());
@@ -92,13 +111,14 @@ final readonly class EnvironmentSteps
 		$environment->cloned();
 		$environment->detected($detection->setups);
 		$environment->servicesFound($detection->services);
+		$environment->filesNeeded($detection->files, $detection->present);
 
 		return $output;
 	}
 
 	/**
 	 * Runs the project's setup, start or stop command. A successful setup makes the environment
-	 * ready.
+	 * ready, and so does a setup with no command (nothing to set up).
 	 *
 	 * @param self::SETUP|self::START|self::STOP $which
 	 * @param (callable(string): void)|null      $onOutput
@@ -116,10 +136,23 @@ final readonly class EnvironmentSteps
 			self::START => $environment->startCommand(),
 			default => $environment->stopCommand(),
 		};
+		if (null === $shell && $setup) {
+			// Nothing to set up (an empty repository, a project that needs nothing): it is ready.
+			$environment->setUp();
+
+			return new CommandRun(0, "Nothing to set up.\n");
+		}
 		if (null === $shell) {
 			throw NoProjectCommand::of($environment->projectKey(), $which);
 		}
-		$run = $this->containers->run(EnvironmentSpec::of($environment), $shell, $setup ? 3600 : 600, $onOutput);
+		$spec = EnvironmentSpec::of($environment);
+		try {
+			$this->putPrivateFiles($environment, $spec, $onOutput);
+		} catch (ContainerFailure $failure) {
+			$environment->failed($failure->getMessage(), $this->clock->now());
+			throw $failure;
+		}
+		$run = $this->containers->run($spec, $shell, $setup ? 3600 : 600, $onOutput);
 		if ($run->succeeded()) {
 			if ($setup) {
 				$environment->setUp();
@@ -129,6 +162,30 @@ final readonly class EnvironmentSteps
 		}
 
 		return $run;
+	}
+
+	/**
+	 * Opens the private files and puts them in the clone, saying which (their paths only); those
+	 * put there before and no longer kept are deleted.
+	 *
+	 * @param (callable(string): void)|null $onOutput
+	 *
+	 * @throws ContainerFailure also when one cannot be opened (sealed with another key)
+	 */
+	private function putPrivateFiles(Environment $environment, EnvironmentSpec $spec, ?callable $onOutput): void
+	{
+		$files = [];
+		foreach ($environment->privateFiles() as $file) {
+			try {
+				$files[$file->path] = $this->secrets->decrypt($file->sealed);
+			} catch (\RuntimeException) {
+				throw new ContainerFailure('The private file '.$file->path.' could not be opened; save it again.');
+			}
+		}
+		if ([] !== $files) {
+			$this->say($onOutput, 'Putting the private files in the clone: '.implode(', ', array_keys($files)).".\n");
+		}
+		$this->containers->writePrivateFiles($spec, $files);
 	}
 
 	/**

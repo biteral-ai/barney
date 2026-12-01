@@ -37,12 +37,17 @@ class Project
 	 */
 	public static function create(ProjectId $id, ProjectKey $key, string $name, \DateTimeImmutable $now): self
 	{
-		$name = trim($name);
-		if ('' === $name) {
-			throw new \InvalidArgumentException('A project needs a name.');
-		}
+		return new self($id, $key, self::cleanName($name), $now);
+	}
 
-		return new self($id, $key, $name, $now);
+	/**
+	 * Another name; the key stays (its addresses, its container's name).
+	 *
+	 * @throws \InvalidArgumentException when the name is empty or longer than 200 characters
+	 */
+	public function rename(string $name): void
+	{
+		$this->name = self::cleanName($name);
 	}
 
 	public function id(): ProjectId
@@ -76,5 +81,21 @@ class Project
 	public function createdAt(): \DateTimeImmutable
 	{
 		return $this->createdAt;
+	}
+
+	/**
+	 * @throws \InvalidArgumentException
+	 */
+	private static function cleanName(string $name): string
+	{
+		$name = trim($name);
+		if ('' === $name) {
+			throw new \InvalidArgumentException('A project needs a name.');
+		}
+		if (mb_strlen($name) > 200) {
+			throw new \InvalidArgumentException('A project\'s name is 200 characters at most.');
+		}
+
+		return $name;
 	}
 }

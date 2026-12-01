@@ -9,8 +9,11 @@ use App\Environments\Application\Port\ContainerFailure;
 use App\Environments\Application\Port\Detection;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Domain\Environment\HostKey;
+use App\Environments\Domain\Environment\NeededFile;
 use App\Environments\Domain\Environment\ProjectSetup;
 use App\Environments\Domain\Environment\Service;
+use App\Environments\Domain\Environment\SshAddress;
 
 /**
  * A work host that records what it was asked and does nothing.
@@ -34,6 +37,24 @@ final class StandInContainers implements ProjectContainers
 	/** @var list<string> the containers removed, by name */
 	public array $removed = [];
 
+	/** The key a repository's server answers with (a throwaway ED25519 key). */
+	public string $serverKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBkzpuDnUOGt2G0VxuLdUUQRHELRDYiSrjXUunrpX0kL';
+
+	/** @var list<string> the servers whose key was read, as `server:port` */
+	public array $keysRead = [];
+
+	/** @var list<string> the known_hosts line each clone or fetch trusted */
+	public array $cloned = [];
+
+	/** @var list<NeededFile> the files the project may need, as a look at the clone finds them */
+	public array $files = [];
+
+	/** @var list<string> the paths of those the clone holds */
+	public array $present = [];
+
+	/** @var list<array<string, string>> the private files each step put in the clone, path to contents */
+	public array $written = [];
+
 	public function __construct()
 	{
 		$this->setups = [new ProjectSetup('make', 'Makefile', 'make init', 'make start', 'make stop')];
@@ -52,14 +73,28 @@ final class StandInContainers implements ProjectContainers
 		return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-'.$spec->projectKey;
 	}
 
-	public function cloneOrFetch(EnvironmentSpec $spec, ?callable $onOutput = null): string
+	public function readHostKey(EnvironmentSpec $spec, SshAddress $server): HostKey
 	{
+		$this->keysRead[] = $server->host.':'.$server->port;
+
+		return HostKey::fromString($this->serverKey);
+	}
+
+	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?callable $onOutput = null): string
+	{
+		$this->cloned[] = $knownHosts;
+
 		return 'Cloning into '.$spec->workingDirectory;
 	}
 
 	public function detect(EnvironmentSpec $spec): Detection
 	{
-		return new Detection($this->setups, $this->services);
+		return new Detection($this->setups, $this->services, $this->files, $this->present);
+	}
+
+	public function writePrivateFiles(EnvironmentSpec $spec, array $files): void
+	{
+		$this->written[] = $files;
 	}
 
 	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun

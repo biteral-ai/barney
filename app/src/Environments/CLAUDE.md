@@ -7,8 +7,10 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
 
 ## The model
 
-- **`Domain/Environment/Environment`**, one per project: host, repository (`Repository`, a GitHub
-  SSH address), extra Debian packages, limits (`name=soft:hard`), the project's setup, start and
+- **`Domain/Environment/Environment`**, one per project: host, repository (`Repository`: its
+  `RepositoryHosting` and the `SshAddress` it is cloned with; for a server of the owner's own, the
+  server's `HostKey` read and confirmed, for that server only;
+  `docs/decisions/2026-12-01-repository-hostings.md`), extra Debian packages, limits (`name=soft:hard`), the project's setup, start and
   stop commands with where they come from (`commandsFrom`: one of its `setups`, the ways the
   clone offers as `ProjectSetup`s, or `custom`), the deploy key, the last failure, and the `Stage`: configured, created (container up,
   deploy key made), cloned, ready (setup succeeded). Stages are reached in order; changing host,
@@ -47,11 +49,13 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   opens on its empty state; + (`/settings/new/projects`) adds a project (project and environment
   described together, with one of the AI providers configured, the only one chosen already, and
   none without one; the build starts at once; its key made from its name, Shared's `KeyFromName`), then a
-  page that shows whichever step it reached: building, the deploy key with the link to add it,
-  ready (start, stop, fetch, setup again, rebuild). Under the step, tabs (links: `?tab=`,
-  `docs/decisions/2026-12-01-project-tabs.md`): Dev environment (what the clone offers, found or
-  not; "Commands from" one of the ways found or Custom, each with its setup, start and stop
-  commands to adjust, `ChooseCommandsCommand`; the packages they need, added with a rebuild) and
+  page that shows whichever step it reached: building, the deploy key with the link to add it (on
+  a server of one's own: the server's key to compare, then "It matches", `TrustHostKeyCommand`),
+  ready (start, stop, fetch, setup again, rebuild; "Show output" opens the step's tab in the terminal
+  logs panel, `Terminals:Show`). Under the step, tabs (links: `?tab=`,
+  `docs/decisions/2026-12-01-project-tabs.md`): Dev environment (the choice of what Barney sets up,
+  starts and stops it with: the ways the clone offers, only those found, or Custom, the one in
+  use marked; the chosen one's setup, start and stop commands to adjust, `ChooseCommandsCommand`; the packages they need, added with a rebuild; the private files, below) and
   AI provider (`SwitchProviderCommand`; `docs/decisions/2026-11-30-providers-from-the-project.md`).
   Services exposed (`Domain/Environment/Service`, found in the Compose file at each clone or added;
   `ChooseServicesCommand`: on a port of the work host from `Service::FIRST_PORT`..`LAST_PORT`,
@@ -62,7 +66,8 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   details column. While a step runs,
   its part of the page and the tabs refresh themselves. Pinned by
   `tests/Settings/ProjectProviderTest`, `tests/Settings/DevEnvironmentTest` and
-  `tests/Settings/ServicesExposedTest` (the proxy is a stand-in in tests, `tests/Support/StandInProxy`).
+  `tests/Settings/ServicesExposedTest` (the proxy is a stand-in in tests, `tests/Support/StandInProxy`)
+  and `tests/Settings/PrivateFilesTest`.
 
 ## Where things are
 
@@ -78,6 +83,14 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   `ProjectRemovedHandler` deletes the environment and queues `RemoveContainerWork` (steps worker:
   `ProjectContainers::remove()`, the container, network, image and volumes, passing over what is
   gone; a failure is retried, then kept in `failed`).
+- **`Infrastructure/Git`**: the hostings behind the `GitHostings` port (`KnownGitHostings`):
+  `GitHubHosting`, `GitLabHosting`, `BitbucketHosting` (sharing `ForgeHosting`: their servers, the
+  shape of a path, the web addresses that name a repository, the published key, the deploy key
+  page) and `OwnServerHosting` (any other SSH address; no published key). A new forge is a case of
+  `RepositoryHosting`, a class and a line in `KnownGitHostings`. Pinned by
+  `tests/Environments/Infrastructure/GitHostingsTest` and `tests/Settings/RepositoryHostingsTest`
+  (mutation-checked on the fingerprint, the server the key is for, the published keys and nothing
+  cloned before the owner confirms).
 - **`Infrastructure/Usage`**: the answers to Providers' `ProviderUsers` and Hosts' `HostUsers`
   (which projects use a provider, which have their environment on a host), so neither is removed
   from under a project.
@@ -85,8 +98,9 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
   image from `ProjectImage`'s recipe sent as text (no files), makes the volumes and the
   project's own network (`barney-<key>-net`: no project reaches another's services), recreates the
   container (`sysbox-runc`, restart unless stopped, at most `PROCESSES` processes, the
-  limits), waits for its Docker, makes the deploy key as `agent` and trusts GitHub's SSH key only
-  when its fingerprint is the one GitHub publishes, clones or fetches as `agent` (a fetch first points
+  limits), waits for its Docker, makes the deploy key as `agent`, reads a server's key
+  (`readHostKey`: ED25519, else ECDSA, else RSA), clones or fetches as `agent` with that one
+  server's key in `known_hosts`, written before each (the address after `--`) (a fetch first points
   the clone's `origin` at the project's repository, which may have moved since), runs commands as
   `agent` in the clone.
 - **`ProjectImage`**: Debian trixie, Docker with Compose (also as `docker-compose`), git, make,
@@ -124,9 +138,31 @@ request: one `docker stats` sample takes about two seconds, a stream sends one a
   the last 15 seconds: older means the sampler is not running). `barney:environments:figures`
   prints them. CPU is a percentage of one processor.
 
-## Not here yet
+## Private files
 
-Secret files (a project's untracked `.env`).
+Files a project needs that its repository does not hold, an `.env` of secrets above all
+(`docs/decisions/2026-12-01-private-files.md`).
+
+- **Found at each clone or fetch** (`RepositoryProbe::candidates`, then `CHECK` with their paths as
+  arguments): those the Compose file reads (`env_file`, unless `required: false`, inside the
+  clone) and those a tracked template stands for (`X.example`, `X.sample` for `X`). One the
+  repository tracks is not needed; one the clone holds that Barney does not keep is the project's
+  own making, not needed either (`Environment::filesNeeded`). Those read by Compose are required:
+  missing, they put a warning by the step (`missingFiles`).
+- **Kept sealed** (`Domain/Environment/PrivateFile`, path a `ClonePath`: inside the clone, not in
+  `.git`; at most `Environment::MAX_PRIVATE_FILES`, `PrivateFile::MAX_BYTES` each, measured before
+  sealing): `KeepPrivateFileCommand` seals with Shared's `Secrets`, `ForgetPrivateFileCommand`.
+  Never shown again; replacing one asks who the person is (`Access:Confirm`,
+  `ConfirmIdentityCommand` in `ProjectsController::keepFile`); removing one, the page's dialog.
+  The form field is `privateFile`, redacted from the logs (`RedactSecretsProcessor`).
+- **Put in the clone** by `EnvironmentSteps` after each clone or fetch (before the look, so a file
+  Barney keeps still counts as needed) and before each setup, start and stop:
+  `ProjectContainers::writePrivateFiles`. `DockerProjectContainers` lists them first in a block of
+  its own in the clone's `.git/info/exclude` (git never sees them) and deletes those it listed
+  before that are no longer kept, then writes each with its contents on the standard input only;
+  a path that would land outside the clone or in `.git` (through a link), or on a file the
+  repository tracks, is refused. Written as any file of the clone (the agent's, `644`), so the
+  project's own services can read it; the agents working in the clone can read it too.
 
 ## Tests
 
@@ -135,6 +171,10 @@ and opened again less and less often; a silent one opened again; a project gone,
 an hour of history at most; each container's last ten CPU and memory readings, a container gone forgotten;
 old figures say so; mutation-checked),
 `tests/Environments/Domain/EnvironmentTest` (nothing but names and limits reach the image and the
-container; stage order), `tests/Environments/Application/CreatingAnEnvironmentTest` (the path with
+container; stage order; a private file's path stays in the clone and out of `.git`, the files
+needed, at most twenty), `tests/Settings/PrivateFilesTest` (needed files told; kept sealed, never
+shown, put in the clone as typed; replacing asks who the person is; removed ones no longer put
+there; the cap and the path; mutation-checked), `RepositoryProbeTest` (the files Compose reads and
+those with a template), `tests/Environments/Application/CreatingAnEnvironmentTest` (the path with
 a stand-in host: separate containers and volumes per project, failures kept, setup makes it
 ready), `tests/Environments/Infrastructure/ProjectImageTest`.

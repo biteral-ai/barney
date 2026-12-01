@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Environments\Application\Command;
 
+use App\Environments\Application\Port\GitHostings;
 use App\Environments\Domain\Environment\Environment;
 use App\Environments\Domain\Environment\EnvironmentId;
 use App\Environments\Domain\Environment\EnvironmentRepository;
-use App\Environments\Domain\Environment\Repository;
 use App\Hosts\Application\Query\FindHostQuery;
 use App\Hosts\Application\Query\HostView;
 use App\Projects\Application\Query\FindProjectByKeyQuery;
@@ -22,7 +22,8 @@ use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: handles ConfigureEnvironmentCommand. The project, the host and the
- * provider are found through their own contexts' queries.
+ * provider are found through their own contexts' queries; the repository, given by any address
+ * that names it, through the hosting that keeps it (GitHostings).
  */
 #[AsCommandHandler]
 final readonly class ConfigureEnvironmentHandler
@@ -31,6 +32,7 @@ final readonly class ConfigureEnvironmentHandler
 		private EnvironmentRepository $environments,
 		private QueryBus $queries,
 		private Clock $clock,
+		private GitHostings $hostings,
 	) {
 	}
 
@@ -43,7 +45,7 @@ final readonly class ConfigureEnvironmentHandler
 		$project = $this->queries->ask(new FindProjectByKeyQuery($command->project), ProjectView::class);
 		$host = $this->queries->ask(new FindHostQuery($command->host), HostView::class);
 		$provider = null === $command->provider ? null : $this->queries->ask(new FindProviderQuery($command->provider), ProviderView::class)->key;
-		$repository = Repository::fromString($command->repository);
+		$repository = $this->hostings->read($command->repository);
 		$projectId = ProjectId::fromString($project->id);
 		$now = $this->clock->now();
 

@@ -94,16 +94,16 @@ final class SettingsWizardsTest extends WebTestCase
 		self::provider();
 
 		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form([
-			'name' => 'Litmind',
-			'repository' => 'git@github.com:litmind/litmind-web.git',
+			'repository' => 'https://github.com/litmind/litmind-web',
 			'host' => 'sarge',
 		]);
 		$this->browser->submit($form);
-		self::assertResponseRedirects('/settings/projects/litmind');
+		self::assertResponseRedirects('/settings/projects/litmind-web', null, 'A project is called after its repository');
 
 		$this->browser->followRedirect();
 		self::assertResponseIsSuccessful();
-		self::assertSelectorTextContains('pre', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind');
+		self::assertSelectorTextContains('h1', 'litmind-web');
+		self::assertSelectorTextContains('pre', 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEYsaxEEO2i4 barney-litmind-web');
 		self::assertSelectorExists('a[href="https://github.com/litmind/litmind-web/settings/keys/new"]');
 	}
 

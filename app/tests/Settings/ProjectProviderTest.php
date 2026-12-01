@@ -62,13 +62,13 @@ final class ProjectProviderTest extends WebTestCase
 
 	public function testAProjectIsAddedWithAProviderAndNoneWithoutOne(): void
 	{
-		$this->browser->request('POST', '/settings/new/projects', ['_token' => $this->token('/settings/new/projects'), 'name' => 'Litmind', 'repository' => 'git@github.com:litmind/litmind-web.git', 'host' => 'sarge']);
+		$this->browser->request('POST', '/settings/new/projects', ['_token' => $this->token('/settings/new/projects'), 'repository' => 'git@github.com:litmind/litmind.git', 'host' => 'sarge']);
 		self::assertResponseIsSuccessful();
 		self::assertSelectorTextContains('.alert-danger', 'Add an AI provider first');
 		self::assertSame([], self::getContainer()->get(QueryBus::class)->ask(new ListProjectsQuery(), ProjectsView::class)->projects, 'Nothing is added without a provider');
 
 		self::provider('gemini', ProviderKind::OpencodeGoogle);
-		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form(['name' => 'Litmind', 'repository' => 'git@github.com:litmind/litmind-web.git', 'host' => 'sarge']);
+		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form(['repository' => 'git@github.com:litmind/litmind.git', 'host' => 'sarge']);
 		$provider = $form['provider'];
 		self::assertInstanceOf(ChoiceFormField::class, $provider);
 		self::assertSame('gemini', $provider->getValue(), 'The only provider is chosen already');

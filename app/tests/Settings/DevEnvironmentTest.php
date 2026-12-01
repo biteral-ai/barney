@@ -28,7 +28,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Protects a project's Dev environment tab (docs/decisions/2026-12-01-project-tabs.md), with the
  * work host replaced by a stand-in (the work runs at once in tests): the ways the clone offers
  * are shown and the first fills the commands; the commands come from one of them, as the owner
- * edited them, and the setup runs with them; a way the clone does not offer is refused; once
+ * edited them, and the setup runs with them; with nothing to set up (an empty repository) the
+ * environment is ready; a way the clone does not offer is refused; once
  * ready, the stop command runs; the packages the chosen commands need are added with a rebuild
  * that keeps the clone.
  */
@@ -69,8 +70,8 @@ final class DevEnvironmentTest extends WebTestCase
 		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
 
 		$this->browser->request('GET', '/settings/projects/litmind');
-		self::assertSelectorTextContains('.barneyFacts', 'makefile');
-		self::assertSelectorTextContains('.barneyFacts', 'docker/docker-compose.yml');
+		self::assertSelectorTextContains('.form-selectgroup', 'makefile');
+		self::assertSelectorTextContains('.form-selectgroup', 'docker/docker-compose.yml');
 		self::assertSame('make', $this->environment()->commandsFrom);
 		self::assertSame('make stop', $this->environment()->stopCommand);
 	}
@@ -98,6 +99,17 @@ final class DevEnvironmentTest extends WebTestCase
 		self::assertSelectorExists('.alert-danger');
 		self::assertSame([], $this->containers->ran, 'Nothing ran');
 		self::assertSame('make', $this->environment()->commandsFrom);
+	}
+
+	public function testWithNothingToSetUpTheEnvironmentIsReady(): void
+	{
+		$this->containers->setups = [];
+		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
+
+		$this->post(['action' => 'commands', 'from' => 'custom', 'setup' => '', 'start' => '', 'stop' => '']);
+
+		self::assertSame([], $this->containers->ran, 'Nothing ran');
+		self::assertSame('ready', $this->environment()->stage, 'An empty repository can be worked on');
 	}
 
 	public function testOnceReadyTheStopCommandRuns(): void

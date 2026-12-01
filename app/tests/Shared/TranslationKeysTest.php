@@ -7,6 +7,7 @@ namespace App\Tests\Shared;
 use App\Backups\Domain\Plan\Frequency;
 use App\Environments\Application\Command\EnvironmentSteps;
 use App\Environments\Domain\Environment\ProjectSetup;
+use App\Environments\Domain\Environment\RepositoryHosting;
 use App\Instructions\Domain\Instruction\InstructionKind;
 use App\Jobs\Domain\Job\Phase;
 use App\Jobs\Domain\Job\Source;
@@ -57,6 +58,12 @@ final class TranslationKeysTest extends KernelTestCase
 		}
 		foreach (ProjectSetup::KINDS as $kind) {
 			$keys[] = 'settings.projects.dev.kind.'.$kind;
+		}
+		foreach (RepositoryHosting::cases() as $hosting) {
+			$keys[] = 'settings.projects.hosting.'.$hosting->value;
+			if (RepositoryHosting::OwnServer !== $hosting) {
+				$keys[] = 'settings.projects.key.read_only.'.$hosting->value;
+			}
 		}
 		foreach (CredentialKind::cases() as $credential) {
 			$keys[] = 'settings.providers.credential.kind.'.$credential->value;

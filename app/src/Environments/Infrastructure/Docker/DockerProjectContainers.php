@@ -9,6 +9,9 @@ use App\Environments\Application\Port\ContainerFailure;
 use App\Environments\Application\Port\Detection;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Domain\Environment\HostKey;
+use App\Environments\Domain\Environment\NeededFile;
+use App\Environments\Domain\Environment\SshAddress;
 use App\Hosts\Application\Port\DockerResult;
 use App\Hosts\Application\Port\WorkHosts;
 
@@ -22,7 +25,9 @@ use App\Hosts\Application\Port\WorkHosts;
  * Its first process is the inner Docker daemon: the container lives exactly as long as that
  * daemon, and Docker restarts it unless it was stopped on purpose.
  *
- * GitHub's own SSH key is accepted only when its fingerprint is the one GitHub publishes.
+ * The repository is reached over SSH trusting one key only, the one its hosting publishes or the
+ * one the owner confirmed (docs/decisions/2026-12-01-repository-hostings.md), written to the
+ * agent's known_hosts before each clone or fetch.
  */
 final readonly class DockerProjectContainers implements ProjectContainers
 {
@@ -34,7 +39,57 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	 * instead of taking the host and every other project down with it.
 	 */
 	public const int PROCESSES = 16384;
-	private const string GITHUB_FINGERPRINT = 'SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU';
+
+	/**
+	 * Writes one private file (`$2`, its contents on the standard input) in the clone (`$1`):
+	 * refused when it would land outside the clone or inside `.git` (a link in the repository
+	 * could lead there), or when the repository holds a file of its own at that path.
+	 */
+	private const string PRIVATE_FILE_WRITE = <<<'SH'
+		set -e
+		work=$(realpath -m -- "$1")
+		target=$(realpath -m -- "$1/$2")
+		case "$target" in "$work"/.git|"$work"/.git/*) echo "It would land inside .git." >&2; exit 3 ;; "$work"/*) ;; *) echo "It would land outside the clone." >&2; exit 3 ;; esac
+		if git -C "$work" ls-files --error-unmatch -- "$2" >/dev/null 2>&1; then echo "The repository has a file of its own there." >&2; exit 4; fi
+		mkdir -p -- "$(dirname -- "$target")"
+		cat > "$target"
+		SH;
+
+	/**
+	 * Keeps the private files' paths (`$2`...) in the clone's (`$1`) `.git/info/exclude`, in a
+	 * block of Barney's own, so git never sees them; the files that block named before and that
+	 * are no longer given are deleted, if inside the clone.
+	 */
+	private const string PRIVATE_FILES_LIST = <<<'SH'
+		set -e
+		work=$(realpath -m -- "$1")
+		shift
+		test -d "$work/.git" || exit 0
+		exclude="$work/.git/info/exclude"
+		mkdir -p "$work/.git/info"
+		touch "$exclude"
+		begin='# barney: private files'
+		end='# barney: end'
+		sed -n "/^$begin\$/,/^$end\$/p" "$exclude" | grep '^/' | while IFS= read -r line; do
+			path=${line#/}
+			kept=no
+			for wanted in "$@"; do test "$wanted" = "$path" && kept=yes; done
+			if test "$kept" = no; then
+				target=$(realpath -m -- "$work/$path")
+				case "$target" in "$work"/.git|"$work"/.git/*) ;; "$work"/*) rm -f -- "$target" ;; esac
+			fi
+		done
+		others=$(sed "/^$begin\$/,/^$end\$/d" "$exclude")
+		{
+			if test -n "$others"; then printf '%s\n' "$others"; fi
+			if test $# -gt 0; then
+				printf '%s\n' "$begin"
+				for path in "$@"; do printf '/%s\n' "$path"; done
+				printf '%s\n' "$end"
+			fi
+		} > "$exclude.barney"
+		mv "$exclude.barney" "$exclude"
+		SH;
 
 	public function __construct(private WorkHosts $hosts)
 	{
@@ -90,32 +145,53 @@ final readonly class DockerProjectContainers implements ProjectContainers
 			set -e
 			mkdir -p ~/.ssh && chmod 700 ~/.ssh
 			test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -C "barney-$(hostname)" -f ~/.ssh/id_ed25519
-			ssh-keyscan -T 10 -t ed25519 github.com 2>/dev/null > ~/.ssh/github.candidate
-			ssh-keygen -l -E sha256 -f ~/.ssh/github.candidate | awk '{print $2}'
+			cat ~/.ssh/id_ed25519.pub
 			SH;
-		$result = $this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', $script], null, 60, 'The deploy key could not be made');
-		if (self::GITHUB_FINGERPRINT !== trim($result->output)) {
-			throw new ContainerFailure('GitHub answered with an SSH key that is not the one it publishes ('.trim($result->output).'). Nothing was trusted.');
-		}
-		$this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', 'mv ~/.ssh/github.candidate ~/.ssh/known_hosts && cat ~/.ssh/id_ed25519.pub'], null, 30, 'The deploy key could not be read');
 
-		return trim($this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'cat', '/home/agent/.ssh/id_ed25519.pub'], null, 30, 'The deploy key could not be read')->output);
+		return trim($this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', $script], null, 60, 'The deploy key could not be made')->output);
 	}
 
-	public function cloneOrFetch(EnvironmentSpec $spec, ?callable $onOutput = null): string
+	public function readHostKey(EnvironmentSpec $spec, SshAddress $server): HostKey
 	{
+		// The server and its port go in as arguments, never as part of the script.
+		$script = <<<'SH'
+			for type in ed25519 ecdsa rsa; do
+				line=$(ssh-keyscan -T 10 -p "$2" -t "$type" -- "$1" 2>/dev/null | grep -v '^#' | head -n 1)
+				if [ -n "$line" ]; then printf '%s\n' "$line"; exit 0; fi
+			done
+			exit 1
+			SH;
+		$result = $this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', $script, 'sh', $server->host, (string) $server->port], null, 60);
+		if (!$result->succeeded()) {
+			throw new ContainerFailure($server->host.' did not answer on port '.$server->port.' with an SSH key.');
+		}
+		// `server type key`: the server's name first, as known_hosts keeps it.
+		$parts = explode(' ', trim($result->output));
+		try {
+			return new HostKey($parts[1] ?? '', $parts[2] ?? '');
+		} catch (\InvalidArgumentException) {
+			throw new ContainerFailure($server->host.' answered with something that is not an SSH key.');
+		}
+	}
+
+	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?callable $onOutput = null): string
+	{
+		// The one server trusted: the line goes in as an argument, never as part of the script.
+		$this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && printf \'%s\\n\' "$1" > ~/.ssh/known_hosts', 'sh', $knownHosts], null, 30, 'The repository\'s server could not be trusted');
 		$exists = $this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'test', '-d', $spec->workingDirectory.'/.git'], null, 30)->succeeded();
 		// An existing clone is pointed at the project's repository first: the repository may have been
-		// changed (moved, renamed) since it was cloned. The address goes in as an argument, never as
+		// changed (moved, renamed) since it was cloned. A repository still empty has nothing to merge. The address goes in as an argument, never as
 		// part of the script.
 		$arguments = $exists
-			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git remote set-url origin "$1" && git fetch --prune origin && git merge --ff-only @{u}', 'sh', $spec->repository]
-			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', '--progress', $spec->repository, $spec->workingDirectory];
+			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git remote set-url origin "$1" && git fetch --prune origin && if git rev-parse --quiet --verify @{u} >/dev/null; then git merge --ff-only @{u}; fi', 'sh', $spec->repository]
+			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', '--progress', '--', $spec->repository, $spec->workingDirectory];
 		$result = $this->docker($spec, $arguments, null, 1800, $onOutput);
 		if (!$result->succeeded()) {
 			$why = $result->failure();
-			if (str_contains($why, 'Permission denied') || str_contains($why, 'Repository not found')) {
-				$why = 'GitHub refused the deploy key. Add it to the repository (read-only) and try again. '.$why;
+			if (str_contains($why, 'Host key verification failed')) {
+				$why = 'The repository\'s server answered with another key than the one trusted for it. Nothing was cloned. '.$why;
+			} elseif (str_contains($why, 'Permission denied') || str_contains($why, 'Repository not found')) {
+				$why = 'The repository\'s server refused the deploy key. Add it to the repository (read-only) and try again. '.$why;
 			}
 			throw new ContainerFailure($why);
 		}
@@ -130,8 +206,30 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		if (!$result->succeeded()) {
 			return new Detection([]);
 		}
+		$files = [];
+		$present = [];
+		$candidates = RepositoryProbe::candidates($result->output, $spec->workingDirectory);
+		if ([] !== $candidates) {
+			// The paths go in as arguments, never as part of the script.
+			$check = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::CHECK, 'sh', ...array_map(static fn (NeededFile $file): string => $file->path, $candidates)], null, 60);
+			if ($check->succeeded()) {
+				$tracked = RepositoryProbe::checked($check->output, 'tracked');
+				$present = RepositoryProbe::checked($check->output, 'present');
+				$files = array_values(array_filter($candidates, static fn (NeededFile $file): bool => !\in_array($file->path, $tracked, true)));
+			}
+		}
 
-		return new Detection(RepositoryProbe::setups($result->output), RepositoryProbe::services($result->output));
+		return new Detection(RepositoryProbe::setups($result->output), RepositoryProbe::services($result->output), $files, $present);
+	}
+
+	public function writePrivateFiles(EnvironmentSpec $spec, array $files): void
+	{
+		// Those put there before and no longer kept go first, and every one is kept out of git
+		// before it is written. Paths go in as arguments; contents only on the standard input.
+		$this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', self::PRIVATE_FILES_LIST, 'sh', $spec->workingDirectory, ...array_map('strval', array_keys($files))], null, 60, 'The private files could not be listed in the clone');
+		foreach ($files as $path => $contents) {
+			$this->must($spec, ['exec', '--interactive', '--user', 'agent', $spec->containerName, 'sh', '-c', self::PRIVATE_FILE_WRITE, 'sh', $spec->workingDirectory, (string) $path], $contents, 60, 'The private file '.$path.' could not be put in the clone');
+		}
 	}
 
 	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun

@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Settings;
 
+use App\Environments\Application\Command\ConfigureEnvironmentCommand;
+use App\Environments\Application\Command\KeepPrivateFileCommand;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Application\Query\EnvironmentView;
+use App\Environments\Application\Query\ShowEnvironmentQuery;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Jobs\Application\Query\JobListQuery;
 use App\Jobs\Application\Query\JobListView;
@@ -24,8 +28,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Protects that what a person writes reaches the project they wrote it for: a new job written on a
- * page drawn for one project is not started in another one a second window switched to since, and
- * adding a project whose environment is refused leaves no project behind.
+ * page drawn for one project is not started in another one a second window switched to since,
+ * adding a project whose environment is refused leaves no project behind, and a project's private
+ * file is saved and removed only through that project's own page.
  */
 final class WritesReachTheirOwnProjectTest extends WebTestCase
 {
@@ -73,15 +78,47 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 		self::getContainer()->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 		self::provider();
 		$form = $this->browser->request('GET', '/settings/new/projects')->filter('.workspaceMain form[method=post]')->last()->form([
-			'name' => 'Litmind',
-			'repository' => 'https://example.org/not-a-github-address',
+			'repository' => 'https://github.com/litmind/litmind-web',
 			'host' => 'sarge',
+			// Refused by the environment, after the project itself was added in the same transaction.
+			'packages' => 'jq;touch',
 		]);
 		$this->browser->submit($form);
 
 		self::assertResponseIsSuccessful();
 		self::assertSelectorExists('.alert-danger');
 		self::assertSame([], $this->projects(), 'The project was not added without its environment');
+	}
+
+	public function testAPrivateFileIsReachedOnlyThroughItsOwnProject(): void
+	{
+		$commands = self::getContainer()->get(CommandBus::class);
+		self::signIn($this->browser);
+		self::provider();
+		$commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
+		foreach (['litmind', 'wheeeels'] as $key) {
+			$commands->dispatch(new AddProjectCommand($key, ucfirst($key)));
+			$commands->dispatch(new ConfigureEnvironmentCommand($key, 'sarge', 'git@github.com:litmind/'.$key.'.git', provider: 'claude'));
+		}
+		$commands->dispatch(new KeepPrivateFileCommand('litmind', 'app/.env', 'DB_PWD=litmind'));
+		$token = (string) $this->browser->request('GET', '/settings/projects/wheeeels')->filter('.workspaceMain form input[name=_token]')->attr('value');
+
+		$this->browser->request('POST', '/settings/projects/wheeeels/files/remove?path=app/.env', ['_token' => $token]);
+		self::assertSelectorExists('.alert-danger', 'Another project keeps no such file');
+		$this->browser->request('POST', '/settings/projects/wheeeels/files', ['_token' => $token, 'path' => 'app/.env', 'privateFile' => 'DB_PWD=wheeeels']);
+
+		self::assertSame(['app/.env'], $this->kept('litmind'), 'Another project\'s page neither removed nor replaced it');
+		self::assertSame(['app/.env'], $this->kept('wheeeels'), 'Saved for the project whose page it was, as a file of its own');
+	}
+
+	/**
+	 * @return list<string> the paths of the private files a project keeps
+	 */
+	private function kept(string $project): array
+	{
+		$files = self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery($project, false), EnvironmentView::class)->files;
+
+		return array_values(array_column(array_filter($files, static fn (array $file): bool => null !== $file['savedAt']), 'path'));
 	}
 
 	/**

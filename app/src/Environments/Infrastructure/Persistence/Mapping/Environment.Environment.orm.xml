@@ -9,7 +9,11 @@
         <field name="projectKey" type="string" length="40"/>
         <field name="hostId" type="string" length="36"/>
         <field name="providerKey" type="string" length="40" nullable="true"/>
-        <field name="repository" type="string" length="255"/>
+        <field name="repository" type="string" length="600"/>
+        <field name="repositoryHosting" type="string" length="20">
+            <options><option name="default">github</option></options>
+        </field>
+        <field name="hostKey" type="json" nullable="true"/>
         <field name="packages" type="json"/>
         <field name="limits" column="ulimits" type="json"/>
         <field name="setupCommand" type="text" nullable="true"/>
@@ -20,6 +24,12 @@
             <options><option name="default">[]</option></options>
         </field>
         <field name="setups" type="json">
+            <options><option name="default">[]</option></options>
+        </field>
+        <field name="privateFiles" type="json">
+            <options><option name="default">[]</option></options>
+        </field>
+        <field name="neededFiles" type="json">
             <options><option name="default">[]</option></options>
         </field>
         <field name="stage" type="string" length="20"/>

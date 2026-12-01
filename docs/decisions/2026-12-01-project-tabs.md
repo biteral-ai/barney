@@ -8,7 +8,8 @@ Decided by the owner, 2026-12-01, from an approved draft. Amends
 
 Under the steps (Build, Deploy key, Set up, Ready) and their actions, three tabs, each a link to
 the page with `?tab=` so a saved form comes back to its own tab: **Dev environment**, **Services
-exposed** and **AI provider** (once the container is built). Removing the project, like removing a
+exposed** and **AI provider**, shown once the repository is cloned (from Set up on; owner,
+2026-12-01: before that there is nothing in them to look at). Removing the project, like removing a
 host or a provider, is a quiet red button at the foot of the details column; what goes for good is
 said in its confirmation dialog.
 
@@ -24,8 +25,10 @@ lock file names (npm; pnpm and yarn through corepack, only when it declares its 
 Debian's corepack cannot fetch today's pnpm otherwise; nothing for Bun) and gives no start or stop:
 its servers run in the foreground, and a start command must bring the services up and end.
 
-"Commands from" offers the ways found and **Custom**; each shows its three commands, which the
-owner adjusts before saving. The first way with something to run fills them when none was given;
+The tab is a choice (owner, 2026-12-01): "Barney sets up, starts and stops the environment
+with" one of the ways found (only those found, each with its file) or **Custom**, the one in use
+marked until another is saved; the chosen one shows its three commands, which the owner adjusts
+before saving. The first way with something to run fills them when none was given;
 the owner's own are never replaced; a way no longer found leaves them as the owner's own. When the
 chosen commands need a program the image lacks (npm, corepack), the tab offers to add its Debian
 packages: the container is rebuilt, the clone and its setup kept. The image holds make, just

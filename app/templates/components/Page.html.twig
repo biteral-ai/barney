@@ -6,7 +6,8 @@
  # - The list pane, only when the page gives block `list` and `withList` is not false (a page that
  #   adds an item leaves the list out, which would only distract): `listTitle` heads it, block
  #   `actions` beside the title.
- # - The main pane, this component's content, headed by `title` (after the icon `titleIcon`, if any). A page that draws its own heading
+ # - The main pane, this component's content, headed by `title` (after the icon `titleIcon`, if any;
+ #   block `titleActions` beside it, for what acts on the item itself: renaming it). A page that draws its own heading
  #   there (a job, whose heading is its title and phases) passes `:heading="false"`; the title is then
  #   only for screen readers. Inside it, Tabler's card parts: an optional `card-header`, then
  #   `card-body workspaceScroll`, then an optional `card-footer`.
@@ -45,6 +46,7 @@
 					{% if heading %}
 						<header class="workspacePaneHeader">
 							<h1 class="workspacePaneTitle text-truncate">{% if titleIcon %}{{ ux_icon(titleIcon, {class: 'workspacePaneTitleIcon', 'aria-hidden': 'true'}) }}{% endif %}{{ title }}</h1>
+							{% if block('titleActions') is defined %}<div class="btn-list flex-nowrap ms-auto">{{ block('titleActions') }}</div>{% endif %}
 						</header>
 					{% endif %}
 					{% block content %}{% endblock %}

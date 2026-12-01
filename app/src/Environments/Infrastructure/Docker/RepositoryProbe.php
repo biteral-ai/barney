@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Environments\Infrastructure\Docker;
 
+use App\Environments\Domain\Environment\NeededFile;
 use App\Environments\Domain\Environment\ProjectSetup;
 use App\Environments\Domain\Environment\Service;
 
@@ -24,6 +25,12 @@ use App\Environments\Domain\Environment\Service;
  * The services are the Compose file's published ports, as `docker compose config` normalises them
  * (its variables left as written: a port given by one is not read); a port bound to the
  * container's own loopback is marked local. The configuration is read up to 2 MB.
+ *
+ * The files the project needs that the repository may not hold (docs/decisions/2026-12-01-private-
+ * files.md): those its Compose file reads (`env_file`, unless marked not required), and those a
+ * template in the repository stands for (`app/.env.example`, `.env.sample` for `.env`), at most
+ * MAX_TEMPLATES of them. CHECK, run with their paths, tells which the repository holds (then they
+ * are not needed) and which the clone holds now.
  */
 final class RepositoryProbe
 {
@@ -32,6 +39,22 @@ final class RepositoryProbe
 	public const array START_NAMES = ['start', 'up', 'run', 'dev'];
 
 	public const array STOP_NAMES = ['stop', 'down'];
+
+	public const array TEMPLATE_ENDINGS = ['.example', '.sample'];
+
+	public const int MAX_TEMPLATES = 100;
+
+	/**
+	 * Run in the clone with the paths of the files the project may need as arguments (never in the
+	 * script): one `tracked=`, `present=` or `missing=` line for each.
+	 */
+	public const string CHECK = <<<'SH'
+		for file in "$@"; do
+			if git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then echo "tracked=$file"
+			elif test -e "$file"; then echo "present=$file"
+			else echo "missing=$file"; fi
+		done
+		SH;
 
 	/**
 	 * Run in the clone as the agent: one `name=value` line for each thing setups() reads. Task and
@@ -60,6 +83,7 @@ final class RepositoryProbe
 		fi
 		programs=""
 		for program in npm corepack; do command -v "$program" >/dev/null 2>&1 && programs="$programs $program"; done
+		git ls-files -- '*.example' '*.sample' 2>/dev/null | head -n 100 | sed 's/^/template=/'
 		services=""
 		test -n "$compose" && services=$(docker compose --file "$compose" config --format json --no-interpolate 2>/dev/null | head -c 2000000 | base64 -w0)
 		echo "makefile=$makefile"
@@ -131,13 +155,8 @@ final class RepositoryProbe
 	 */
 	public static function services(string $output): array
 	{
-		$encoded = 1 === preg_match('/^services=(.*)$/m', $output, $match) ? trim($match[1]) : '';
-		$config = json_decode((string) base64_decode($encoded, true), true);
-		if (!\is_array($config) || !\is_array($config['services'] ?? null)) {
-			return [];
-		}
 		$services = [];
-		foreach ($config['services'] as $name => $service) {
+		foreach (self::composeServices($output) as $name => $service) {
 			$name = strtolower((string) $name);
 			if (!\is_array($service) || !\is_array($service['ports'] ?? null) || 1 !== preg_match('/^[a-z0-9][a-z0-9._-]{0,39}$/D', $name)) {
 				continue;
@@ -153,6 +172,73 @@ final class RepositoryProbe
 		}
 
 		return array_values($services);
+	}
+
+	/**
+	 * The files the project may need that the repository may not hold, from what SCRIPT printed:
+	 * those the Compose file reads (inside the clone, at `$workingDirectory`), then those a
+	 * template stands for; a path that is not a clean one is passed over.
+	 *
+	 * @return list<NeededFile>
+	 */
+	public static function candidates(string $output, string $workingDirectory): array
+	{
+		$compose = 1 === preg_match('/^compose=(.*)$/m', $output, $match) ? trim($match[1]) : '';
+		$found = [];
+		$add = static function (string $path, ?string $readBy, ?string $template) use (&$found): void {
+			try {
+				$file = new NeededFile($path, $readBy, $template);
+			} catch (\InvalidArgumentException) {
+				return;
+			}
+			$found[$file->path] = isset($found[$file->path]) ? $found[$file->path]->with($file) : $file;
+		};
+		foreach (self::composeServices($output) as $service) {
+			$envFiles = \is_array($service) && \is_array($service['env_file'] ?? null) ? $service['env_file'] : [];
+			foreach ($envFiles as $envFile) {
+				$path = \is_array($envFile) ? ($envFile['path'] ?? null) : $envFile;
+				$required = !\is_array($envFile) || false !== ($envFile['required'] ?? true);
+				if ($required && '' !== $compose && \is_string($path) && str_starts_with($path, $workingDirectory.'/')) {
+					$add(substr($path, \strlen($workingDirectory) + 1), $compose, null);
+				}
+			}
+		}
+		preg_match_all('/^template=(.+)$/m', $output, $templates);
+		foreach (\array_slice($templates[1], 0, self::MAX_TEMPLATES) as $template) {
+			$template = trim($template);
+			foreach (self::TEMPLATE_ENDINGS as $ending) {
+				if (str_ends_with($template, $ending) && !str_ends_with($template, '/'.$ending) && $template !== $ending) {
+					$add(substr($template, 0, -\strlen($ending)), null, $template);
+				}
+			}
+		}
+
+		return array_values($found);
+	}
+
+	/**
+	 * What CHECK printed for the paths given: `tracked`, `present` or `missing`, each a list.
+	 *
+	 * @return list<string>
+	 */
+	public static function checked(string $output, string $state): array
+	{
+		preg_match_all('/^'.preg_quote($state, '/').'=(.+)$/m', $output, $paths);
+
+		return array_values(array_map('trim', $paths[1]));
+	}
+
+	/**
+	 * The Compose file's services, as `docker compose config` printed them.
+	 *
+	 * @return array<array-key, mixed>
+	 */
+	private static function composeServices(string $output): array
+	{
+		$encoded = 1 === preg_match('/^services=(.*)$/m', $output, $match) ? trim($match[1]) : '';
+		$config = json_decode((string) base64_decode($encoded, true), true);
+
+		return \is_array($config) && \is_array($config['services'] ?? null) ? $config['services'] : [];
 	}
 
 	/**

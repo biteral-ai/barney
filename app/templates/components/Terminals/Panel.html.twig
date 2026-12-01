@@ -7,12 +7,14 @@
  # terminals_controller.js draws the tabs from `snapshot` and keeps them current from
  # `/terminals/live`: a step that starts unfolds the panel on its tab, output arriving in a tab not
  # shown puts a badge on it, and "Follow" shows whichever tab got output last. Closing a tab hides
- # it until its source runs again; with no tab open the panel is hidden. The tab's markup is the
- # `template` below, cloned by the script.
+ # it until its source runs again or Terminals:Show asks for it (`terminals:show` on the window);
+ # with no tab open the panel is hidden. The tab's markup is the `template` below, cloned by the
+ # script.
  #}
 {% if this.shown %}
 <section class="card barneySheet terminals" aria-label="{{ 'terminals.title'|trans }}" hidden
 	data-controller="terminals"
+	data-action="terminals:show@window->terminals#reveal"
 	data-terminals-snapshot-value="{{ this.snapshot|json_encode }}"
 	data-terminals-url-value="{{ path('terminals_live') }}"
 	data-terminals-every-value="{{ this.pollMilliseconds }}">

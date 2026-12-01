@@ -24,7 +24,9 @@ important starts (setting up a project); its output is a dark terminal's (owner,
   characters, whose length stops changing once full.
 - **Which tabs show**: every source that has printed something, unless the person closed its tab
   during that same run; a step started again opens it again. With no tab to show the panel is
-  hidden. What the person chose (closed tabs, the tab shown, what they have seen, Follow) is a
+  hidden. A closed tab comes back from its project's page: "Show output", beside the step, opens
+  it again and unfolds the panel on it (owner, same day: closing the last tab left no way back,
+  since the page no longer shows the output itself). What the person chose (closed tabs, the tab shown, what they have seen, Follow) is a
   per-browser convenience kept in `localStorage` (`barney.terminals`); a browser seeing the panel
   for the first time starts with nothing marked new. Follow starts off.
 - **Drawn as a terminal draws it**: a carriage return starts its line again, so a progress line

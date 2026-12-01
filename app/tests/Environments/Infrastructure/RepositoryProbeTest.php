@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Environments\Infrastructure;
 
+use App\Environments\Domain\Environment\NeededFile;
 use App\Environments\Domain\Environment\ProjectSetup;
 use App\Environments\Domain\Environment\Service;
 use App\Environments\Infrastructure\Docker\RepositoryProbe;
@@ -14,7 +15,8 @@ use PHPUnit\Framework\TestCase;
  * found is offered, the project's own first; a Makefile of any name make reads is found; a
  * Compose file outside the root is named; a package.json is installed with the manager its lock
  * file names, pnpm only when it declares its manager, and asks for Node when the container lacks
- * it; the services are the Compose file's published ports; nothing is invented.
+ * it; the services are the Compose file's published ports; the files the project may need are
+ * those its Compose file reads inside the clone and those with a template; nothing is invented.
  */
 final class RepositoryProbeTest extends TestCase
 {
@@ -55,6 +57,22 @@ final class RepositoryProbeTest extends TestCase
 		self::assertSame([false, true], [$services[0]->secure, $services[1]->secure], 'HTTPS on 443');
 		self::assertTrue($services[2]->local, 'Bound to the container\'s own loopback');
 		self::assertSame([], RepositoryProbe::services("services=bm90IGpzb24=\n"), 'A configuration that is not JSON gives nothing');
+	}
+
+	public function testTheFilesTheProjectMayNeedAreThoseComposeReadsAndThoseWithATemplate(): void
+	{
+		$config = ['services' => [
+			'php' => ['env_file' => [['path' => '/work/litmind/app/.env', 'required' => true], ['path' => '/work/litmind/app/.env.local', 'required' => false]]],
+			'worker' => ['env_file' => [['path' => '/work/litmind/app/.env', 'required' => true], ['path' => '/etc/elsewhere.env', 'required' => true]]],
+		]];
+		$output = "compose=docker/docker-compose.yml\nservices=".base64_encode((string) json_encode($config))."\ntemplate=app/.env.example\ntemplate=.env.sample\ntemplate=docs/.example\ntemplate=../up.example\n";
+
+		$files = RepositoryProbe::candidates($output, '/work/litmind');
+
+		self::assertSame(['app/.env', '.env'], array_map(static fn (NeededFile $file): string => $file->path, $files), 'Not one marked not required, outside the clone, or with no name');
+		self::assertSame(['docker/docker-compose.yml', 'app/.env.example'], [$files[0]->readBy, $files[0]->template], 'Read by the Compose file, with its template');
+		self::assertFalse($files[1]->required(), 'A template alone does not make it required');
+		self::assertSame(['app/.env'], RepositoryProbe::checked("tracked=x\nmissing=app/.env\n", 'missing'));
 	}
 
 	public function testNothingIsInvented(): void

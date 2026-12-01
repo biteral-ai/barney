@@ -45,7 +45,9 @@ final readonly class CreateEnvironmentConsoleCommand
 		\assert(\is_string($key));
 		$view = $this->queries->ask(new ShowEnvironmentQuery($project), EnvironmentView::class);
 		$io->success('The environment of "'.$project.'" runs in '.$view->container.'.');
-		$io->writeln('Add this read-only deploy key to the repository ('.$view->deployKeyPage.'), leaving "Allow write access" unticked:');
+		$io->writeln(null === $view->deployKeyPage
+			? 'Add this deploy key to the keys of '.$view->sshUser.' on '.$view->sshServer.', read-only if the server allows it:'
+			: 'Add this read-only deploy key to the repository ('.$view->deployKeyPage.'), leaving write access off:');
 		$io->newLine();
 		$io->writeln($key);
 		$io->newLine();

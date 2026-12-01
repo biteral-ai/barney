@@ -8,7 +8,8 @@ import { Controller } from '@hotwired/stimulus';
  * the text comes only for those whose version changed since the last answer (`known`).
  *
  * - A terminal's tab shows unless the person closed it during this same run of its source: a new
- *   run (a step started again) opens it again. With no tab to show, the panel is hidden.
+ *   run (a step started again) opens it again, and so does asking for it (`terminals:show` on the
+ *   window, from Terminals:Show on its project's page). With no tab to show, the panel is hidden.
  * - The panel folds to its bar and back. A step this browser has not seen start (building,
  *   cloning, setting up a project) unfolds it on that step's tab, whatever Follow says; a browser
  *   seeing the panel for the first time starts folded.
@@ -301,6 +302,22 @@ export default class extends Controller {
 			this.choices.selected = this.latestOf(this.openKeys());
 		}
 		this.draw();
+	}
+
+	/*
+	 * A source's tab asked for from elsewhere (Terminals:Show on a project's page, `terminals:show`
+	 * on the window): opened again if it was closed, selected, the panel unfolded.
+	 */
+	reveal(event) {
+		const key = event.detail?.key;
+		if (!this.terminals.has(key)) {
+			return;
+		}
+		delete this.choices.closed[key];
+		this.choices.selected = key;
+		this.choices.collapsed = false;
+		this.draw();
+		this.tabs.get(key)?.querySelector('[role=tab]').focus();
 	}
 
 	follow() {

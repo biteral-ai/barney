@@ -38,7 +38,7 @@ final readonly class TerminalsHandler
 				continue;
 			}
 			$terminals[] = new Terminal(
-				'project:'.$project->key,
+				Terminal::keyOfProject($project->key),
 				$project->name,
 				(string) $output->startedAt->getTimestamp(),
 				self::stateOf($output),

@@ -34,7 +34,7 @@ final readonly class ConfigureEnvironmentConsoleCommand
 		string $project,
 		#[Argument('The work host\'s key (sarge)')]
 		string $host,
-		#[Argument('The repository\'s SSH address (git@github.com:owner/name.git)')]
+		#[Argument('The repository: its page on GitHub, GitLab or Bitbucket, or its SSH address (user@server:path/to/name.git)')]
 		string $repository,
 		#[Option('An extra Debian package the project\'s tooling needs (repeat for more)')]
 		array $package = [],

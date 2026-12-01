@@ -1,0 +1,6 @@
+{#
+ # Terminals:Show (App\Terminals\Presentation\Twig\Show): a button showing a project's output in the
+ # terminal logs panel (Terminals:Panel), its tab opened again if it was closed and the panel
+ # unfolded on it (terminal_show_controller.js). Other attributes land on the button.
+ #}
+<button {{ attributes.defaults({type: 'button', class: 'btn', 'data-controller': 'terminal-show', 'data-terminal-show-key-value': this.key, 'data-action': 'terminal-show#show'}) }}>{{ 'terminals.show'|trans }}</button>

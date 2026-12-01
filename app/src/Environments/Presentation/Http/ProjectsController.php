@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Environments\Presentation\Http;
 
+use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Environments\Application\Command\AddMissingPackagesCommand;
 use App\Environments\Application\Command\AddProjectWithEnvironmentCommand;
 use App\Environments\Application\Command\ChooseCommandsCommand;
@@ -11,15 +12,21 @@ use App\Environments\Application\Command\ChooseServicesCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\EnvironmentNotConfigured;
 use App\Environments\Application\Command\EnvironmentSteps;
+use App\Environments\Application\Command\ForgetPrivateFileCommand;
+use App\Environments\Application\Command\KeepPrivateFileCommand;
 use App\Environments\Application\Command\StartEnvironmentStepCommand;
 use App\Environments\Application\Command\SwitchProviderCommand;
+use App\Environments\Application\Command\TrustHostKeyCommand;
 use App\Environments\Application\Query\EnvironmentSummaries;
 use App\Environments\Application\Query\EnvironmentView;
 use App\Environments\Application\Query\ListEnvironmentsQuery;
+use App\Environments\Application\Query\ReadRepositoryQuery;
+use App\Environments\Application\Query\RepositoryView;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
 use App\Hosts\Application\Query\HostsView;
 use App\Hosts\Application\Query\ListHostsQuery;
 use App\Projects\Application\Command\RemoveProjectCommand;
+use App\Projects\Application\Command\RenameProjectCommand;
 use App\Projects\Application\Query\FindProjectByKeyQuery;
 use App\Projects\Application\Query\ListProjectsQuery;
 use App\Projects\Application\Query\ProjectsView;
@@ -32,6 +39,7 @@ use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Presentation\Http\FormGuard;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,13 +51,16 @@ use Twig\Environment;
 
 /**
  * Environments, Presentation: Settings, Projects, and the wizard that brings a project to life:
- * describe it (repository, host, and the AI provider its agents use, one of those configured),
+ * describe it (repository, host, and the AI provider its agents use, one of those configured; it
+ * is called after its repository, and renamed from its page),
  * build its environment, add its deploy key, clone, choose its setup, start and stop commands
  * among the ways the repository offers or its own (ChooseCommandsCommand), set it up. Its page
  * holds tabs (docs/decisions/2026-12-01-project-tabs.md): Dev environment (the commands, and the
  * packages they need, added with a rebuild: AddMissingPackagesCommand) and AI provider (another
  * provider: SwitchProviderCommand, the container rebuilt, the clone and setup kept;
- * docs/decisions/2026-11-30-providers-from-the-project.md). It removes the project, once the
+ * docs/decisions/2026-11-30-providers-from-the-project.md). The Dev environment tab also keeps the
+ * project's private files (KeepPrivateFileCommand, ForgetPrivateFileCommand;
+ * docs/decisions/2026-12-01-private-files.md): replacing one asks who the person is again. It removes the project, once the
  * person has confirmed in the page's dialog (RemoveProjectCommand: everything Barney holds of it,
  * its container removed from the host in the background). Every step on the host runs in the
  * worker; the page follows it live and shows whichever step it has reached.
@@ -71,6 +82,7 @@ final readonly class ProjectsController
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
 		private TranslatorInterface $translator,
+		private Security $security,
 	) {
 	}
 
@@ -89,9 +101,11 @@ final readonly class ProjectsController
 		$problem = null;
 		if ($request->isMethod('POST')) {
 			$this->guard->check($request, self::CSRF_ID);
-			$key = KeyFromName::make($request->request->getString('name'), 'project', fn (string $key): bool => \in_array($key, array_map(static fn (ProjectView $project): string => $project->key, $this->queries->ask(new ListProjectsQuery(), ProjectsView::class)->projects), true));
 			try {
-				$this->commands->dispatch(new AddProjectWithEnvironmentCommand($request->request->getString('name'), $this->description($request, $key)));
+				// Called after its repository; renamed on its page if the owner wants another name.
+				$name = $this->queries->ask(new ReadRepositoryQuery($request->request->getString('repository')), RepositoryView::class)->name;
+				$key = KeyFromName::make($name, 'project', fn (string $key): bool => \in_array($key, array_map(static fn (ProjectView $project): string => $project->key, $this->queries->ask(new ListProjectsQuery(), ProjectsView::class)->projects), true));
+				$this->commands->dispatch(new AddProjectWithEnvironmentCommand($name, $this->description($request, $key)));
 
 				return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
 			} catch (DomainException|\InvalidArgumentException|\RuntimeException $refused) {
@@ -128,6 +142,12 @@ final readonly class ProjectsController
 
 					return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key, 'tab' => self::TAB_SERVICES]));
 				}
+				if ('trust' === $action) {
+					// The server's key whose fingerprint the owner compared: trusted, and the clone starts.
+					$this->commands->dispatch(new TrustHostKeyCommand($key, $request->request->getString('fingerprint')));
+
+					return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+				}
 				if ('packages' === $action) {
 					$this->commands->dispatch(new AddMissingPackagesCommand($key));
 
@@ -150,6 +170,84 @@ final readonly class ProjectsController
 		}
 
 		return $this->projectPage($request, $project, $problem);
+	}
+
+	/**
+	 * Gives the project another name (the page's name dialog); its key stays.
+	 */
+	#[Route('/settings/projects/{key}/name', name: 'settings_project_rename', methods: ['POST'])]
+	public function rename(Request $request, string $key): Response
+	{
+		$this->guard->check($request, self::CSRF_ID);
+		try {
+			$project = $this->queries->ask(new FindProjectByKeyQuery($key), ProjectView::class);
+		} catch (NotFound) {
+			throw new NotFoundHttpException('No such project.');
+		}
+		try {
+			$this->commands->dispatch(new RenameProjectCommand($key, $request->request->getString('name')));
+		} catch (\InvalidArgumentException $refused) {
+			return $this->projectPage($request, $project, $refused->getMessage());
+		}
+
+		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]));
+	}
+
+	/**
+	 * Keeps a private file of the project (Private files, in the Dev environment tab). Replacing
+	 * one Barney keeps already replaces a secret: the person confirms who they are first
+	 * (Access:Confirm in its form). The contents never come back in the page.
+	 */
+	#[Route('/settings/projects/{key}/files', name: 'settings_project_files', methods: ['POST'])]
+	public function keepFile(Request $request, string $key): Response
+	{
+		$this->guard->check($request, self::CSRF_ID);
+		$project = $this->projectOf($key);
+		try {
+			$path = trim($request->request->getString('path'));
+			foreach ($this->queries->ask(new ShowEnvironmentQuery($key, false), EnvironmentView::class)->files as $file) {
+				if ($path === $file['path'] && null !== $file['savedAt']) {
+					$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
+				}
+			}
+			// A text area sends its lines ended as a browser does (CRLF); the file has them as typed.
+			$this->commands->dispatch(new KeepPrivateFileCommand($key, $path, str_replace("\r\n", "\n", $request->request->getString('privateFile'))));
+		} catch (DomainException|\InvalidArgumentException $refused) {
+			$request->request->remove('privateFile');
+
+			return $this->projectPage($request, $project, $refused->getMessage());
+		}
+
+		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]).'#private-files');
+	}
+
+	/**
+	 * Stops keeping a private file (`path` in the address), once confirmed in the page's dialog.
+	 */
+	#[Route('/settings/projects/{key}/files/remove', name: 'settings_project_file_remove', methods: ['POST'])]
+	public function forgetFile(Request $request, string $key): Response
+	{
+		$this->guard->check($request, self::CSRF_ID);
+		$project = $this->projectOf($key);
+		try {
+			$this->commands->dispatch(new ForgetPrivateFileCommand($key, $request->query->getString('path')));
+		} catch (DomainException|\InvalidArgumentException $refused) {
+			return $this->projectPage($request, $project, $refused->getMessage());
+		}
+
+		return new RedirectResponse($this->urls->generate('settings_project', ['key' => $key]).'#private-files');
+	}
+
+	/**
+	 * @throws NotFoundHttpException
+	 */
+	private function projectOf(string $key): ProjectView
+	{
+		try {
+			return $this->queries->ask(new FindProjectByKeyQuery($key), ProjectView::class);
+		} catch (NotFound) {
+			throw new NotFoundHttpException('No such project.');
+		}
 	}
 
 	/**

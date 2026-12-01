@@ -1,0 +1,27 @@
+{#
+ # Field:Options: a labelled choice among a few options, as Tabler's list of boxes, one per option,
+ # each with a radio, its title and, under it, a detail (in the code typeface when `code`). The
+ # option `marked` carries a badge saying `markLabel` (such as the one in use, which stays marked
+ # until the form is saved). With the Switch controller on a surrounding element, choosing shows
+ # the panels made for that value (switch_controller.js). `choices` maps each value to
+ # `{title, detail, code}`.
+ #}
+{% props label, name, choices, value = null, marked = null, markLabel = null %}
+<div class="barneyField">
+	<span class="form-label" id="field-{{ name }}-label">{{ label }}</span>
+	<div class="form-selectgroup form-selectgroup-boxes d-flex flex-column" role="radiogroup" aria-labelledby="field-{{ name }}-label">
+		{% for key, choice in choices %}
+			<label class="form-selectgroup-item flex-fill">
+				<input type="radio" name="{{ name }}" value="{{ key }}" class="form-selectgroup-input"{{ key == value ? ' checked' }} data-action="switch#show">
+				<span class="form-selectgroup-label d-flex align-items-center gap-3">
+					<span class="form-selectgroup-check"></span>
+					<span class="flex-fill">
+						<span class="form-selectgroup-title d-block fw-medium">{{ choice.title }}</span>
+						{% if choice.detail ?? false %}<span class="d-block text-secondary{{ (choice.code ?? false) ? ' font-monospace' }}">{{ choice.detail }}</span>{% endif %}
+					</span>
+					{% if key == marked %}<twig:Badge text="{{ markLabel }}" state="ok" />{% endif %}
+				</span>
+			</label>
+		{% endfor %}
+	</div>
+</div>

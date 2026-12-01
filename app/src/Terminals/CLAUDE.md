@@ -25,6 +25,13 @@ build, clone, setup, start), as a tab per source across the foot of every screen
   browser has not seen start unfolds it on that step's tab; the
   text is drawn as a terminal would (carriage returns, no colour codes) and stays at its end unless
   scrolled up. The person's choices live in the browser (`barney.terminals`). Texts `terminals.*`.
+- **`Presentation/Twig/Show`** (`<twig:Terminals:Show project="..." />`,
+  `templates/components/Terminals/Show.html.twig`, `assets/controllers/terminal_show_controller.js`):
+  "Show output" on a project's page, the way back to a tab once closed (with every tab closed the
+  panel is hidden, and the page no longer shows the output itself). It sends `terminals:show` on
+  the window with the terminal's key (`Terminal::keyOfProject()`, the one place that key is made);
+  the panel opens that tab again, selects it and unfolds. The page shows it while the environment
+  runs a step or has printed something, the same rule as the handler's.
 
 ## Tests
 

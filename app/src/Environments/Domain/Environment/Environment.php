@@ -34,6 +34,12 @@ use App\Shared\Domain\Identifier\ProjectId;
  * - the setup, start and stop commands come from one of the ways the repository offers (its
  *   setups, found at each clone or fetch) or are the owner's own (`custom`); the first way found
  *   fills them when none was given, and a way no longer found leaves them as the owner's own;
+ * - the repository is always cloned over SSH; a server that publishes no key (the owner's own) is
+ *   trusted only with the key read from it whose fingerprint the owner confirmed, and only while
+ *   the repository is on that server (docs/decisions/2026-12-01-repository-hostings.md);
+ * - private files (docs/decisions/2026-12-01-private-files.md) are at most MAX_PRIVATE_FILES,
+ *   one per path, held sealed; the files the project needs are found again at each clone or fetch:
+ *   those it lacks, and those Barney keeps for it;
  * - the last failure is kept until the next success;
  * - one piece of work at a time: a step cannot start, and the description cannot change, while
  *   another step runs, unless the other has
@@ -45,7 +51,21 @@ class Environment
 	/** The commands are the owner's own, not a way the repository offers. */
 	public const string CUSTOM = 'custom';
 
+	/** The most private files one environment keeps. */
+	public const int MAX_PRIVATE_FILES = 20;
+
 	private string $repository;
+
+	private string $repositoryHosting;
+
+	/**
+	 * The key of the repository's server, for a hosting that publishes none (a server of the
+	 * owner's own): read in the clone step, trusted once the owner confirms its fingerprint, and
+	 * only for the server it was read from.
+	 *
+	 * @var array{server: string, key: string, trusted: bool}|null
+	 */
+	private ?array $hostKey = null;
 
 	private string $stage;
 
@@ -76,6 +96,12 @@ class Environment
 	/** @var list<array<mixed>> the services that can be reached from outside, as Service::toArray() */
 	private array $services = [];
 
+	/** @var list<array<mixed>> the files kept for the clone that are not in the repository, as PrivateFile::toArray() */
+	private array $privateFiles = [];
+
+	/** @var list<array<mixed>> the files the project needs that its clone lacks, as NeededFile::toArray() */
+	private array $neededFiles = [];
+
 	/**
 	 * @param list<string> $packages
 	 * @param list<string> $limits
@@ -94,6 +120,7 @@ class Environment
 		private \DateTimeImmutable $configuredAt,
 	) {
 		$this->repository = $repository->sshAddress();
+		$this->repositoryHosting = $repository->hosting->value;
 		$this->stage = Stage::Configured->value;
 	}
 
@@ -139,11 +166,12 @@ class Environment
 			$this->rebuildNeeded = false;
 		}
 		$this->useProvider($providerKey);
-		if ($repository->sshAddress() !== $this->repository && Stage::Configured !== $this->stage()) {
+		if (!$repository->equals($this->repository()) && Stage::Configured !== $this->stage()) {
 			$this->stage = Stage::Created->value;
 		}
 		$this->hostId = $hostId;
 		$this->repository = $repository->sshAddress();
+		$this->repositoryHosting = $repository->hosting->value;
 		$this->packages = $packages;
 		$this->limits = $limits;
 		$setupCommand = self::cleanCommand($setupCommand);
@@ -205,6 +233,49 @@ class Environment
 			$this->stage = Stage::Cloned->value;
 		}
 		$this->succeeded();
+	}
+
+	/**
+	 * The key read from the repository's server, for the owner to confirm. The one already trusted
+	 * for that server is kept as it is.
+	 */
+	public function hostKeyRead(HostKey $key): void
+	{
+		$server = $this->repository()->address->knownHostsName();
+		if (null === $this->trustedHostKey() || (string) $this->trustedHostKey() !== (string) $key) {
+			$this->hostKey = ['server' => $server, 'key' => (string) $key, 'trusted' => false];
+		}
+		$this->succeeded();
+	}
+
+	/**
+	 * Trusts the key read from the repository's server, the one whose fingerprint the owner saw.
+	 *
+	 * @throws HostKeyNotConfirmed
+	 */
+	public function trustHostKey(string $fingerprint): void
+	{
+		$offered = $this->offeredHostKey() ?? throw HostKeyNotConfirmed::notRead();
+		if (!hash_equals($offered->fingerprint(), $fingerprint)) {
+			throw HostKeyNotConfirmed::changed();
+		}
+		$this->hostKey = ['server' => $this->repository()->address->knownHostsName(), 'key' => (string) $offered, 'trusted' => true];
+	}
+
+	/**
+	 * The key the owner confirmed for the repository's server, if it is still that server.
+	 */
+	public function trustedHostKey(): ?HostKey
+	{
+		return $this->hostKey(true);
+	}
+
+	/**
+	 * The key read from the repository's server, waiting for the owner's word.
+	 */
+	public function offeredHostKey(): ?HostKey
+	{
+		return $this->hostKey(false);
 	}
 
 	/**
@@ -412,6 +483,109 @@ class Environment
 	}
 
 	/**
+	 * Keeps the files the project needs, from those found at a clone or a fetch (`$found`, after
+	 * the private files were put in the clone): one the clone lacks (not in `$present`), or one
+	 * Barney keeps for it. A file the project makes for itself (present, not Barney's) is not needed.
+	 *
+	 * @param list<NeededFile> $found
+	 * @param list<string>     $present the paths found that the clone holds
+	 */
+	public function filesNeeded(array $found, array $present): void
+	{
+		$needed = [];
+		foreach ($found as $file) {
+			if (!\in_array($file->path, $present, true) || null !== $this->privateFile($file->path)) {
+				$needed[$file->path] = isset($needed[$file->path]) ? $needed[$file->path]->with($file) : $file;
+			}
+		}
+		$this->neededFiles = array_values(array_map(static fn (NeededFile $file): array => $file->toArray(), $needed));
+	}
+
+	/**
+	 * Keeps a private file (sealed), replacing the one kept at the same path. It goes into the
+	 * clone at the next step.
+	 *
+	 * @throws \InvalidArgumentException a path that is not one, or one file too many
+	 * @throws EnvironmentBusy           while a step runs
+	 */
+	public function keepPrivateFile(string $path, string $sealed, \DateTimeImmutable $now): void
+	{
+		if ($this->isBusy($now)) {
+			throw EnvironmentBusy::with((string) $this->activity);
+		}
+		$file = new PrivateFile($path, $sealed, $now);
+		$files = [];
+		foreach ($this->privateFiles() as $kept) {
+			if ($kept->path !== $file->path) {
+				$files[] = $kept;
+			}
+		}
+		if (\count($files) >= self::MAX_PRIVATE_FILES) {
+			throw new \InvalidArgumentException('A project keeps at most '.self::MAX_PRIVATE_FILES.' private files.');
+		}
+		$files[] = $file;
+		usort($files, static fn (PrivateFile $a, PrivateFile $b): int => strcmp($a->path, $b->path));
+		$this->privateFiles = array_map(static fn (PrivateFile $kept): array => $kept->toArray(), $files);
+	}
+
+	/**
+	 * Stops keeping a private file; the copy in the clone is deleted at the next step.
+	 *
+	 * @throws \InvalidArgumentException no such private file
+	 * @throws EnvironmentBusy           while a step runs
+	 */
+	public function forgetPrivateFile(string $path, \DateTimeImmutable $now): void
+	{
+		if ($this->isBusy($now)) {
+			throw EnvironmentBusy::with((string) $this->activity);
+		}
+		if (null === $this->privateFile($path)) {
+			throw new \InvalidArgumentException('The project keeps no such private file.');
+		}
+		$this->privateFiles = array_values(array_map(
+			static fn (PrivateFile $kept): array => $kept->toArray(),
+			array_filter($this->privateFiles(), static fn (PrivateFile $kept): bool => $kept->path !== $path),
+		));
+	}
+
+	/**
+	 * @return list<PrivateFile>
+	 */
+	public function privateFiles(): array
+	{
+		return array_map(static fn (array $stored): PrivateFile => PrivateFile::fromArray($stored), $this->privateFiles);
+	}
+
+	public function privateFile(string $path): ?PrivateFile
+	{
+		foreach ($this->privateFiles() as $kept) {
+			if ($kept->path === $path) {
+				return $kept;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return list<NeededFile>
+	 */
+	public function neededFiles(): array
+	{
+		return array_map(static fn (array $stored): NeededFile => NeededFile::fromArray($stored), $this->neededFiles);
+	}
+
+	/**
+	 * The files the project cannot run without that Barney does not keep for it.
+	 *
+	 * @return list<NeededFile>
+	 */
+	public function missingFiles(): array
+	{
+		return array_values(array_filter($this->neededFiles(), fn (NeededFile $file): bool => $file->required() && null === $this->privateFile($file->path)));
+	}
+
+	/**
 	 * @return list<Service>
 	 */
 	public function services(): array
@@ -591,7 +765,7 @@ class Environment
 
 	public function repository(): Repository
 	{
-		return Repository::fromString($this->repository);
+		return Repository::stored($this->repositoryHosting, $this->repository);
 	}
 
 	/**
@@ -638,6 +812,15 @@ class Environment
 	public function lastFailureAt(): ?\DateTimeImmutable
 	{
 		return $this->lastFailureAt;
+	}
+
+	private function hostKey(bool $trusted): ?HostKey
+	{
+		if (null === $this->hostKey || $trusted !== $this->hostKey['trusted'] || $this->hostKey['server'] !== $this->repository()->address->knownHostsName()) {
+			return null;
+		}
+
+		return HostKey::fromString($this->hostKey['key']);
 	}
 
 	private function succeeded(): void

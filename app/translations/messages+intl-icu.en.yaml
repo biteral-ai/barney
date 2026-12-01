@@ -26,6 +26,7 @@ terminals:
     collapse: Collapse
     expand: Expand
     close: Close
+    show: Show output
     new_output: New output
     state:
         running: Running
@@ -596,6 +597,9 @@ settings:
         no_environment: No environment yet
         needs_host: Add a work host first, in Hosts.
         needs_provider: Add an AI provider first, in AI providers.
+        rename:
+            title: Rename project
+            action: Rename
         remove:
             title: Remove project
             text: '{name} goes for good: its jobs, their conversations, its instructions and its container on the host, with the clone. Backups made before keep them.'
@@ -606,10 +610,9 @@ settings:
         more: Packages and limits
         environment_title: Environment
         ready: The environment is ready. Agents work in it, and you can start the project's services.
-        help: One container on its host, with the repository cloned and the project's own Docker running its services.
         new:
             title: Add a project
-            lead: After building it, Barney asks you to add its deploy key on GitHub.
+            lead: Projects always start from one of your repositories. To start from scratch, create a new empty one and give its address here.
             action: Add it and build its environment
         describe:
             lead: Describe where this project's environment runs.
@@ -617,7 +620,8 @@ settings:
         field:
             name: Name
             repository: Repository
-            repository_help: Its SSH address.
+            repository_help: Its page on GitHub, GitLab or Bitbucket, or its SSH address on a server of your own.
+            hosting: Kept on
             host: Host
             provider: AI provider
             no_provider: None
@@ -658,10 +662,24 @@ settings:
             lead: 'Builds the project image and starts its container on {host}.'
             action: Build it
         key:
-            lead: Add this read-only deploy key to the repository on GitHub, so the environment can clone it.
+            lead: 'Add this read-only deploy key to the repository on {hosting}, so the environment can clone it.'
             open: Open the repository's deploy keys
-            read_only: leave "Allow write access" unticked
-            action: I added it, clone the repository
+            read_only:
+                github: leave "Allow write access" unticked
+                gitlab: leave "Grant write permissions to this key" unticked
+                bitbucket: access keys only read
+            action: I added it
+            own:
+                lead: 'Add this deploy key to the keys of {user} on {server}, read-only if the server allows it.'
+                read: I added it
+                compare: '{server} answered with this key. Compare it with the one the server prints for the command below, run there.'
+                fingerprint: Fingerprint
+                trust: It matches
+        hosting:
+            github: GitHub
+            gitlab: GitLab
+            bitbucket: Bitbucket
+            own: Your own server
         commands:
             action: Save and run the setup
         tab:
@@ -687,13 +705,31 @@ settings:
             add_action: Add
             save: Save and rebuild
             port_number: A port is a number.
+        files:
+            title: Private files
+            lead: Files the project needs that are not in its repository.
+            kept: Kept
+            missing: Missing
+            read_by: 'Read by {file}'
+            template: 'Template: {file}'
+            saved: 'Saved {when}'
+            give: Add its contents
+            replace: Replace
+            add: Add a file
+            path: Path in the repository
+            contents: Contents
+            contents_help: Put in the clone at the next step, and never shown again.
+            save: Save
+            needed: '{count, plural, one {The project needs {files}, which its repository does not hold. Add it under Private files, in the Dev environment tab.} other {The project needs {files}, which its repository does not hold. Add them under Private files, in the Dev environment tab.}}'
+            remove:
+                title: Remove
+                text: '{path} stops being put in the clone; the copy there is deleted at the next step.'
+                action: Remove
         dev:
-            after_clone: What the repository offers is read once it is cloned.
-            found_title: Found in the repository
-            found: Found
-            not_found: Not found
-            from: Commands from
+            from: Barney sets up, starts and stops the environment with
             custom: Custom
+            custom_detail: Your own commands
+            in_use: In use
             save: Save
             missing: 'These commands need {packages}, which the environment does not have.'
             add_packages: Add them and rebuild

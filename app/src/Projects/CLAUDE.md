@@ -27,6 +27,9 @@ belongs to one project (`docs/decisions/2026-11-27-one-project-at-a-time.md`).
 - **The logo** (`SetProjectLogoCommand`, `RemoveProjectLogoCommand`): drawn again as a 512-pixel
   WebP square, stored through the Storage context in `project-logos/`; the project keeps only the
   file name. Refused without a bucket (`StorageNotConnected`).
+- **Renaming** (`RenameProjectCommand`, the pencil beside the project's title in Settings,
+  Projects): a name of 1 to 200 characters; the key stays. A new project is called after its
+  repository (`docs/decisions/2026-12-01-repository-hostings.md`).
 - **Removing** (`RemoveProjectCommand`, sent from the project's page in Settings, Projects, once
   the person has confirmed in its dialog; no code asked, owner 2026-12-01): in one transaction, `ProjectRemoving` (any context
   refuses before anything changes: Runs while a turn is open, Environments while a step runs),

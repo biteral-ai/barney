@@ -19,7 +19,7 @@ final class RedactSecretsProcessor
 	private const string HIDDEN = '[hidden]';
 
 	/** Keys whose values are never logged, whatever their depth in the record. */
-	private const string SECRET_KEYS = '/^_?(token|password|passphrase|credential|secret|code|recovery_?code|setup_?link)s?$/i';
+	private const string SECRET_KEYS = '/^_?(token|password|passphrase|credential|secret|code|recovery_?code|setup_?link|private_?file)s?$/i';
 
 	public function __invoke(LogRecord $record): LogRecord
 	{

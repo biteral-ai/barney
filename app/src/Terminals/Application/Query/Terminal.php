@@ -34,6 +34,12 @@ final readonly class Terminal
 	) {
 	}
 
+	/** The key of a project's environment's terminal. */
+	public static function keyOfProject(string $project): string
+	{
+		return 'project:'.$project;
+	}
+
 	public static function versionOf(string $text): string
 	{
 		return hash('xxh3', $text);

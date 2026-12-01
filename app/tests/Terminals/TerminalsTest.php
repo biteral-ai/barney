@@ -8,6 +8,8 @@ use App\Environments\Domain\Environment\Environment;
 use App\Environments\Domain\Environment\EnvironmentId;
 use App\Environments\Domain\Environment\EnvironmentRepository;
 use App\Environments\Domain\Environment\Repository;
+use App\Environments\Domain\Environment\RepositoryHosting;
+use App\Environments\Domain\Environment\SshAddress;
 use App\Projects\Application\Command\AddProjectCommand;
 use App\Projects\Application\Query\ListProjectsQuery;
 use App\Projects\Application\Query\ProjectsView;
@@ -119,7 +121,7 @@ final class TerminalsTest extends WebTestCase
 		$container = self::getContainer();
 		$container->get(CommandBus::class)->dispatch(new AddProjectCommand($key, ucfirst($key)));
 		$now = new \DateTimeImmutable();
-		$environment = Environment::configure(EnvironmentId::generate(), ProjectId::fromString($this->projectId($key)), $key, 'sarge', null, Repository::fromString('git@github.com:owner/'.$key.'.git'), [], [], null, null, $now);
+		$environment = Environment::configure(EnvironmentId::generate(), ProjectId::fromString($this->projectId($key)), $key, 'sarge', null, new Repository(RepositoryHosting::GitHub, new SshAddress('git', 'github.com', 22, 'owner/'.$key.'.git')), [], [], null, null, $now);
 		$environment->begin('clone', $now);
 		$environment->heard($text, $now);
 		$container->get(EnvironmentRepository::class)->add($environment);
