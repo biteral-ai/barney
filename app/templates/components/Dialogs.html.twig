@@ -2,7 +2,7 @@
  # Dialogs: the two dialogs every screen inside Barney shares (Tabler's modal), filled by the button
  # that opens them (dialog_controller.js, on Page's root): one asks for a name (renaming a job, a
  # new folder, renaming a folder) and one asks to confirm what cannot be undone (deleting a job,
- # removing a folder, removing a provider or a host). Each posts to the URL its button gave, with the
+ # removing a folder, removing a project, a provider or a host). Each posts to the URL its button gave, with the
  # CSRF token of job actions, or the one the button gives (`token`), and the page to come back to.
  #}
 {% props token %}
@@ -29,7 +29,6 @@
 	<div class="modal-dialog modal-sm modal-dialog-centered">
 		<form method="post" class="modal-content" data-dialog-target="confirmForm">
 			<input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="back" value="{{ app.request.pathInfo }}">
-			<div class="modal-status bg-danger"></div>
 			<div class="modal-body text-center py-4">
 				{{ ux_icon('tabler:alert-triangle', {class: 'icon mb-2 text-danger icon-lg'}) }}
 				<h2 class="h3" id="confirmDialogTitle" data-dialog-target="confirmTitle"></h2>

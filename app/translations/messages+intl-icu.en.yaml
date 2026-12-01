@@ -598,8 +598,8 @@ settings:
         needs_provider: Add an AI provider first, in AI providers.
         remove:
             title: Remove project
-            lead: Its jobs, their conversations, its instructions and its container on the host, with the clone, go for good. Backups made before keep them.
-            action: 'Remove {name}'
+            text: '{name} goes for good: its jobs, their conversations, its instructions and its container on the host, with the clone. Backups made before keep them.'
+            action: Remove
         provider:
             lead: Rebuilds the container; the clone and its setup are kept.
             action: Switch provider

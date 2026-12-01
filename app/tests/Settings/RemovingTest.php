@@ -37,8 +37,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Protects removing what Settings lists (docs/decisions/2026-11-30-removing-and-credentials.md),
  * with the host and the AI program replaced by stand-ins: a provider or a host a project still
- * uses is not removed, and says which project; removing a project asks who you are, is refused
- * while one of its turns is open, and takes everything Barney held of it (jobs, folders,
+ * uses is not removed, and says which project; removing a project asks only a confirmation (no
+ * code), is refused while one of its turns is open, and takes everything Barney held of it (jobs, folders,
  * conversations, turns, instructions, environment, its container on the host) and nothing of
  * another project's.
  */
@@ -116,18 +116,17 @@ final class RemovingTest extends WebTestCase
 		self::assertSame(1, $this->rows('hosts_host'));
 	}
 
-	public function testRemovingAProjectAsksWhoYouAre(): void
+	public function testRemovingAProjectNeedsTheFormsToken(): void
 	{
-		$this->remove($this->person['password'], '000000');
+		$this->browser->request('POST', '/settings/projects/litmind/remove', ['_token' => 'forged']);
 
-		self::assertSelectorExists('.alert-danger');
 		self::assertSame(2, $this->rows('projects_project'));
 		self::assertSame(1, $this->rows('jobs_job', $this->litmind));
 	}
 
 	public function testRemovingAProjectTakesEverythingItHeldAndNothingElse(): void
 	{
-		$this->remove($this->person['password'], self::codeFor($this->person['secret']));
+		$this->remove();
 		self::assertResponseRedirects('/settings/projects');
 
 		self::assertSame(1, $this->rows('projects_project'));
@@ -143,7 +142,7 @@ final class RemovingTest extends WebTestCase
 		$turns = self::getContainer()->get(TurnRepository::class);
 		$turns->add(Turn::queue(TurnId::generate(), ProjectId::fromString($this->litmind), 'litmind', 'a-job', 'claude', 'Still waiting?', null, new \DateTimeImmutable()));
 
-		$this->remove($this->person['password'], self::codeFor($this->person['secret']));
+		$this->remove();
 
 		self::assertSelectorExists('.alert-danger');
 		self::assertSame(2, $this->rows('projects_project'));
@@ -151,20 +150,17 @@ final class RemovingTest extends WebTestCase
 		self::assertSame([], $this->containers->removed);
 	}
 
-	private function remove(string $password, string $code): void
+	private function remove(): void
 	{
-		$this->browser->request('POST', '/settings/projects/litmind', ['_token' => $this->token('/settings/projects/litmind'), 'action' => 'remove', 'confirm_password' => $password, 'confirm_code' => $code]);
+		$this->browser->request('POST', '/settings/projects/litmind/remove', ['_token' => $this->token('/settings/projects/litmind')]);
 	}
 
 	/**
-	 * The token a page's remove button sends: its dialog's, or the project's removal form's.
+	 * The token a page's remove button sends to its dialog.
 	 */
 	private function token(string $page): string
 	{
-		$crawler = $this->browser->request('GET', $page);
-		$button = $crawler->filter('button[data-dialog-token-param]');
-
-		return (string) (0 < $button->count() ? $button->attr('data-dialog-token-param') : $crawler->filter('.workspaceMain form input[name=_token]')->last()->attr('value'));
+		return (string) $this->browser->request('GET', $page)->filter('button[data-dialog-token-param]')->attr('data-dialog-token-param');
 	}
 
 	private function rows(string $table, ?string $projectId = null): int

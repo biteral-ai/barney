@@ -1,6 +1,0 @@
-/*
- * Component Dialogs: a dialog with Tabler's status strip (a confirmation's red line) is cut to its
- * own rounded corners. The strip is 2px tall, too short to take the dialog's radius, so its square
- * ends would otherwise stand out past the corners.
- */
-.modal-content:has(> .modal-status) { overflow: hidden; }

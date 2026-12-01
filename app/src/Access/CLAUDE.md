@@ -61,7 +61,8 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   15 minutes (`ConfirmationThrottle`). Asked by `Access:Confirm`, a popup the form's own button
   opens (`confirm_controller.js`), in the forms that could hand Barney over or lose data: inviting
   someone (People), connecting or disconnecting a bucket (Storage), changing the backups'
-  passphrase and restoring (Backups), removing a project (Settings, Projects). Pinned by
+  passphrase and restoring (Backups). Removing a project, a host or a provider asks only a
+  confirmation (owner, 2026-12-01). Pinned by
   `tests/Access/Presentation/ConfirmingWhoYouAreTest` (mutation-checked).
 - **An unknown email takes as long as a wrong password**: `PersonUserProvider` checks it against a
   fixed hash (`NOBODY`) before refusing, so timing does not tell whether an email exists.

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Environments\Presentation\Http;
 
-use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Environments\Application\Command\AddMissingPackagesCommand;
 use App\Environments\Application\Command\AddProjectWithEnvironmentCommand;
 use App\Environments\Application\Command\ChooseCommandsCommand;
@@ -33,7 +32,6 @@ use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Presentation\Http\FormGuard;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,8 +50,8 @@ use Twig\Environment;
  * packages they need, added with a rebuild: AddMissingPackagesCommand) and AI provider (another
  * provider: SwitchProviderCommand, the container rebuilt, the clone and setup kept;
  * docs/decisions/2026-11-30-providers-from-the-project.md). It removes the project, once the
- * person has confirmed who they are (RemoveProjectCommand: everything Barney holds of it, its
- * container removed from the host in the background). Every step on the host runs in the
+ * person has confirmed in the page's dialog (RemoveProjectCommand: everything Barney holds of it,
+ * its container removed from the host in the background). Every step on the host runs in the
  * worker; the page follows it live and shows whichever step it has reached.
  */
 final readonly class ProjectsController
@@ -73,7 +71,6 @@ final readonly class ProjectsController
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
 		private TranslatorInterface $translator,
-		private Security $security,
 	) {
 	}
 
@@ -121,13 +118,6 @@ final readonly class ProjectsController
 				if ('describe' === $action) {
 					return $this->describeAndBuild($request, $key);
 				}
-				if ('remove' === $action) {
-					// Losing the clone, the jobs and their conversations: who asks is confirmed first.
-					$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
-					$this->commands->dispatch(new RemoveProjectCommand($key));
-
-					return new RedirectResponse($this->urls->generate('settings_projects'));
-				}
 				if ('provider' === $action) {
 					$this->commands->dispatch(new SwitchProviderCommand($key, $this->chosenProvider($request)));
 
@@ -158,9 +148,40 @@ final readonly class ProjectsController
 				$problem = $refused->getMessage();
 			}
 		}
+
+		return $this->projectPage($request, $project, $problem);
+	}
+
+	/**
+	 * Removes the project, once confirmed (the page's dialog); refused, with why, while one of its
+	 * turns is open or a step runs in its environment.
+	 */
+	#[Route('/settings/projects/{key}/remove', name: 'settings_project_remove', methods: ['POST'])]
+	public function remove(Request $request, string $key): Response
+	{
+		$this->guard->check($request, self::CSRF_ID);
+		try {
+			$project = $this->queries->ask(new FindProjectByKeyQuery($key), ProjectView::class);
+		} catch (NotFound) {
+			throw new NotFoundHttpException('No such project.');
+		}
+		try {
+			$this->commands->dispatch(new RemoveProjectCommand($key));
+		} catch (DomainException $refused) {
+			return $this->projectPage($request, $project, $refused->getMessage());
+		}
+
+		return new RedirectResponse($this->urls->generate('settings_projects'));
+	}
+
+	/**
+	 * A project's page, with the problem an action met.
+	 */
+	private function projectPage(Request $request, ProjectView $project, ?string $problem): Response
+	{
 		try {
 			// A refresh redraws only the step (refresh_controller.js), not the container's state.
-			$environment = $this->queries->ask(new ShowEnvironmentQuery($key, 'refresh' !== $request->headers->get('X-Requested-With')), EnvironmentView::class);
+			$environment = $this->queries->ask(new ShowEnvironmentQuery($project->key, 'refresh' !== $request->headers->get('X-Requested-With')), EnvironmentView::class);
 		} catch (EnvironmentNotConfigured) {
 			$environment = null;
 		}

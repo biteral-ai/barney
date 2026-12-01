@@ -5,7 +5,11 @@ Decided by the owner, 2026-11-30, the same day as `2026-11-30-providers-from-the
 ## Removing
 
 Each is a quiet red button at the foot of its page's details column (owner, 2026-12-01; it was at
-the end of the page).
+the end of the page) that opens the shared confirmation dialog, saying what goes; confirming
+removes it. None asks who the person is again (owner, 2026-12-01: removing a project asked for the
+authenticator's code, as a restore does; a confirmation is enough). This is the owner's exception
+to `2026-11-29-hardening.md`'s "Confirmed" for these three: a stolen session could remove a
+project, and the backups made before keep it all.
 
 - **A provider** is refused while a project uses it, naming those projects (switch them first). Its
   credential goes with it; its past turns and their cost stay in the ledger, under its key.
@@ -13,8 +17,7 @@ the end of the page).
   pinned key and its key pair; nothing on the machine changes. Its page shows the line to run as
   root there to take Barney's access away (the `authorized_keys` line the preparation script
   wrote, deleted). Docker, Sysbox and the unix user stay: they may serve something else.
-- **A project** loses data, so it asks for the person's password and code again (as a restore
-  does). In one transaction: `ProjectRemoving`, where any context refuses (a turn queued or
+- **A project**, in one transaction: `ProjectRemoving`, where any context refuses (a turn queued or
   running, a step running in its environment) before anything changes, then `ProjectRemoved`,
   where each context deletes what it holds (jobs and folders, conversations, turns, its own
   instructions, its environment), then the project. Its container, image, volumes (the clone and

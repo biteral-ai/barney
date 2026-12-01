@@ -1,7 +1,7 @@
 # Confirming who you are with the authenticator's code alone, in a popup
 
-Decided by the owner, 2026-11-30. Amends how `2026-11-29-hardening.md`'s "Confirmed" is met, and
-the identity check of `2026-11-30-removing-and-credentials.md`.
+Decided by the owner, 2026-11-30. Amends how `2026-11-29-hardening.md`'s "Confirmed" is met (removing a project asked
+it too until 2026-12-01; see `2026-11-30-removing-and-credentials.md`).
 
 ## Why
 

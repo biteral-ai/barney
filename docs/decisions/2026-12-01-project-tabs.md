@@ -10,7 +10,7 @@ Under the steps (Build, Deploy key, Set up, Ready) and their actions, three tabs
 the page with `?tab=` so a saved form comes back to its own tab: **Dev environment**, **Services
 exposed** and **AI provider** (once the container is built). Removing the project, like removing a
 host or a provider, is a quiet red button at the foot of the details column; what goes for good is
-said in the popup that asks for the code.
+said in its confirmation dialog.
 
 ## Dev environment
 

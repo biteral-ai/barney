@@ -28,7 +28,7 @@ belongs to one project (`docs/decisions/2026-11-27-one-project-at-a-time.md`).
   WebP square, stored through the Storage context in `project-logos/`; the project keeps only the
   file name. Refused without a bucket (`StorageNotConnected`).
 - **Removing** (`RemoveProjectCommand`, sent from the project's page in Settings, Projects, once
-  the person has confirmed who they are): in one transaction, `ProjectRemoving` (any context
+  the person has confirmed in its dialog; no code asked, owner 2026-12-01): in one transaction, `ProjectRemoving` (any context
   refuses before anything changes: Runs while a turn is open, Environments while a step runs),
   then `ProjectRemoved` (each context deletes what it holds: Jobs, Conversations, Runs,
   Instructions, Environments, which also queues its container's removal from the host), then the

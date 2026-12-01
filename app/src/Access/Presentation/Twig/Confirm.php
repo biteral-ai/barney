@@ -19,9 +19,6 @@ final class Confirm
 	/** The panel of a switch the fields sit in, when a form repeats them in each. */
 	public ?string $panel = null;
 
-	/** What the confirmed action does, said in the popup above the field (what goes for good). */
-	public ?string $text = null;
-
 	public function __construct(private readonly SecondStep $secondStep)
 	{
 	}

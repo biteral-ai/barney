@@ -241,13 +241,7 @@
 
 		<twig:block name="detailsFoot">
 			{% if project %}
-				{# Losing data: who asks is confirmed first, in the popup (Access:Confirm). #}
-				<form method="post" autocomplete="off">
-					<input type="hidden" name="_token" value="{{ token }}">
-					<input type="hidden" name="action" value="remove">
-					<twig:Access:Confirm text="{{ 'settings.projects.remove.lead'|trans }}" />
-					<button class="btn btn-ghost-danger" type="submit">{{ 'settings.projects.remove.action'|trans({name: project.name}) }}</button>
-				</form>
+				<twig:Settings:RemoveButton url="{{ path('settings_project_remove', {key: project.key}) }}" token="{{ token }}" title="{{ 'settings.projects.remove.title'|trans }}" text="{{ 'settings.projects.remove.text'|trans({name: project.name}) }}" action="{{ 'settings.projects.remove.action'|trans }}" />
 			{% endif %}
 		</twig:block>
 	</twig:Page>
