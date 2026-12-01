@@ -20,6 +20,17 @@ dialog:
 page:
     details: Details
 
+terminals:
+    title: Terminal logs
+    follow: Follow
+    collapse: Collapse
+    expand: Expand
+    close: Close
+    new_output: New output
+    state:
+        running: Running
+        failed: Failed
+
 time:
     now: just now
     ago: '{when} ago'
@@ -593,7 +604,6 @@ settings:
         more: Packages and limits
         environment_title: Environment
         ready: The environment is ready. Agents work in it, and you can start the project's services.
-        last_output: Output of the last step
         help: One container on its host, with the repository cloned and the project's own Docker running its services.
         new:
             title: Add a project

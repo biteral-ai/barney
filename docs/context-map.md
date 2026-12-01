@@ -17,12 +17,13 @@ Start here before working in an area: read its note first, update it in the same
 | Storage | `app/src/Storage/CLAUDE.md` | Built: the installation's bucket, its folders, pictures served |
 | Backups | `app/src/Backups/CLAUDE.md` | Built: backups on a schedule into the bucket, keeping the last N or all; restoring |
 | Dashboard | `app/src/Dashboard/CLAUDE.md` | Built: the installation live as one map, from the other contexts' queries |
-| Interface components | `app/templates/components/README.md` | Page, Sidebar, Brand, Door, EmptyState, Facts, Field, Field:Area, Field:Check, Field:Choice, Field:Code, Field:Segments, Form:Section, Form:Row, Form:Actions, Button, IconButton, Avatar, PictureField, Notice, Status, Badge, CodeList, QrCode, Steps, CopyBlock, Log, Jobs:List, Jobs:Row, Jobs:Title, Jobs:Track, Dialogs, Settings:ListItem, Access:Me, Projects:Header, Projects:LogoField, Conversations:Thread, Providers:Usage, Providers:Choice, Providers:Credential, Settings:Empty, Runs:JobCost, Runs:Effort |
+| Terminals | `app/src/Terminals/CLAUDE.md` | Built: the terminal logs panel, each environment's step output |
+| Interface components | `app/templates/components/README.md` | Page, Sidebar, Brand, Door, EmptyState, Facts, Field, Field:Area, Field:Check, Field:Choice, Field:Code, Field:Segments, Form:Section, Form:Row, Form:Actions, Button, IconButton, Avatar, PictureField, Notice, Status, Badge, CodeList, QrCode, Steps, CopyBlock, Terminals:Panel, Jobs:List, Jobs:Row, Jobs:Title, Jobs:Track, Dialogs, Settings:ListItem, Access:Me, Projects:Header, Projects:LogoField, Conversations:Thread, Providers:Usage, Providers:Choice, Providers:Credential, Settings:Empty, Runs:JobCost, Runs:Effort |
 
 ## Context notes
 
 The `CLAUDE.md` of each context, by its folder in the sources (checked by the tincat-dev plugin's
-domain-notes check): `Shared`, `Projects`, `Jobs`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`, `Conversations`, `Storage`, `Backups`, `Dashboard`.
+domain-notes check): `Shared`, `Projects`, `Jobs`, `Access`, `Hosts`, `Environments`, `Providers`, `Instructions`, `Runs`, `Conversations`, `Storage`, `Backups`, `Dashboard`, `Terminals`.
 
 Planned contexts (`docs/architecture.md`, "Bounded contexts"): GitHub. The Settings
 screens live in each context's Presentation layer (`docs/decisions/2026-11-27-setup-wizards.md`). Each gets its row here when its first code lands.

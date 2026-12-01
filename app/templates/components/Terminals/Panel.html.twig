@@ -1,0 +1,40 @@
+{#
+ # Terminals:Panel (App\Terminals\Presentation\Twig\Panel): the terminal logs panel, a rounded sheet
+ # of its own under the page's sheet (terminals.css). A bar with a tab per source of output on the
+ # work hosts, titled with its name (a project's environment: the project's), "Follow" and the
+ # button that folds the panel to its bar; under it the shown tab's output, light on dark.
+ # terminals_controller.js draws the tabs from `snapshot` and keeps them current from
+ # `/terminals/live`: a step that starts unfolds the panel on its tab, output arriving in a tab not
+ # shown puts a badge on it, and "Follow" shows whichever tab got output last. Closing a tab hides
+ # it until its source runs again; with no tab open the panel is hidden. The tab's markup is the
+ # `template` below, cloned by the script.
+ #}
+{% if this.shown %}
+<section class="card barneySheet terminals" aria-label="{{ 'terminals.title'|trans }}" hidden
+	data-controller="terminals"
+	data-terminals-snapshot-value="{{ this.snapshot|json_encode }}"
+	data-terminals-url-value="{{ path('terminals_live') }}"
+	data-terminals-every-value="{{ this.pollMilliseconds }}">
+	<div class="terminalsBar">
+		<div class="terminalsTabs" role="tablist" aria-label="{{ 'terminals.title'|trans }}" data-terminals-target="tabs"></div>
+		<label class="form-check form-switch terminalsFollow">
+			<input class="form-check-input" type="checkbox" role="switch" data-terminals-target="follow" data-action="terminals#follow">
+			<span class="form-check-label">{{ 'terminals.follow'|trans }}</span>
+		</label>
+		<span class="terminalsFold" data-terminals-target="collapse"><twig:IconButton icon="tabler:chevron-down" label="{{ 'terminals.collapse'|trans }}" aria-controls="terminals-outputs" data-action="terminals#collapse" /></span>
+		<span class="terminalsFold" data-terminals-target="expand" hidden><twig:IconButton icon="tabler:chevron-up" label="{{ 'terminals.expand'|trans }}" aria-controls="terminals-outputs" data-action="terminals#expand" /></span>
+	</div>
+	<div class="terminalsOutputs" id="terminals-outputs" data-terminals-target="outputs"></div>
+	<template data-terminals-target="tab">
+		<div class="terminalsTab">
+			<button type="button" class="terminalsTabButton" role="tab" aria-selected="false" tabindex="-1" data-action="terminals#select keydown->terminals#move">
+				<span class="spinner-border spinner-border-sm text-primary terminalsTabRunning" title="{{ 'terminals.state.running'|trans }}" hidden></span>
+				<span class="terminalsTabFailed" title="{{ 'terminals.state.failed'|trans }}" hidden>{{ ux_icon('tabler:alert-circle', {class: 'icon', 'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ 'terminals.state.failed'|trans }}</span></span>
+				<span class="terminalsTabTitle"></span>
+				<span class="terminalsTabNew" hidden><span class="visually-hidden">{{ 'terminals.new_output'|trans }}</span></span>
+			</button>
+			<twig:IconButton icon="tabler:x" label="{{ 'terminals.close'|trans }}" size="tiny" data-action="terminals#close" />
+		</div>
+	</template>
+</section>
+{% endif %}

@@ -37,6 +37,8 @@ deptrac:
     - { name: ConversationsApi, collectors: [{ type: classLike, value: '^App\\Conversations\\Application\\.*' }] }
     - { name: Dashboard, collectors: [{ type: classLike, value: '^App\\Dashboard\\(?!Application\\).*' }] }
     - { name: DashboardApi, collectors: [{ type: classLike, value: '^App\\Dashboard\\Application\\.*' }] }
+    - { name: Terminals, collectors: [{ type: classLike, value: '^App\\Terminals\\(?!Application\\).*' }] }
+    - { name: TerminalsApi, collectors: [{ type: classLike, value: '^App\\Terminals\\Application\\.*' }] }
   ruleset:
     Shared: [Vendor, Php]
     Projects: [Shared, Vendor, Php, ProjectsApi, StorageApi]
@@ -84,3 +86,7 @@ deptrac:
     # providers, the agents' turns, whether a bucket is connected), and owns nothing.
     Dashboard: [Shared, Vendor, Php, DashboardApi, ProjectsApi, JobsApi, EnvironmentsApi, HostsApi, ProvidersApi, RunsApi, StorageApi]
     DashboardApi: [Shared, Vendor, Php, Dashboard, ProjectsApi, JobsApi, EnvironmentsApi, HostsApi, ProvidersApi, RunsApi, StorageApi]
+    # The terminal logs panel only reads: each environment's step output (Environments) under its
+    # project's name (Projects); it owns nothing.
+    Terminals: [Shared, Vendor, Php, TerminalsApi]
+    TerminalsApi: [Shared, Vendor, Php, Terminals, ProjectsApi, EnvironmentsApi]

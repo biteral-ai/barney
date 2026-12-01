@@ -25,7 +25,7 @@ final readonly class ListEnvironmentsHandler
 		$summaries = [];
 		$now = $this->clock->now();
 		foreach ($this->environments->all() as $environment) {
-			$summaries[$environment->projectKey()] = new EnvironmentSummary($environment->projectKey(), $environment->stage()->value, $environment->isBusy($now) ? $environment->activity() : null, null !== $environment->lastFailure(), $environment->providerKey(), $environment->lastFailure(), $environment->activityLog(), $environment->rebuildNeeded(), $environment->hostId());
+			$summaries[$environment->projectKey()] = new EnvironmentSummary($environment->projectKey(), $environment->stage()->value, $environment->isBusy($now) ? $environment->activity() : null, null !== $environment->lastFailure(), $environment->providerKey(), $environment->lastFailure(), $environment->rebuildNeeded(), $environment->hostId());
 		}
 
 		return new EnvironmentSummaries($summaries);

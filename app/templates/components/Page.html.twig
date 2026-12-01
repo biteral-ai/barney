@@ -13,6 +13,9 @@
  # - The details pane, only when the page's block `details` renders something: facts about what
  #   the main pane shows, with no heading of its own (named only for screen readers). Never help text: what needs explaining is said where it is needed.
  #
+ # - Under the sheet, a sheet of its own across the same width: the terminal logs panel
+ #   (Terminals:Panel), while some output from the work hosts is open in it.
+ #
  # It also holds what every screen shares: the
  # dialogs that ask for a name or a confirmation (Dialogs, dialog_controller.js). The Sidebar is
  # given `openJob`, the open job's id, to mark it in the list.
@@ -49,6 +52,7 @@
 					</section>
 				{% endif %}
 			</div>
+			<twig:Terminals:Panel />
 		</div>
 	</div>
 	<twig:Dialogs token="{{ csrf_token(constant('App\\Jobs\\Presentation\\Http\\JobsController::CSRF_ID')) }}" />

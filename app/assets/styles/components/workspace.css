@@ -4,6 +4,7 @@
  * rest of the window, split into fixed panes that each scroll on their own: the list (when the
  * page has one), the main pane, and the details (when the page has any). Every pane's header has
  * the same height, so their titles line up.
+ * Under the sheet, after the same gap, the terminal logs panel when it shows (terminals.css).
  * Below 1200px the side panes narrow; below 992px the panes stack and the page scrolls as a whole.
  */
 .isWorkspacePage .page-wrapper { height: 100vh; display: flex; flex-direction: column; }

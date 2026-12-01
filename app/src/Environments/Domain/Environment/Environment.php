@@ -242,6 +242,12 @@ class Environment
 		return $this->activityStartedAt;
 	}
 
+	/** When the running step last printed something (or started), to tell the newest output. */
+	public function activityHeardAt(): ?\DateTimeImmutable
+	{
+		return $this->activityHeardAt;
+	}
+
 	public function activityLog(): string
 	{
 		return $this->activityLog;

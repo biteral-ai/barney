@@ -17,7 +17,6 @@ final readonly class EnvironmentSummary
 		public bool $failed,
 		public ?string $provider = null,
 		public ?string $lastFailure = null,
-		public string $activityLog = '',
 		public bool $rebuildNeeded = false,
 		public ?string $host = null,
 	) {

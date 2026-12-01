@@ -7,6 +7,7 @@
  * Every theme has the same roles: one accent (and its soft tint), the page, the raised sheet, lines,
  * text in three strengths, a hover tone, and the waiting colour (vermilion in Iris, amber in the others), which only ever means "this needs you".
  * Iris is Barney's own, in light and dark; GitHub, Solarized, Dracula and Nord follow those palettes.
+ * A terminal's output is dark in every theme (--barney-terminal-*), as terminals are.
  *
  * The interface's typeface, self-hosted: Atkinson Hyperlegible Next, made by the Braille Institute
  * so that no letter can be taken for another, for the text and the headings. The logo is drawn
@@ -28,6 +29,10 @@
 	--barney-radius-sheet: 12px;
 	/* The one space between the window's edges, the left column's blocks and the sheet. */
 	--barney-gap: .75rem;
+	/* A terminal's output (Terminals:Panel): light on dark, as a terminal, in every theme. */
+	--barney-terminal-bg: #0f1115;
+	--barney-terminal-text: #d4d9e1;
+	--barney-terminal-focus: #7aa2f7;
 }
 
 /* Headings: the text's typeface, tracked a little tighter. */

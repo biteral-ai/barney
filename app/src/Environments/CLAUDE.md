@@ -50,7 +50,9 @@ it: `docs/decisions/2026-11-27-building-on-project-containers.md`,
 
 - **`Application`**: `ConfigureEnvironmentCommand`, `CreateEnvironmentCommand` (answers the
   deploy key), `CloneRepositoryCommand`, `RunProjectCommandCommand` (setup or start; carries an
-  optional closure for live output, used by the console), `ShowEnvironmentQuery`. Port
+  optional closure for live output, used by the console), `ShowEnvironmentQuery`,
+  `ListEnvironmentOutputsQuery` (each environment's last step and its output, for the terminal
+  logs panel: `app/src/Terminals/CLAUDE.md`; the project's page no longer shows the output). Port
   `ProjectContainers`; every step is safe to repeat, and a failure is kept on the environment.
   A provider's program updated (Providers' `ProgramUpdated`, `Application/Event/
   ProgramUpdatedHandler`) marks every built environment using it to be rebuilt and rebuilds the

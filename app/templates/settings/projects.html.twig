@@ -76,8 +76,7 @@
 				]" />
 
 				{% if environment.activity %}
-					<twig:Working class="mb-3" label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|ago}) }}" />
-					{% if environment.activityLog %}<twig:Log text="{{ environment.activityLog }}" />{% endif %}
+					<twig:Working label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|ago}) }}" />
 				{% else %}
 					{% if environment.lastFailure %}<twig:Notice tone="danger" text="{{ environment.lastFailure }}" />{% endif %}
 
@@ -106,9 +105,6 @@
 							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="setup"><button class="btn" type="submit">{{ 'settings.projects.actions.setup'|trans }}</button></form>
 							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="create"><button class="btn" type="submit">{{ 'settings.projects.actions.rebuild'|trans }}</button></form>
 						</div>
-					{% endif %}
-					{% if environment.activityLog and stage != 'created' %}
-						<details class="mt-4"><summary class="text-secondary">{{ 'settings.projects.last_output'|trans }}</summary><twig:Log text="{{ environment.activityLog }}" /></details>
 					{% endif %}
 					{% if stage != 'configured' and providers is not empty %}
 						<twig:Form:Section title="{{ 'settings.projects.field.provider'|trans }}" lead="{{ 'settings.projects.provider.lead'|trans }}">
