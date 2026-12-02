@@ -32,7 +32,8 @@ Copies of the installation's database, with its key protected by a passphrase, i
   whose transaction is on the very database being replaced): refuses unless the confirmation is
   exactly `RESTORE`; reads the manifest; opens the key with the passphrase (`WrongPassphrase`), then
   the database with that key (`BackupDamaged` when it was changed, cut short, or moved from another
-  backup; a format 1 backup, from before the encryption, is only decompressed; at most
+  backup; a manifest naming any other form than the encrypted one is refused the same way, so the
+  bucket can never switch the check off; at most
   `BackupFiles::MAX_DATABASE_BYTES` once decompressed, and the key file's Argon2id settings must
   be within libsodium's bounds);
   checks the copy (`integrity_check`, Barney's tables present), empties its queue and closes the

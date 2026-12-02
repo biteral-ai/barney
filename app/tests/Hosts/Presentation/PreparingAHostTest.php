@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Hosts\Presentation;
 
+use App\Access\Infrastructure\Security\PersonUserProvider;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Hosts\Application\Port\DockerResult;
 use App\Hosts\Application\Port\HostKeyScanner;
@@ -25,7 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Protects how a new host's page follows the preparation script: it keeps asking while the
  * machine does not answer SSH or its Docker does not answer Barney's key with Sysbox, and offers to
- * continue only once it does, showing the machine's key; continuing trusts that key and checks
+ * continue only once it does, showing the machine's key; continuing, once the person said who
+ * they are, trusts that key and checks
  * the host.
  */
 final class PreparingAHostTest extends WebTestCase
@@ -41,6 +43,9 @@ final class PreparingAHostTest extends WebTestCase
 	private bool $answers = false;
 	private DockerResult $probeAnswer;
 
+	/** @var array{email: string, password: string, secret: non-empty-string, recoveryCodes: list<string>} */
+	private array $person;
+
 	protected function setUp(): void
 	{
 		$this->browser = self::createClient();
@@ -50,7 +55,7 @@ final class PreparingAHostTest extends WebTestCase
 		self::resetLimits();
 		$this->probeAnswer = new DockerResult(255, '', 'Permission denied (publickey).');
 		$container->set(WorkHosts::class, new class implements WorkHosts {
-			public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, array $environment = []): DockerResult
+			public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, array $environment = [], ?callable $goesOn = null): DockerResult
 			{
 				return new DockerResult(0, '29.1|Debian GNU/Linux 13|io.containerd.runc.v2 runc sysbox-runc ', '');
 			}
@@ -76,7 +81,8 @@ final class PreparingAHostTest extends WebTestCase
 			}
 		});
 		$container->get(CommandBus::class)->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
-		self::signIn($this->browser);
+		$this->person = self::person();
+		$this->browser->loginUser($container->get(PersonUserProvider::class)->loadUserByIdentifier($this->person['email']));
 	}
 
 	public function scan(): ScannedHostKey
@@ -116,7 +122,11 @@ final class PreparingAHostTest extends WebTestCase
 		self::assertSelectorNotExists('#host-preparation[data-controller]', 'finished: it stops asking');
 		self::assertSelectorTextContains('#host-preparation pre', self::FINGERPRINT, 'the machine\'s key is shown before it is trusted');
 
-		$this->browser->submit($page->filter('#host-preparation form')->form());
+		$form = $page->filter('#host-preparation form')->form();
+		$this->browser->submit($form);
+		self::assertSelectorExists('.alert-danger', 'Not trusted without saying who asks: Barney\'s key and the projects\' private files go to the machine trusted');
+		self::assertNull(self::getContainer()->get(QueryBus::class)->ask(new FindHostQuery('sarge'), HostView::class)->trustedFingerprint);
+		$this->browser->request('POST', $form->getUri(), [...$form->getValues(), 'confirm_code' => self::codeFor($this->person['secret'])]);
 		self::assertResponseRedirects('/settings/hosts/sarge');
 		$host = self::getContainer()->get(QueryBus::class)->ask(new FindHostQuery('sarge'), HostView::class);
 		self::assertSame(self::FINGERPRINT, $host->trustedFingerprint, 'continuing trusts the key shown');

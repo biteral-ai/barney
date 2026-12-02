@@ -6,7 +6,7 @@
 {% set person = this.person %}
 {% if person %}
 	<li class="nav-item dropup">
-		<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false" title="{{ person.email }}">
+		<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-expanded="false">
 			<span class="nav-link-icon"><twig:Avatar name="{{ person.name }}" letters="2" size="xs" image="{{ person.image ? path('storage_file', {folder: 'profile-images', name: person.image}) : null }}" /></span>
 			<span class="nav-link-title text-truncate">{{ person.name }}</span>
 			{{ ux_icon('tabler:dots', {class: 'icon ms-auto text-secondary'}) }}

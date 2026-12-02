@@ -74,7 +74,7 @@ services:
   # The second worker: short background work that must not wait behind the first one's (naming a
   # job while its first turn runs, checking a provider's credential), from the `quick` transport;
   # and the schedules: backups (`scheduler_backups`, backing up when due), stale turns
-  # (`scheduler_runs`) and providers (`scheduler_providers`, their models listed again daily).
+  # (`scheduler_runs`), providers (`scheduler_providers`, their models listed again daily) and environments (`scheduler_environments`, the steps whose worker went away).
   worker-quick:
     image: barney/php-dev
     container_name: barney-worker-quick
@@ -86,7 +86,7 @@ services:
     volumes:
       - ./app:/app
     working_dir: /app
-    command: ["php", "bin/console", "messenger:consume", "quick", "scheduler_backups", "scheduler_runs", "scheduler_providers", "--time-limit=3600", "--memory-limit=256M", "-v"]
+    command: ["php", "bin/console", "messenger:consume", "quick", "scheduler_backups", "scheduler_runs", "scheduler_providers", "scheduler_environments", "--time-limit=3600", "--memory-limit=256M", "-v"]
     restart: unless-stopped
     healthcheck:
       disable: true

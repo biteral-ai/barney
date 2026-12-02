@@ -8,17 +8,15 @@ use App\Environments\Application\Query\EnvironmentTarget;
 use App\Runs\Application\Event\TitleSuggested;
 use App\Runs\Domain\Turn\TurnId;
 use App\Runs\Domain\Turn\TurnRepository;
-use App\Runs\Domain\Turn\TurnStatus;
 use App\Shared\Application\Bus\AsWorkHandler;
-use App\Shared\Application\Bus\EventBus;
 use App\Shared\Application\Bus\WorkQueue;
 
 /**
  * Runs, Application: does NameJobWork on the quick worker: one step (TurnStepper) of a turn that
  * runs the program's lightest model once, with no tools and no instructions, on a prompt asking
  * for a title of a few words, then the work queues itself again after the step's delay. Two
- * minutes at most. Once it has ended it announces TitleSuggested, with no title when it failed
- * (the failure stays on the turn).
+ * minutes at most. Once it has ended, however it ended, its title is given (TurnAnnouncer:
+ * TitleSuggested, with no title when it failed; the failure stays on the turn).
  */
 #[AsWorkHandler]
 final readonly class NameJobWorkHandler
@@ -30,25 +28,31 @@ final readonly class NameJobWorkHandler
 		private TurnPreparation $preparation,
 		private TurnStepper $stepper,
 		private WorkQueue $work,
-		private EventBus $events,
+		private TurnAnnouncer $announcer,
 	) {
 	}
 
 	public function __invoke(NameJobWork $work): void
 	{
 		$turn = $this->turns->find(TurnId::fromString($work->turnId));
-		if (null === $turn || !$turn->status()->isOpen()) {
+		if (null === $turn) {
 			return;
 		}
-		$prepare = fn (EnvironmentTarget $target): array => $this->preparation->prepareLight($target, self::prompt($turn->message()));
-		$step = $this->stepper->step($turn, 'title-'.$turn->id()->toString(), $prepare, self::MAX_SECONDS, $work->failures, true);
-		if (!$step->ended) {
-			$this->work->queue(new NameJobWork($work->turnId, $step->failures), $step->delay);
+		if (!$turn->status()->isOpen()) {
+			$this->announcer->announce($turn);
 
 			return;
 		}
-		$title = TurnStatus::Finished === $turn->status() ? self::clean((string) $turn->reply()) : '';
-		$this->events->publish(new TitleSuggested($turn->projectId()->toString(), $turn->job(), '' === $title ? null : $title, $turn->message()));
+		$prepare = fn (EnvironmentTarget $target): array => $this->preparation->prepareLight($target, self::prompt($turn->message()));
+		try {
+			$step = $this->stepper->step($turn, 'title-'.$turn->id()->toString(), $prepare, self::MAX_SECONDS, $work->failures, true);
+		} finally {
+			// However the step ended, a turn it closed gives its title, or none: the job never waits for one for ever.
+			$this->announcer->announce($turn);
+		}
+		if (!$step->ended) {
+			$this->work->queue(new NameJobWork($work->turnId, $step->failures), $step->delay);
+		}
 	}
 
 	public static function prompt(string $firstMessage): string

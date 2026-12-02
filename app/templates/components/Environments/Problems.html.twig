@@ -1,0 +1,35 @@
+{#
+ # Environments:Problems: why the project's last step stopped, each cause Barney found as a Problem
+ # with what cures it (docs/decisions/2026-12-01-saying-why.md): a missing file is added (its row,
+ # or the row that adds any file, with its path), packages go in the image with a rebuild, a
+ # setting of the work host is given as the line to run there; a cause it does not know shows the
+ # end of the output and offers to ask the project's agent, which opens a job with it
+ # (`provider`, its name; none without one). Every one offers the step's output.
+ #}
+{% props environment, project, token, provider = null, askToken = null, filesHref = '' %}
+{% set step = ('settings.projects.step_name.' ~ (environment.lastFailureStep ?? 'setup'))|trans %}
+{% set printed = environment.activityLog != '' %}
+{% set known = environment.files|map(file => file.path) %}
+{% for problem in environment.problems %}
+	{% set title = problem.kind == 'unknown' ? environment.lastFailure : ('settings.projects.problem.' ~ problem.kind)|trans({step: step, subject: problem.subject ?? '', has: problem.subject ? 'yes' : 'no'}) %}
+	<twig:Problem title="{{ title }}" evidence="{{ problem.evidence }}" :calm="problem.kind == 'stopped'">
+		{% if problem.kind == 'missing-file' %}
+			{% set at = known|keys|filter(index => known[index] == problem.subject)|first %}
+			<twig:Button label="{{ 'settings.projects.problem.add_file'|trans }}" :small="true" href="{{ filesHref }}{{ at is not same as(false) and at is not null ? '#private-file-' ~ (at + 1) : (filesHref ? '&' : '?') ~ 'path=' ~ problem.subject|url_encode ~ '#private-file-new' }}" />
+		{% elseif problem.packages is not empty %}
+			{% set fields = {} %}
+			{% for package in problem.packages %}{% set fields = fields|merge({('packages[' ~ loop.index0 ~ ']'): package}) %}{% endfor %}
+			<twig:Form:Action url="{{ path('settings_project_packages', {key: project}) }}" token="{{ token }}" label="{{ 'settings.projects.setup.add_package'|trans({packages: problem.packages|join(', ')}) }}" :fields="fields" :small="true" />
+		{% elseif problem.kind == 'host-setting' %}
+			<twig:CopyBlock class="w-100 mb-0" text="echo '{{ problem.subject }}={{ problem.subject == 'vm.max_map_count' ? '262144' : '524288' }}' > /etc/sysctl.d/90-barney-{{ problem.subject|replace({'.': '-'}) }}.conf && sysctl --system" label="{{ 'settings.copy'|trans }}" />
+		{% elseif problem.kind == 'unknown' and provider and askToken %}
+			<twig:Form:Action url="{{ path('conversations_ask_about_step', {project: project}) }}" token="{{ askToken }}" label="{{ 'settings.projects.problem.ask'|trans({provider: provider}) }}" :small="true" />
+		{% endif %}
+		{% if printed %}<twig:Terminals:Show project="{{ project }}" class="btn-sm" />{% endif %}
+	</twig:Problem>
+{% else %}
+	{# A failure kept from before causes were looked for. #}
+	<twig:Problem title="{{ environment.lastFailure }}">
+		{% if printed %}<twig:Terminals:Show project="{{ project }}" class="btn-sm" />{% endif %}
+	</twig:Problem>
+{% endfor %}

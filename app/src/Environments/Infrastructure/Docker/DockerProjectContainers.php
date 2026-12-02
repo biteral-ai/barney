@@ -9,6 +9,7 @@ use App\Environments\Application\Port\ContainerFailure;
 use App\Environments\Application\Port\Detection;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Application\Port\StepFollower;
 use App\Environments\Domain\Environment\HostKey;
 use App\Environments\Domain\Environment\NeededFile;
 use App\Environments\Domain\Environment\SshAddress;
@@ -28,6 +29,13 @@ use App\Hosts\Application\Port\WorkHosts;
  * The repository is reached over SSH trusting one key only, the one its hosting publishes or the
  * one the owner confirmed (docs/decisions/2026-12-01-repository-hostings.md), written to the
  * agent's known_hosts before each clone or fetch.
+ *
+ * What a step runs in the container (the clone, the fetch, the project's commands) runs in a
+ * process group of its own whose number is kept in GROUP_FILE: at the time limit, on a stop, or
+ * when its worker went away, the whole group is ended there (endLeftover()), since cutting the
+ * Docker client alone leaves the command running. The start command is the one thing left running
+ * on purpose (start()): detached, in a group of its own (`/tmp/barney-start/pid`), ended by the
+ * stop step and by the next start.
  */
 final readonly class DockerProjectContainers implements ProjectContainers
 {
@@ -39,6 +47,15 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	 * instead of taking the host and every other project down with it.
 	 */
 	public const int PROCESSES = 16384;
+
+	/** In the container: the number of the process group a step's command runs in, empty when none does. */
+	private const string GROUP_FILE = '/tmp/barney-step.pid';
+
+	/** `$0` is GROUP_FILE, `$@` the command: the group's leader writes its number, runs the command, and empties the file once it ended. */
+	private const string GROUP_RUN = 'echo $$ > "$0"; "$@"; code=$?; : > "$0"; exit $code';
+
+	/** Asks the group GROUP_FILE (`$1`) names to stop, then stops what is left of it two seconds later. Run as `agent`: only the agent's own processes can be signalled. */
+	private const string GROUP_END = 'group=$(cat "$1" 2>/dev/null); case "$group" in ""|*[!0-9]*) exit 0;; esac; : > "$1"; /bin/kill -TERM -- "-$group" 2>/dev/null || exit 0; sleep 2; /bin/kill -KILL -- "-$group" 2>/dev/null; exit 0';
 
 	/**
 	 * Writes one private file (`$2`, its contents on the standard input) in the clone (`$1`):
@@ -95,10 +112,11 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	{
 	}
 
-	public function create(EnvironmentSpec $spec, ?callable $onOutput = null): void
+	public function create(EnvironmentSpec $spec, ?StepFollower $follower = null): void
 	{
 		// The build's own progress goes to whoever follows the step: a long build is seen to be alive.
-		$this->must($spec, ['build', '--progress', 'plain', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages, $spec->providerImage), 1800, 'The image could not be built', $onOutput);
+		// Cutting the client (its time limit, a stop) cancels the build on the host.
+		$this->must($spec, ['build', '--progress', 'plain', '--tag', $spec->imageName, '-'], ProjectImage::dockerfile($spec->packages, $spec->providerImage), 1800, 'The image could not be built', $follower);
 		foreach ($spec->volumes as $volume) {
 			$this->must($spec, ['volume', 'create', '--label', 'barney.project='.$spec->projectKey, $volume], null, 60, 'A volume could not be made');
 		}
@@ -116,9 +134,15 @@ final readonly class DockerProjectContainers implements ProjectContainers
 			'--volume', $spec->volumes['docker'].':/var/lib/docker',
 			'--volume', $spec->volumes['work'].':/work',
 			'--volume', $spec->volumes['home'].':/home/agent'];
+		// What the whole container may use (memory, processors), and its ulimits.
 		foreach ($spec->limits as $limit) {
-			$run[] = '--ulimit';
-			$run[] = $limit;
+			[$name, $value] = explode('=', $limit, 2);
+			$run[] = match ($name) {
+				'memory' => '--memory',
+				'cpus' => '--cpus',
+				default => '--ulimit',
+			};
+			$run[] = \in_array($name, ['memory', 'cpus'], true) ? $value : $limit;
 		}
 		// The services exposed without names, each on its own port of the work host
 		// (docs/decisions/2026-12-01-project-tabs.md); those with names go through the host's proxy.
@@ -132,6 +156,9 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		for ($try = 0; $try < 60; ++$try) {
 			if ($this->docker($spec, ['exec', $spec->containerName, 'docker', 'info', '--format', '{{.ServerVersion}}'], null, 30)->succeeded()) {
 				return;
+			}
+			if (null !== $follower && !$follower->goesOn()) {
+				throw new ContainerFailure('It was stopped before the project\'s own Docker answered.');
 			}
 			usleep(1_000_000);
 		}
@@ -174,7 +201,7 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		}
 	}
 
-	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?callable $onOutput = null): string
+	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?StepFollower $follower = null): string
 	{
 		// The one server trusted: the line goes in as an argument, never as part of the script.
 		$this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && printf \'%s\\n\' "$1" > ~/.ssh/known_hosts', 'sh', $knownHosts], null, 30, 'The repository\'s server could not be trusted');
@@ -182,10 +209,9 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		// An existing clone is pointed at the project's repository first: the repository may have been
 		// changed (moved, renamed) since it was cloned. A repository still empty has nothing to merge. The address goes in as an argument, never as
 		// part of the script.
-		$arguments = $exists
-			? ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'git remote set-url origin "$1" && git fetch --prune origin && if git rev-parse --quiet --verify @{u} >/dev/null; then git merge --ff-only @{u}; fi', 'sh', $spec->repository]
-			: ['exec', '--user', 'agent', '--workdir', '/work', $spec->containerName, 'git', 'clone', '--progress', '--', $spec->repository, $spec->workingDirectory];
-		$result = $this->docker($spec, $arguments, null, 1800, $onOutput);
+		$result = $exists
+			? $this->inGroup($spec, $spec->workingDirectory, ['sh', '-c', 'git remote set-url origin "$1" && git fetch --prune origin && if git rev-parse --quiet --verify @{u} >/dev/null; then git merge --ff-only @{u}; fi', 'sh', $spec->repository], 1800, $follower)
+			: $this->inGroup($spec, '/work', ['git', 'clone', '--progress', '--', $spec->repository, $spec->workingDirectory], 1800, $follower);
 		if (!$result->succeeded()) {
 			$why = $result->failure();
 			if (str_contains($why, 'Host key verification failed')) {
@@ -201,25 +227,38 @@ final readonly class DockerProjectContainers implements ProjectContainers
 
 	public function detect(EnvironmentSpec $spec): Detection
 	{
-		$result = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::SCRIPT], null, 60);
+		$result = $this->must($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::SCRIPT], null, 60, 'The clone could not be looked at');
 
-		if (!$result->succeeded()) {
-			return new Detection([]);
-		}
 		$files = [];
 		$present = [];
 		$candidates = RepositoryProbe::candidates($result->output, $spec->workingDirectory);
 		if ([] !== $candidates) {
 			// The paths go in as arguments, never as part of the script.
-			$check = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::CHECK, 'sh', ...array_map(static fn (NeededFile $file): string => $file->path, $candidates)], null, 60);
-			if ($check->succeeded()) {
-				$tracked = RepositoryProbe::checked($check->output, 'tracked');
-				$present = RepositoryProbe::checked($check->output, 'present');
-				$files = array_values(array_filter($candidates, static fn (NeededFile $file): bool => !\in_array($file->path, $tracked, true)));
+			$check = $this->must($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::CHECK, 'sh', ...array_map(static fn (NeededFile $file): string => $file->path, $candidates)], null, 60, 'The files the project needs could not be looked for');
+			$tracked = RepositoryProbe::checked($check->output, 'tracked');
+			$present = RepositoryProbe::checked($check->output, 'present');
+			$files = array_values(array_filter($candidates, static fn (NeededFile $file): bool => !\in_array($file->path, $tracked, true)));
+			// What each template holds, to start its file from: the repository's own text, read by size first.
+			$templated = array_values(array_filter(array_map(static fn (NeededFile $file): ?string => $file->template, $files), static fn (?string $template): bool => null !== $template));
+			if ([] !== $templated) {
+				$read = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', RepositoryProbe::TEMPLATES, (string) NeededFile::MAX_TEMPLATE_BYTES, ...$templated], null, 60);
+				$texts = $read->succeeded() ? RepositoryProbe::templates($read->output) : [];
+				$files = array_map(static fn (NeededFile $file): NeededFile => $file->startingFrom($texts[(string) $file->template] ?? null), $files);
 			}
 		}
 
-		return new Detection(RepositoryProbe::setups($result->output), RepositoryProbe::services($result->output), $files, $present);
+		return new Detection(RepositoryProbe::setups($result->output), RepositoryProbe::services($result->output), $files, $present, RepositoryProbe::composeUnread($result->output));
+	}
+
+	public function lacking(EnvironmentSpec $spec, array $programs): array
+	{
+		if ([] === $programs) {
+			return [];
+		}
+		// The names go in as arguments, never as part of the script.
+		$result = $this->must($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', 'for program in "$@"; do command -v -- "$program" >/dev/null 2>&1 || printf \'%s\\n\' "$program"; done', 'sh', ...$programs], null, 60, 'The programs the commands call could not be looked for');
+
+		return array_values(array_intersect($programs, array_map('trim', explode("\n", $result->output))));
 	}
 
 	public function writePrivateFiles(EnvironmentSpec $spec, array $files): void
@@ -232,27 +271,64 @@ final readonly class DockerProjectContainers implements ProjectContainers
 		}
 	}
 
-	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun
+	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?StepFollower $follower = null): CommandRun
 	{
-		$output = '';
-		$result = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'sh', '-c', $command.' 2>&1'], null, $timeoutSeconds, static function (string $chunk) use (&$output, $onOutput): void {
-			$output .= $chunk;
-			if (null !== $onOutput) {
-				$onOutput($chunk);
-			}
-		});
-		if (126 <= $result->exitCode && '' === $output && '' !== trim($result->errorOutput)) {
-			throw new ContainerFailure($result->failure());
+		// Everything the command prints, errors included, comes on one stream, whatever it is made
+		// of (several commands, several lines): what is left on the other is the Docker client's own.
+		$result = $this->inGroup($spec, $spec->workingDirectory, ['sh', '-c', "exec 2>&1\n".$command], $timeoutSeconds, $follower);
+		// 125: Docker could not run it at all (no such container, not running); 255: the host did not answer.
+		if (!$result->cut() && \in_array($result->exitCode, [125, 255], true) && '' !== trim($result->errorOutput)) {
+			throw new ContainerFailure('The container could not be reached: '.$result->failure());
 		}
 
-		return new CommandRun($result->exitCode, $output.$result->errorOutput);
+		return new CommandRun($result->exitCode, $result->output, $result->timedOut, $result->stopped);
 	}
 
-	public function isRunning(EnvironmentSpec $spec): ?bool
+	public function start(EnvironmentSpec $spec, string $command, int $watchSeconds, ?StepFollower $follower = null): CommandRun
 	{
-		$result = $this->docker($spec, ['container', 'inspect', '--format', '{{.State.Running}}', $spec->containerName], null, 30);
+		$folder = \dirname(self::START_LOG);
+		$this->endStarted($spec);
+		$this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', 'mkdir -p "$1" && : > "$1/log" && : > "$1/exit" && : > "$1/pid"', 'sh', $folder], null, 60, 'The start command could not be prepared');
+		// Detached, in a group of its own: its leader writes the group's number, runs the command with
+		// everything it prints in `log`, and writes its exit code once it ended.
+		$this->must($spec, ['exec', '--detach', '--user', 'agent', '--workdir', $spec->workingDirectory, $spec->containerName, 'setsid', 'sh', '-c', 'echo $$ > "$0/pid"; sh -c "$1" > "$0/log" 2>&1 < /dev/null; echo $? > "$0/exit"', $folder, $command], null, 60, 'The start command could not be started');
 
-		return $result->succeeded() ? 'true' === trim($result->output) : null;
+		$output = '';
+		$read = 0;
+		$until = microtime(true) + $watchSeconds;
+		do {
+			usleep(1_000_000);
+			// The exit code first, then what was printed since: with the code, the log read after it is whole.
+			$seen = $this->must($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', 'printf "%s\\n" "$(cat "$1/exit")"; tail -c +"$2" "$1/log" | head -c 65536', 'sh', $folder, (string) ($read + 1)], null, 60, 'The start command could not be followed');
+			$newline = strpos($seen->output, "\n");
+			$code = false === $newline ? '' : trim(substr($seen->output, 0, $newline));
+			$printed = false === $newline ? '' : substr($seen->output, $newline + 1);
+			if ('' !== $printed) {
+				$read += \strlen($printed);
+				$output = substr($output.$printed, -DockerResult::FOLLOWED_BYTES);
+				$follower?->heard($printed);
+			}
+			if (1 === preg_match('/^\d+$/D', $code) && \strlen($printed) < 65536) {
+				return new CommandRun((int) $code, $output);
+			}
+			if (null !== $follower && !$follower->goesOn()) {
+				$this->endStarted($spec);
+
+				return new CommandRun(143, $output, stopped: true);
+			}
+		} while (microtime(true) < $until);
+
+		return new CommandRun(0, $output, keptRunning: true);
+	}
+
+	public function endStarted(EnvironmentSpec $spec): void
+	{
+		$this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', self::GROUP_END, 'sh', \dirname(self::START_LOG).'/pid'], null, 60);
+	}
+
+	public function endLeftover(EnvironmentSpec $spec): void
+	{
+		$this->docker($spec, ['exec', '--user', 'agent', $spec->containerName, 'sh', '-c', self::GROUP_END, 'sh', self::GROUP_FILE], null, 60);
 	}
 
 	public function remove(string $hostId, string $projectKey, string $containerName, string $imageName, array $volumes): void
@@ -279,20 +355,35 @@ final readonly class DockerProjectContainers implements ProjectContainers
 	}
 
 	/**
-	 * @param list<string>                  $arguments
-	 * @param (callable(string): void)|null $onOutput
+	 * Runs a command in the container as `agent`, in a process group of its own (GROUP_RUN); cut
+	 * at its time limit or by its follower, the group is ended in the container.
+	 *
+	 * @param list<string> $command
 	 */
-	private function docker(EnvironmentSpec $spec, array $arguments, ?string $input, int $timeout, ?callable $onOutput = null): DockerResult
+	private function inGroup(EnvironmentSpec $spec, string $workingDirectory, array $command, int $timeout, ?StepFollower $follower): DockerResult
 	{
-		return $this->hosts->docker($spec->hostId, $arguments, $input, $timeout, $onOutput);
+		$result = $this->docker($spec, ['exec', '--user', 'agent', '--workdir', $workingDirectory, $spec->containerName, 'setsid', '--wait', 'sh', '-c', self::GROUP_RUN, self::GROUP_FILE, ...$command], null, $timeout, $follower);
+		if ($result->cut()) {
+			$this->endLeftover($spec);
+		}
+
+		return $result;
 	}
 
 	/**
 	 * @param list<string> $arguments
 	 */
-	private function must(EnvironmentSpec $spec, array $arguments, ?string $input, int $timeout, string $what, ?callable $onOutput = null): DockerResult
+	private function docker(EnvironmentSpec $spec, array $arguments, ?string $input, int $timeout, ?StepFollower $follower = null): DockerResult
 	{
-		$result = $this->docker($spec, $arguments, $input, $timeout, $onOutput);
+		return $this->hosts->docker($spec->hostId, $arguments, $input, $timeout, null === $follower ? null : $follower->heard(...), [], null === $follower ? null : $follower->goesOn(...));
+	}
+
+	/**
+	 * @param list<string> $arguments
+	 */
+	private function must(EnvironmentSpec $spec, array $arguments, ?string $input, int $timeout, string $what, ?StepFollower $follower = null): DockerResult
+	{
+		$result = $this->docker($spec, $arguments, $input, $timeout, $follower);
 		if (!$result->succeeded()) {
 			throw new ContainerFailure($what.': '.$result->failure());
 		}

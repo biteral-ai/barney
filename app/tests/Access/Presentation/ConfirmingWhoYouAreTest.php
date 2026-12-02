@@ -19,7 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Protects that a stolen session alone cannot hand Barney over: inviting someone (which replaces
  * their access) asks for the code the person's authenticator shows now (their password on an
- * installation that asks for no code), and a few wrong tries stop further ones.
+ * installation that asks for no code), a few wrong tries stop further ones, and a code works once:
+ * the one that signed the person in, or confirmed something else, confirms nothing more.
  */
 final class ConfirmingWhoYouAreTest extends WebTestCase
 {
@@ -83,6 +84,36 @@ final class ConfirmingWhoYouAreTest extends WebTestCase
 		$this->invite('grace@example.test', $person['password'], self::codeFor($person['secret']));
 		self::assertSelectorExists('.alert-danger');
 		self::assertCount(1, $this->people());
+	}
+
+	public function testACodeConfirmsOnceAndTheOneThatSignedInConfirmsNothing(): void
+	{
+		$person = self::person();
+		$code = self::codeFor($person['secret']);
+		// Signing in as a browser does: the password, then the authenticator's code.
+		$form = $this->browser->request('GET', '/sign-in')->filter('form')->form(['_username' => $person['email'], '_password' => $person['password']]);
+		$this->browser->submit($form);
+		$form = $this->browser->request('GET', '/sign-in/code')->filter('form')->form();
+		$this->browser->request('POST', $form->getUri(), [...$form->getValues(), '_auth_code' => $code]);
+		$this->browser->request('GET', '/settings/new/people');
+		self::assertResponseIsSuccessful('Signed in');
+
+		$this->invite('mallory@example.test', '', $code);
+		self::assertSelectorExists('.alert-danger', 'Whoever read the code typed to sign in must not confirm with it');
+		self::assertCount(1, $this->people());
+	}
+
+	public function testACodeThatConfirmedOneThingConfirmsNoOther(): void
+	{
+		$person = self::person();
+		$this->browser->loginUser(self::getContainer()->get(PersonUserProvider::class)->loadUserByIdentifier($person['email']));
+		$code = self::codeFor($person['secret']);
+
+		$this->invite('grace@example.test', '', $code);
+		self::assertCount(2, $this->people());
+		$this->invite('mallory@example.test', '', $code);
+		self::assertSelectorExists('.alert-danger');
+		self::assertCount(2, $this->people(), 'The same code a second time invites nobody');
 	}
 
 	private function invite(string $email, string $password, string $code): void

@@ -70,6 +70,8 @@
 							<input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Hosts\\Presentation\\Http\\HostsController::CSRF_ID')) }}">
 							<input type="hidden" name="step" value="trust">
 							<input type="hidden" name="fingerprint" value="{{ preparation.scanned.fingerprint }}">
+							{# Barney's keys, and the projects' private files, go to the machine trusted here. #}
+							<twig:Access:Confirm />
 							<twig:Button label="{{ 'settings.hosts.trust.action'|trans }}" />
 						</form>
 					{% else %}
@@ -78,7 +80,7 @@
 				</div>
 			{% else %}
 				<twig:Form:Section title="{{ 'settings.hosts.step.check'|trans }}">
-					<div id="host-check-{{ host.key }}"{% if host.checkingSince %} data-controller="refresh" data-refresh-also="host-facts-{{ host.key }}"{% endif %}>
+					<div id="host-check-{{ host.key }}"{% if host.checkingSince %} data-controller="refresh"{% endif %}>
 						{% if host.checkingSince %}
 							<twig:Working class="mb-3" label="{{ 'settings.hosts.check.running'|trans({name: host.name}) }}" />
 						{% else %}
@@ -95,16 +97,19 @@
 				</twig:Form:Section>
 			{% endif %}
 
-			<twig:Form:Section title="{{ 'settings.hosts.access.title'|trans }}" lead="{{ 'settings.hosts.access.lead'|trans }}">
-				<twig:CopyBlock text="{{ revoke }}" label="{{ 'settings.copy'|trans }}" />
-			</twig:Form:Section>
+			{# How to take Barney's access away belongs with a host that has it, not with the one being installed. #}
+			{% if step > 2 %}
+				<twig:Form:Section title="{{ 'settings.hosts.access.title'|trans }}" lead="{{ 'settings.hosts.access.lead'|trans }}">
+					<twig:CopyBlock text="{{ revoke }}" label="{{ 'settings.copy'|trans }}" />
+				</twig:Form:Section>
+			{% endif %}
 		{% endif %}
 		</div></div>
 		{% endif %}
 
 		<twig:block name="details">
 				{% if host %}
-					<div id="host-facts-{{ host.key }}">
+					<div id="host-facts-{{ host.key }}" data-refresh-also>
 						<twig:Facts :facts="{
 							('settings.hosts.field.address'|trans): {text: host.user ~ '@' ~ host.address ~ ':' ~ host.port, code: true},
 							('settings.hosts.its_key'|trans): host.trustedFingerprint ?? {badge: 'settings.hosts.not_trusted'|trans, state: 'waiting'},

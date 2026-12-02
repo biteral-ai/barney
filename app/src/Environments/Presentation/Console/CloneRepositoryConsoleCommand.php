@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Environments\Presentation\Console;
 
-use App\Environments\Application\Command\CloneRepositoryCommand;
-use App\Environments\Application\Port\ContainerFailure;
+use App\Environments\Application\Command\EnvironmentSteps;
+use App\Environments\Application\Command\StepRunner;
 use App\Environments\Application\Query\EnvironmentView;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
-use App\Shared\Application\Bus\CommandBus;
 use App\Shared\Application\Bus\QueryBus;
 use App\Shared\Domain\Exception\DomainException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
@@ -25,28 +25,30 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final readonly class CloneRepositoryConsoleCommand
 {
 	public function __construct(
-		private CommandBus $commands,
+		private StepRunner $steps,
 		private QueryBus $queries,
 	) {
 	}
 
 	public function __invoke(
 		SymfonyStyle $io,
+		OutputInterface $output,
 		#[Argument('The project\'s key (litmind)')]
 		string $project,
 	): int {
 		try {
-			$output = $this->commands->dispatch(new CloneRepositoryCommand($project));
-		} catch (DomainException|ContainerFailure $failed) {
-			$io->error($failed->getMessage());
+			$failure = $this->steps->now($project, EnvironmentSteps::CLONE, static function (string $chunk) use ($output): void {
+				$output->write($chunk, false, OutputInterface::OUTPUT_RAW);
+			});
+		} catch (DomainException|\InvalidArgumentException $refused) {
+			$failure = $refused->getMessage();
+		}
+		if (null !== $failure) {
+			$io->error($failure);
 
 			return Command::FAILURE;
 		}
-		\assert(\is_string($output));
-		if ('' !== $output) {
-			$io->writeln($output);
-		}
-		if (null !== $this->queries->ask(new ShowEnvironmentQuery($project, false), EnvironmentView::class)->offeredHostKey) {
+		if (null !== $this->queries->ask(new ShowEnvironmentQuery($project), EnvironmentView::class)->offeredHostKey) {
 			$io->warning('Confirm the server\'s key on the project\'s page in Settings, Projects; the repository is then cloned.');
 
 			return Command::SUCCESS;

@@ -52,7 +52,8 @@ deptrac:
     # them names it.
     Access: [Shared, Vendor, Php, AccessApi, StorageApi]
     AccessApi: [Shared, Vendor, Php, Access, StorageApi]
-    Hosts: [Shared, Vendor, Php, HostsApi, StorageApi]
+    # Trusting a host's key asks who the person is (Access' ConfirmIdentityCommand).
+    Hosts: [Shared, Vendor, Php, HostsApi, StorageApi, AccessApi]
     HostsApi: [Shared, Vendor, Php, Hosts, StorageApi]
     # Environments resolve their project by key (Projects' FindProjectByKey), act on their host
     # only through Hosts' WorkHosts port and FindHost query, and get their AI program's install
@@ -72,8 +73,9 @@ deptrac:
     Runs: [Shared, Vendor, Php, RunsApi, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
     RunsApi: [Shared, Vendor, Php, Runs, EnvironmentsApi, InstructionsApi, ProvidersApi, HostsApi, ProjectsApi]
     # A conversation lives on a job of the current project (Jobs, Projects), starts the agent's
-    # turns and shows them (Runs), and names who wrote (Access).
-    Conversations: [Shared, Vendor, Php, ConversationsApi, JobsApi, ProjectsApi, RunsApi, AccessApi]
+    # turns and shows them (Runs), and names who wrote (Access). One can be opened about a step of
+    # the project's environment that stopped, with what the step printed (Environments' ShowEnvironment).
+    Conversations: [Shared, Vendor, Php, ConversationsApi, JobsApi, ProjectsApi, RunsApi, AccessApi, EnvironmentsApi]
     ConversationsApi: [Shared, Vendor, Php, Conversations, JobsApi, ProjectsApi, RunsApi]
     # Connecting another bucket, changing the backups' passphrase and restoring ask the signed-in
     # person to confirm who they are (Access' ConfirmIdentityCommand).

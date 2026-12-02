@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Environments\Application\Command;
 
-use App\Environments\Application\Port\TurnsInProgress;
 use App\Environments\Domain\Environment\EnvironmentBusy;
 use App\Environments\Domain\Environment\EnvironmentRepository;
 use App\Environments\Domain\Environment\Service;
 use App\Shared\Application\Bus\AsCommandHandler;
-use App\Shared\Application\Bus\WorkQueue;
-use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: handles ChooseServicesCommand. The host ports and names the other
@@ -23,9 +20,7 @@ final readonly class ChooseServicesHandler
 	public function __construct(
 		private EnvironmentStep $step,
 		private EnvironmentRepository $environments,
-		private TurnsInProgress $turns,
-		private WorkQueue $work,
-		private Clock $clock,
+		private StepStarter $starter,
 	) {
 	}
 
@@ -54,15 +49,11 @@ final readonly class ChooseServicesHandler
 			}
 		}
 		$added = null === $command->added ? null : new Service($command->added['name'], $command->added['port'], $command->added['names'], $command->added['secure'], exposed: true);
-		$now = $this->clock->now();
-		$environment->chooseServices($command->choices, $added, $command->removed, $ports, $names, $now);
-		if ($command->rebuild && $environment->rebuildNeeded()) {
-			if ($this->turns->isRunning($command->project)) {
-				throw TurnRunning::in($command->project);
-			}
-			$environment->begin(EnvironmentSteps::CREATE, $now);
-			$this->work->queue(new EnvironmentStepWork($command->project, EnvironmentSteps::CREATE));
-		}
+		$environment->chooseServices($command->choices, $added, $command->removed, $ports, $names);
+		$id = $command->rebuild && $environment->rebuildNeeded() ? $this->starter->beginOn($environment, EnvironmentSteps::CREATE) : null;
 		$this->step->save($environment);
+		if (null !== $id) {
+			$this->starter->queueFor($environment, EnvironmentSteps::CREATE, $id);
+		}
 	}
 }

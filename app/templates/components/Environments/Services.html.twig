@@ -1,0 +1,70 @@
+{#
+ # Environments:Services: the services of a project's environment that can be reached from
+ # outside its container: those its Compose file publishes (found at each clone) and those the
+ # owner added, each with its switch, the names it answers to and whether over HTTPS; one to add.
+ # A form of id `services-form`, posted to the project's services; its buttons are the caller's
+ # (the pane's foot, bound by `form`, named `do`: `add` or `save`).
+ #}
+{% props environment, project, token %}
+{% set https = constant('App\\Environments\\Application\\Port\\HostProxy::HTTPS_PORT') %}
+{% set http = constant('App\\Environments\\Application\\Port\\HostProxy::HTTP_PORT') %}
+{% set compose = environment.setups|filter(setup => setup.kind == 'compose')|first %}
+{% set url = path('settings_project_services', {key: project}) %}
+{% for service in environment.services|filter(service => not service.found) %}
+	<form method="post" action="{{ url }}" id="service-remove-{{ loop.index }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="do" value="remove:{{ service.name }}:{{ service.port }}"></form>
+{% endfor %}
+<form method="post" action="{{ url }}" id="services-form">
+	<input type="hidden" name="_token" value="{{ token }}">
+	{% if environment.services is not empty %}
+		<div class="table-responsive mb-4">
+			<table class="table table-vcenter">
+				<thead><tr><th>{{ 'settings.projects.services.service'|trans }}</th><th class="text-end">{{ 'settings.projects.services.port'|trans }}</th><th>{{ 'settings.projects.services.reached'|trans }}</th><th class="w-1">{{ 'settings.projects.services.exposed'|trans }}</th></tr></thead>
+				<tbody>
+					{% set added = 0 %}
+					{% for service in environment.services %}
+						{% set row = 'services[' ~ loop.index0 ~ ']' %}
+						{% if not service.found %}{% set added = added + 1 %}{% endif %}
+						<tr>
+							<td>
+								<input type="hidden" name="{{ row }}[key]" value="{{ service.name }}:{{ service.port }}">
+								<div>{{ service.name }}{% if not service.found %} <twig:Badge text="{{ 'settings.projects.services.added'|trans }}" />{% endif %}</div>
+								{% if not service.found %}<button class="btn btn-ghost-danger btn-sm px-0" type="submit" form="service-remove-{{ added }}">{{ 'settings.remove'|trans }}</button>{% endif %}
+							</td>
+							<td class="text-end font-monospace">{{ service.port }}</td>
+							<td>
+								{% if service.local %}
+									<span class="text-secondary">{{ 'settings.projects.services.local'|trans }}</span>
+								{% else %}
+									{% if service.exposed and service.names is not empty %}
+										{% for name in service.names %}<a href="{{ service.secure ? 'https' : 'http' }}://{{ name }}:{{ service.secure ? https : http }}/" target="_blank" rel="noopener noreferrer">{{ name }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+										<div class="text-secondary small">{{ 'settings.projects.services.by_name'|trans({host: environment.host, port: service.secure ? https : http}) }}</div>
+									{% elseif service.exposed and service.hostPort %}
+										<a class="font-monospace" href="http://{{ environment.hostAddress }}:{{ service.hostPort }}/" target="_blank" rel="noopener noreferrer">{{ environment.host }}:{{ service.hostPort }}</a>
+									{% elseif service.exposed %}
+										<span class="text-secondary">{{ 'settings.projects.services.on_save'|trans }}</span>
+									{% else %}
+										<span class="text-secondary">{{ 'settings.projects.services.not_exposed'|trans }}</span>
+									{% endif %}
+									<details class="mt-1" id="service-names-{{ loop.index }}">
+										<summary class="small text-secondary">{{ 'settings.projects.services.names'|trans }}</summary>
+										<input class="form-control form-control-sm mt-1" name="{{ row }}[names]" value="{{ service.names|join(' ') }}" aria-label="{{ 'settings.projects.services.names'|trans }}" placeholder="docs.example.devel">
+										<label class="form-check mt-1 mb-0"><input class="form-check-input" type="checkbox" name="{{ row }}[secure]" value="1"{{ service.secure ? ' checked' }}><span class="form-check-label small">{{ 'settings.projects.services.secure'|trans }}</span></label>
+									</details>
+								{% endif %}
+							</td>
+							<td><label class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" name="{{ row }}[exposed]" value="1"{{ service.exposed ? ' checked' }}{{ service.local ? ' disabled' }} aria-label="{{ 'settings.projects.services.exposed'|trans }}"></label></td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+	{% endif %}
+
+	<div class="barneyFactsTitle mb-2">{{ compose ? 'settings.projects.services.add_found'|trans({file: compose.file}) : 'settings.projects.services.add'|trans }}</div>
+	<twig:Form:Row>
+		<twig:Field label="{{ 'settings.projects.services.name'|trans }}" name="new[name]" id="field-service-name" :required="false" placeholder="docs" />
+		<twig:Field label="{{ 'settings.projects.services.port'|trans }}" name="new[port]" id="field-service-port" width="short" inputmode="numeric" :required="false" placeholder="8080" />
+	</twig:Form:Row>
+	<twig:Field label="{{ 'settings.projects.services.names'|trans }}" name="new[names]" id="field-service-names" width="wide" :required="false" placeholder="docs.example.devel" help="{{ 'settings.projects.services.names_help'|trans({host: environment.host}) }}" />
+	<twig:Field:Check label="{{ 'settings.projects.services.secure'|trans }}" name="new[secure]" :checked="true" />
+</form>

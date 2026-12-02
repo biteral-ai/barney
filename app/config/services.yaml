@@ -7,6 +7,10 @@ services:
         autowire: true
         autoconfigure: true
 
+    _instanceof:
+        App\Environments\Application\Diagnosis\Symptom:
+            tags: ['barney.environments.symptom']
+
     App\:
         resource: '../src/'
         exclude:
@@ -49,12 +53,14 @@ services:
     App\Access\Application\Port\SecondStep: '@App\Access\Infrastructure\Security\DevelopmentSecondStep'
     App\Access\Application\Port\ConfirmationThrottle: '@App\Access\Infrastructure\Security\LimiterConfirmationThrottle'
     App\Access\Application\Port\Authenticator: '@App\Access\Infrastructure\Security\TotpAuthenticator'
+    App\Access\Application\Port\UsedCodes: '@App\Access\Infrastructure\Security\CacheUsedCodes'
 
     # ── Hosts ──
     App\Hosts\Domain\Host\HostRepository: '@App\Hosts\Infrastructure\Persistence\DoctrineHostRepository'
     App\Hosts\Application\Port\KeyPairs: '@App\Hosts\Infrastructure\Ssh\OpenSshKeyPairs'
     App\Hosts\Application\Port\HostKeyScanner: '@App\Hosts\Infrastructure\Ssh\OpenSshHostKeyScanner'
     App\Hosts\Application\Port\WorkHosts: '@App\Hosts\Infrastructure\Ssh\SshWorkHosts'
+    App\Hosts\Application\Port\HostFiles: '@App\Hosts\Infrastructure\Ssh\SshHostFiles'
     App\Hosts\Application\Port\WorkHostStreams: '@App\Hosts\Infrastructure\Ssh\SshWorkHosts'
 
     # ── Environments ──
@@ -65,6 +71,9 @@ services:
     App\Environments\Application\Port\ContainerFeeds: '@App\Environments\Infrastructure\Docker\DockerContainerFeeds'
     App\Environments\Application\Port\WatchedContainers: '@App\Environments\Infrastructure\Persistence\DoctrineWatchedContainers'
     App\Environments\Application\Port\FiguresStore: '@App\Environments\Infrastructure\Figures\FileFiguresStore'
+    # Every cause Barney knows for a step that stopped (Application/Diagnosis) is asked in turn.
+    App\Environments\Application\Diagnosis\Diagnosis:
+        arguments: { $symptoms: !tagged_iterator barney.environments.symptom }
     App\Environments\Application\Port\TurnsInProgress: '@App\Runs\Infrastructure\Environments\RunsTurnsInProgress'
     App\Providers\Application\Port\ProviderUsers: '@App\Environments\Infrastructure\Usage\EnvironmentsProviderUsers'
     App\Hosts\Application\Port\HostUsers: '@App\Environments\Infrastructure\Usage\EnvironmentsHostUsers'
@@ -104,3 +113,10 @@ when@test:
         App\Tests\Support\StandInProxy:
             public: true
         App\Environments\Application\Port\HostProxy: '@App\Tests\Support\StandInProxy'
+        # The tests' own SSH files: a host removed in a test never deletes this installation's keys.
+        App\Hosts\Infrastructure\Ssh\SshHostFiles:
+            autowire: true
+            arguments: { $folder: '%kernel.project_dir%/var/ssh_test' }
+        # The tests' own figures, never the ones the dev sampler keeps.
+        App\Environments\Infrastructure\Figures\FileFiguresStore:
+            arguments: { $path: '%kernel.project_dir%/var/state/figures_test.json' }

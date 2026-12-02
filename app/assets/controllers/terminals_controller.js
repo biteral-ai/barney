@@ -46,6 +46,17 @@ export default class extends Controller {
 			}
 		};
 		document.addEventListener('visibilitychange', this.onVisible);
+		// Another tab of Barney changed the choices (a tab closed there, the panel folded): they are
+		// this browser's, not this page's, so this page takes them instead of writing its own over them.
+		this.onStorage = (event) => {
+			if (event.key === STORAGE) {
+				this.choices = this.load();
+				this.kept = event.newValue;
+				this.followTarget.checked = this.choices.follow;
+				this.draw();
+			}
+		};
+		window.addEventListener('storage', this.onStorage);
 		this.schedule(this.everyValue);
 	}
 
@@ -53,6 +64,7 @@ export default class extends Controller {
 		clearTimeout(this.timer);
 		this.timer = null;
 		document.removeEventListener('visibilitychange', this.onVisible);
+		window.removeEventListener('storage', this.onStorage);
 	}
 
 	schedule(delay) {
@@ -144,6 +156,10 @@ export default class extends Controller {
 			this.choices.selected = this.latestOf(open);
 		}
 		this.draw();
+		// A tab asked for before the panel had heard of it (Terminals:Show, a step just started).
+		if (this.wanted && this.terminals.has(this.wanted)) {
+			this.reveal({ detail: { key: this.wanted } });
+		}
 	}
 
 	/* The keys of the tabs to show, in the answer's order. */
@@ -311,11 +327,17 @@ export default class extends Controller {
 	reveal(event) {
 		const key = event.detail?.key;
 		if (!this.terminals.has(key)) {
+			// Not heard of yet (its step started a moment ago): shown as soon as it is.
+			this.wanted = key;
+
 			return;
 		}
+		this.wanted = null;
 		delete this.choices.closed[key];
 		this.choices.selected = key;
 		this.choices.collapsed = false;
+		// Asked for by name: shown on this page even where the panel is hidden for good.
+		this.element.classList.add('isAsked');
 		this.draw();
 		this.tabs.get(key)?.querySelector('[role=tab]').focus();
 	}
@@ -359,15 +381,21 @@ export default class extends Controller {
 	}
 
 	save() {
+		const choices = JSON.stringify({
+			closed: this.choices.closed,
+			seen: this.choices.seen,
+			runs: this.choices.runs,
+			follow: this.choices.follow,
+			collapsed: this.choices.collapsed,
+			selected: this.choices.selected,
+		});
+		// Only what changed is written: a page that merely draws does not overwrite another tab's choices.
+		if (choices === this.kept) {
+			return;
+		}
+		this.kept = choices;
 		try {
-			window.localStorage.setItem(STORAGE, JSON.stringify({
-				closed: this.choices.closed,
-				seen: this.choices.seen,
-				runs: this.choices.runs,
-				follow: this.choices.follow,
-				collapsed: this.choices.collapsed,
-				selected: this.choices.selected,
-			}));
+			window.localStorage.setItem(STORAGE, choices);
 		} catch (error) {
 			// No storage: the panel keeps working on this page.
 		}

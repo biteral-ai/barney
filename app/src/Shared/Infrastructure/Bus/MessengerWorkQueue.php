@@ -12,8 +12,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
- * Shared kernel, Infrastructure: WorkQueue on Messenger's work bus, routed to the `work`
- * transport (the database), where the worker picks it up.
+ * Shared kernel, Infrastructure: WorkQueue on Messenger's work bus, routed by what the work is
+ * (config/packages/messenger.yaml) to its transport in the database: `work` (an agent's turn),
+ * `quick` (QuickWork) or `steps` (LongWork), each picked up by its own worker.
  */
 final readonly class MessengerWorkQueue implements WorkQueue
 {

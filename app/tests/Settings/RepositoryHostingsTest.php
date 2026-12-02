@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Settings;
 
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Environments\Application\Query\EnvironmentView;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
@@ -19,6 +17,7 @@ use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
 use App\Tests\Support\Providers;
 use App\Tests\Support\StandInContainers;
+use App\Tests\Support\Steps;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -37,6 +36,7 @@ final class RepositoryHostingsTest extends WebTestCase
 	use FreshLimits;
 	use People;
 	use Providers;
+	use Steps;
 
 	private const string GITHUB_KNOWN_HOSTS = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
 	private const string SERVER_FINGERPRINT = 'SHA256:Q/McUqaeqJiRN7yp4rDrc4OKtoSnxOhnxh1AivHrf9g';
@@ -65,7 +65,7 @@ final class RepositoryHostingsTest extends WebTestCase
 		$this->describe('https://github.com/litmind/litmind-web');
 		self::assertSame('git@github.com:litmind/litmind-web.git', $this->environment()->repository);
 
-		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'clone');
 
 		self::assertSame([], $this->containers->keysRead, 'No key is read from the network for a forge');
 		self::assertSame([self::GITHUB_KNOWN_HOSTS], $this->containers->cloned);
@@ -75,20 +75,20 @@ final class RepositoryHostingsTest extends WebTestCase
 	public function testOnAServerOfOnesOwnNothingIsClonedUntilTheKeyShownIsConfirmed(): void
 	{
 		$this->describe('ssh://git@git.example.com:2222/srv/git/litmind.git');
-		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'clone');
 
-		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'clone');
 		self::assertSame(['git.example.com:2222', 'git.example.com:2222'], $this->containers->keysRead, 'Asked again, the key is read again');
 		self::assertSame([], $this->containers->cloned, 'Nothing is cloned with a key nobody confirmed');
 		self::assertSame('created', $this->environment()->stage);
 		$this->browser->request('GET', '/settings/projects/litmind');
 		self::assertSelectorTextContains('.barneyFacts', self::SERVER_FINGERPRINT);
 
-		$this->post(['action' => 'trust', 'fingerprint' => 'SHA256:2fDUa+HH5IEjsXBxiT4qV2ZtnBY8ccu5PxuB47HwCw4']);
+		$this->post(['fingerprint' => 'SHA256:2fDUa+HH5IEjsXBxiT4qV2ZtnBY8ccu5PxuB47HwCw4']);
 		self::assertSelectorExists('.alert-danger');
 		self::assertSame([], $this->containers->cloned, 'Another fingerprint than the one shown trusts nothing');
 
-		$this->post(['action' => 'trust', 'fingerprint' => self::SERVER_FINGERPRINT]);
+		$this->post(['fingerprint' => self::SERVER_FINGERPRINT]);
 		self::assertResponseRedirects('/settings/projects/litmind');
 		self::assertSame(['[git.example.com]:2222 '.$this->containers->serverKey], $this->containers->cloned);
 		self::assertSame('cloned', $this->environment()->stage);
@@ -97,10 +97,10 @@ final class RepositoryHostingsTest extends WebTestCase
 	public function testAKeyConfirmedIsUsedAgainWithoutReadingIt(): void
 	{
 		$this->describe('git@git.example.com:litmind.git');
-		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
-		$this->post(['action' => 'trust', 'fingerprint' => self::SERVER_FINGERPRINT]);
+		self::runStep('litmind', 'clone');
+		$this->post(['fingerprint' => self::SERVER_FINGERPRINT]);
 
-		self::getContainer()->get(CommandBus::class)->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'clone');
 
 		self::assertSame(['git.example.com:22'], $this->containers->keysRead, 'The key was read once');
 		self::assertSame(['git.example.com '.$this->containers->serverKey, 'git.example.com '.$this->containers->serverKey], $this->containers->cloned);
@@ -110,7 +110,7 @@ final class RepositoryHostingsTest extends WebTestCase
 	{
 		$commands = self::getContainer()->get(CommandBus::class);
 		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', $repository, provider: 'claude'));
-		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
+		self::runStep('litmind', 'create');
 	}
 
 	/**
@@ -119,11 +119,11 @@ final class RepositoryHostingsTest extends WebTestCase
 	private function post(array $fields): void
 	{
 		$token = $this->browser->request('GET', '/settings/projects/litmind')->filter('.workspaceMain form input[name=_token]')->attr('value');
-		$this->browser->request('POST', '/settings/projects/litmind', ['_token' => $token, ...$fields]);
+		$this->browser->request('POST', '/settings/projects/litmind/trust', ['_token' => $token, ...$fields]);
 	}
 
 	private function environment(): EnvironmentView
 	{
-		return self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery('litmind', false), EnvironmentView::class);
+		return self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery('litmind'), EnvironmentView::class);
 	}
 }

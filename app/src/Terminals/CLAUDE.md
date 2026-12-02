@@ -25,6 +25,10 @@ build, clone, setup, start), as a tab per source across the foot of every screen
   browser has not seen start unfolds it on that step's tab; the
   text is drawn as a terminal would (carriage returns, no colour codes) and stays at its end unless
   scrolled up. The person's choices live in the browser (`barney.terminals`). Texts `terminals.*`.
+  Where the panel sits is Page's layout (`assets/controllers/layout_controller.js`, kept in
+  `barney.layout`; `docs/decisions/2026-12-01-panels.md`): at the bottom or on the right of the
+  page's sheet (the button on its bar), sized by its first edge (`PaneEdge`), or hidden for good
+  from Settings, Appearance, in which case only `Terminals:Show` brings it up, for that page.
 - **`Presentation/Twig/Show`** (`<twig:Terminals:Show project="..." />`,
   `templates/components/Terminals/Show.html.twig`, `assets/controllers/terminal_show_controller.js`):
   "Show output" on a project's page, the way back to a tab once closed (with every tab closed the

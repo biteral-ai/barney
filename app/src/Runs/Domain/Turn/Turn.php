@@ -47,6 +47,9 @@ class Turn
 
 	private ?string $failure = null;
 
+	/** When whoever waited for the turn was told how it ended. */
+	private ?\DateTimeImmutable $announcedAt = null;
+
 	/** How hard the program may think, one of its effort levels (checked when queued), or null. */
 	private ?string $effort = null;
 
@@ -145,6 +148,25 @@ class Turn
 		$this->tokens = $tokens;
 		$this->totalTokens = array_sum(array_map(static fn (array $t): int => $t['input'] + $t['output'] + $t['cacheRead'] + $t['cacheWrite'], $tokens));
 		$this->endedAt = $now;
+	}
+
+	/**
+	 * Whoever waited for the turn (its conversation, its job's title) was told how it ended.
+	 */
+	public function announced(\DateTimeImmutable $now): void
+	{
+		if ($this->status()->isOpen()) {
+			throw new \LogicException('A turn still open has nothing to announce.');
+		}
+		$this->announcedAt ??= $now;
+	}
+
+	/**
+	 * Whether the turn ended and nobody was told yet.
+	 */
+	public function awaitsAnnouncing(): bool
+	{
+		return !$this->status()->isOpen() && null === $this->announcedAt;
 	}
 
 	public function id(): TurnId

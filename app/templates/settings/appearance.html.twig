@@ -1,6 +1,7 @@
 {#
  # Settings, Appearance (App\Shared\Presentation\Http\AppearanceController): the theme and the light
- # or dark side, and the typeface of conversations, chosen per browser (appearance_controller.js).
+ # or dark side, and the typeface of conversations, chosen per browser (appearance_controller.js);
+ # where the terminal logs are and the panels' sizes back to their own (layout_controller.js, on Page).
  # Each theme's card is a small picture of Barney drawn in that theme's own colours, each font's a
  # line of a conversation set in it (appearance.css).
  #}
@@ -52,6 +53,17 @@
 						</button>
 					{% endfor %}
 				</div>
+				<h2 class="h3 mb-1 mt-5">{{ 'settings.appearance.terminals.title'|trans }}</h2>
+				<div class="appearanceChoices isThree">
+					{% for place, icon in {bottom: 'tabler:layout-bottombar', right: 'tabler:layout-sidebar-right', hidden: 'tabler:x'} %}
+						<button type="button" class="appearanceChoice" data-layout-target="place" data-action="layout#choose" data-layout-value-param="{{ place }}" aria-pressed="false">
+							{{ ux_icon(icon, {class: 'icon mb-2'}) }}
+							<strong>{{ ('settings.appearance.terminals.' ~ place)|trans }}</strong>
+							<small>{{ ('settings.appearance.terminals.' ~ place ~ '_help')|trans }}</small>
+						</button>
+					{% endfor %}
+				</div>
+				<p class="mt-3"><button type="button" class="btn" data-action="layout#forget">{{ 'settings.appearance.panels.reset'|trans }}</button></p>
 				<p class="text-secondary small mt-4">{{ 'settings.appearance.help'|trans }}</p>
 			</div>
 		</div>

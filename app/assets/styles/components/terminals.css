@@ -3,12 +3,20 @@
  * its own under the page's sheet, after the same gap, on the desktop's background. A bar of tabs
  * with "Follow" and the fold button at its far end, then the shown tab's output in the code
  * typeface, light on dark as a terminal in every theme (--barney-terminal-*), scrolling on its own
- * at a fixed height. Folded, only the bar shows, without "Follow", which only matters unfolded. A tab: its state (a spinner while it runs, the
+ * at the height the person set (`--barney-layout-terminal`). Folded, only the bar shows, without "Follow", which only matters unfolded. A tab: its state (a spinner while it runs, the
  * problem colour's icon when it failed), its title, the accent's dot when it has output not seen
  * yet, and its close button.
  */
-.terminals { flex: none; margin-top: var(--barney-gap); overflow: hidden; }
+.terminals { position: relative; flex: none; margin-top: var(--barney-gap); overflow: hidden; }
 .terminals[hidden] { display: none; }
+/* Hidden for good (Settings, Appearance), until this page asks for it (Terminals:Show). */
+[data-barney-terminals="hidden"] .terminals:not(.isAsked) { display: none; }
+/* Its first edge sizes it: along the top at the bottom of the page, along the left on the right. */
+.terminals .paneEdge.isTerminal { inset: 0 0 auto 0; width: auto; height: 7px; cursor: row-resize; }
+.terminals .paneEdge.isTerminal::after { inset: 2px 30%; }
+.terminals.isCollapsed .paneEdge.isTerminal { display: none; }
+.terminalsDock { display: flex; flex: none; }
+.terminalsDock.isToBottom, .terminals.isCollapsed .terminalsDock { display: none; }
 
 .terminalsBar { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: 0 .75rem; }
 .terminalsTabs { display: flex; flex: 1 1 auto; align-items: stretch; align-self: stretch; gap: .25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -30,7 +38,7 @@
 .terminalsTabFailed[hidden], .terminalsTabRunning[hidden], .terminalsTabNew[hidden] { display: none; }
 .terminalsTabNew { width: 7px; height: 7px; border-radius: 50%; background: var(--tblr-primary); }
 
-.terminalsOutputs { height: 14rem; background: var(--barney-terminal-bg); }
+.terminalsOutputs { height: var(--barney-layout-terminal, 14rem); max-height: calc(100vh - 16rem); background: var(--barney-terminal-bg); }
 .terminals.isCollapsed .terminalsOutputs { display: none; }
 .terminalsOutput { height: 100%; margin: 0; padding: .75rem 1rem; overflow: auto; border: 0; border-radius: 0; background: var(--barney-terminal-bg); color: var(--barney-terminal-text); font-size: .8125rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color-scheme: dark; }
 .terminalsOutput[hidden] { display: none; }
@@ -39,4 +47,25 @@
 
 @media (max-width: 991.98px) {
 	.terminalsOutputs { height: 40vh; }
+	.terminalsDock { display: none; }
+}
+
+/*
+ * Docked on the right (`data-barney-dock="right"` on <html>): a column beside the page's sheet,
+ * as tall as it, its width the person's to set. Folded, it is a narrow strip holding the button
+ * that unfolds it.
+ */
+@media (min-width: 992px) {
+	[data-barney-dock="right"] .isWorkspacePage .page-body { flex-direction: row; }
+	[data-barney-dock="right"] .isWorkspacePage .workspace { min-width: 0; }
+	[data-barney-dock="right"] .terminals { display: flex; flex-direction: column; width: var(--barney-layout-terminal-width, 28rem); margin-top: 0; margin-inline-start: var(--barney-gap); }
+	[data-barney-dock="right"] .terminals[hidden] { display: none; }
+	[data-barney-dock="right"] .terminalsOutputs { flex: 1; height: auto; min-height: 0; max-height: none; }
+	[data-barney-dock="right"] .terminals .paneEdge.isTerminal { inset: 0 auto 0 0; width: 7px; height: auto; cursor: col-resize; }
+	[data-barney-dock="right"] .terminals .paneEdge.isTerminal::after { inset: 30% 2px; }
+	[data-barney-dock="right"] .terminalsDock.isToRight { display: none; }
+	[data-barney-dock="right"] .terminals:not(.isCollapsed) .terminalsDock.isToBottom { display: flex; }
+	[data-barney-dock="right"] .terminals.isCollapsed { width: 2.75rem; }
+	[data-barney-dock="right"] .terminals.isCollapsed .terminalsBar { flex-direction: column; padding: .5rem 0; }
+	[data-barney-dock="right"] .terminals.isCollapsed .terminalsTabs { display: none; }
 }

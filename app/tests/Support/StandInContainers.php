@@ -9,6 +9,7 @@ use App\Environments\Application\Port\ContainerFailure;
 use App\Environments\Application\Port\Detection;
 use App\Environments\Application\Port\EnvironmentSpec;
 use App\Environments\Application\Port\ProjectContainers;
+use App\Environments\Application\Port\StepFollower;
 use App\Environments\Domain\Environment\HostKey;
 use App\Environments\Domain\Environment\NeededFile;
 use App\Environments\Domain\Environment\ProjectSetup;
@@ -55,12 +56,35 @@ final class StandInContainers implements ProjectContainers
 	/** @var list<array<string, string>> the private files each step put in the clone, path to contents */
 	public array $written = [];
 
+	/** Why the Compose file could not be read, when a test says it cannot. */
+	public ?string $composeUnread = null;
+
+	/** How the project's commands end: their exit code and what they print. */
+	public int $exitCode = 0;
+
+	public string $printed = 'done';
+
+	/** Called while a command runs, before it is asked whether it goes on. */
+	public ?\Closure $during = null;
+
+	/** Whether the start command goes on running (a server in the foreground). */
+	public bool $keptRunning = false;
+
+	/** @var list<string> the containers where what the start command left running was ended */
+	public array $endedStarts = [];
+
+	/** @var list<string> the programs the image does not hold */
+	public array $lacks = [];
+
+	/** @var list<string> the containers where what a step left running was ended */
+	public array $ended = [];
+
 	public function __construct()
 	{
 		$this->setups = [new ProjectSetup('make', 'Makefile', 'make init', 'make start', 'make stop')];
 	}
 
-	public function create(EnvironmentSpec $spec, ?callable $onOutput = null): void
+	public function create(EnvironmentSpec $spec, ?StepFollower $follower = null): void
 	{
 		if (null !== $this->failure) {
 			throw new ContainerFailure($this->failure);
@@ -80,7 +104,7 @@ final class StandInContainers implements ProjectContainers
 		return HostKey::fromString($this->serverKey);
 	}
 
-	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?callable $onOutput = null): string
+	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?StepFollower $follower = null): string
 	{
 		$this->cloned[] = $knownHosts;
 
@@ -89,7 +113,12 @@ final class StandInContainers implements ProjectContainers
 
 	public function detect(EnvironmentSpec $spec): Detection
 	{
-		return new Detection($this->setups, $this->services, $this->files, $this->present);
+		return new Detection($this->setups, $this->services, $this->files, $this->present, $this->composeUnread);
+	}
+
+	public function lacking(EnvironmentSpec $spec, array $programs): array
+	{
+		return array_values(array_intersect($programs, $this->lacks));
 	}
 
 	public function writePrivateFiles(EnvironmentSpec $spec, array $files): void
@@ -97,20 +126,43 @@ final class StandInContainers implements ProjectContainers
 		$this->written[] = $files;
 	}
 
-	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun
+	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?StepFollower $follower = null): CommandRun
 	{
 		$this->ran[] = $command;
+		$follower?->heard($this->printed);
+		if (null !== $this->during) {
+			($this->during)();
+		}
+		if (null !== $follower && !$follower->goesOn()) {
+			return new CommandRun(143, $this->printed, stopped: true);
+		}
 
-		return new CommandRun(0, 'done');
+		return new CommandRun($this->exitCode, $this->printed);
 	}
 
-	public function isRunning(EnvironmentSpec $spec): ?bool
+	public function start(EnvironmentSpec $spec, string $command, int $watchSeconds, ?StepFollower $follower = null): CommandRun
 	{
-		return [] === $this->created ? null : true;
+		$this->ran[] = $command;
+		$follower?->heard($this->printed);
+
+		return new CommandRun($this->keptRunning ? 0 : $this->exitCode, $this->printed, keptRunning: $this->keptRunning);
+	}
+
+	public function endStarted(EnvironmentSpec $spec): void
+	{
+		$this->endedStarts[] = $spec->containerName;
+	}
+
+	public function endLeftover(EnvironmentSpec $spec): void
+	{
+		$this->ended[] = $spec->containerName;
 	}
 
 	public function remove(string $hostId, string $projectKey, string $containerName, string $imageName, array $volumes): void
 	{
+		if (null !== $this->failure) {
+			throw new ContainerFailure($this->failure);
+		}
 		$this->removed[] = $containerName;
 	}
 }

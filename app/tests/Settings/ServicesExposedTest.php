@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Settings;
 
 use App\Environments\Application\Command\ChooseServicesCommand;
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Environments\Application\Port\ProxyRoute;
 use App\Environments\Application\Query\EnvironmentView;
@@ -26,6 +24,7 @@ use App\Tests\Support\People;
 use App\Tests\Support\Providers;
 use App\Tests\Support\StandInContainers;
 use App\Tests\Support\StandInProxy;
+use App\Tests\Support\Steps;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,6 +44,7 @@ final class ServicesExposedTest extends WebTestCase
 	use FreshLimits;
 	use People;
 	use Providers;
+	use Steps;
 
 	private KernelBrowser $browser;
 
@@ -134,8 +134,10 @@ final class ServicesExposedTest extends WebTestCase
 		$commands = self::getContainer()->get(CommandBus::class);
 		$commands->dispatch(new AddProjectCommand($key, ucfirst($key)));
 		$commands->dispatch(new ConfigureEnvironmentCommand($key, 'sarge', 'git@github.com:litmind/'.$key.'.git', provider: 'claude'));
-		$commands->dispatch(new CreateEnvironmentCommand($key));
-		$commands->dispatch(new CloneRepositoryCommand($key));
+		self::runStep($key, 'create');
+		self::runStep($key, 'clone');
+		// Its settings, the services among them, show once it is ready.
+		self::runStep($key, 'setup');
 	}
 
 	/**
@@ -144,7 +146,7 @@ final class ServicesExposedTest extends WebTestCase
 	private function post(string $key, array $fields): void
 	{
 		$token = $this->browser->request('GET', '/settings/projects/'.$key.'?tab=services')->filter('.workspaceMain form input[name=_token]')->attr('value');
-		$this->browser->request('POST', '/settings/projects/'.$key, ['_token' => $token, 'action' => 'services', ...$fields]);
+		$this->browser->request('POST', '/settings/projects/'.$key.'/services', ['_token' => $token, ...$fields]);
 	}
 
 	/**
@@ -162,7 +164,7 @@ final class ServicesExposedTest extends WebTestCase
 
 	private function environment(string $key): EnvironmentView
 	{
-		return self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery($key, false), EnvironmentView::class);
+		return self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery($key), EnvironmentView::class);
 	}
 
 	private function hostId(): string

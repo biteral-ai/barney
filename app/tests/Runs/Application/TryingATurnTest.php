@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Runs\Application;
 
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Instructions\Application\Command\WriteInstructionCommand;
@@ -28,6 +26,7 @@ use App\Tests\Providers\Infrastructure\OpencodeGoogleProgramTest;
 use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\StandInContainers;
 use App\Tests\Support\StandInRunner;
+use App\Tests\Support\Steps;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -42,6 +41,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 final class TryingATurnTest extends KernelTestCase
 {
 	use FreshDatabase;
+	use Steps;
 
 	private const string TOKEN = 'sk-ant-oat01-thisisnotarealtokenbutlongenough';
 
@@ -71,8 +71,8 @@ final class TryingATurnTest extends KernelTestCase
 		$commands->dispatch(new \App\Providers\Application\Command\ConfigureProviderCommand('claude', 'claude-code', '2.1.289'));
 		$commands->dispatch(new SetProviderCredentialCommand('claude', 'subscription-token', self::TOKEN));
 		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
-		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$commands->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
 		$commands->dispatch(new WriteInstructionCommand('global', 'rule', 'no-production', 'Never touch production.'));
 		$commands->dispatch(new WriteInstructionCommand('litmind', 'skill', 'deploy', 'Run make deploy.', 'How to deploy'));
 
@@ -132,8 +132,8 @@ final class TryingATurnTest extends KernelTestCase
 		}
 		$commands->dispatch(new SetProviderCredentialCommand('gemini', 'api-key', self::TOKEN));
 		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'gemini'));
-		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$commands->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
 		$commands->dispatch(new WriteInstructionCommand('global', 'rule', 'no-production', 'Never touch production.'));
 		$commands->dispatch(new WriteInstructionCommand('litmind', 'skill', 'deploy', 'Run make deploy.', 'How to deploy'));
 

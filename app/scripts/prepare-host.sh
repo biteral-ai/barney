@@ -12,7 +12,8 @@
 # Docker Engine from Docker's apt repository for that distribution (Docker's own instructions);
 # Sysbox from its release on GitHub, the version pinned here, its file checked against the SHA-256
 # the release publishes. Then it creates the unix user, lets it use Docker, allows Barney's key to
-# talk to Docker and nothing else, and prints the machine's SSH key fingerprint. What is already
+# talk to Docker and nothing else, raises the kernel settings the projects' services need (memory
+# maps, file watchers), and prints the machine's SSH key fingerprint. What is already
 # there is left as it is, so it is safe to run again. It refuses, saying why, a system other than
 # Linux (a Mac runs no Sysbox), a processor other than x86-64 (the AI programs are installed from
 # their x86-64 Linux builds) and a distribution other than Debian or Ubuntu (Sysbox publishes
@@ -73,6 +74,19 @@ grep -qF " ssh-ed25519 $key " "$home/.ssh/authorized_keys" || echo "$key_line" >
 chown "$user:$user" "$home/.ssh/authorized_keys"
 chmod 600 "$home/.ssh/authorized_keys"
 systemctl enable --now ssh >/dev/null 2>&1 || true
+
+# What the projects' own services ask of the kernel, which a container cannot set for itself:
+# room for Elasticsearch's and OpenSearch's memory maps, and enough file watchers for the dev
+# servers of several projects at once. Only ever raised, never lowered.
+raise() {
+	current=$(sysctl -n "$1" 2>/dev/null || echo 0)
+	if [ "$current" -lt "$2" ]; then echo "$1=$2"; fi
+}
+settings=$(raise vm.max_map_count 262144; raise fs.inotify.max_user_watches 524288; raise fs.inotify.max_user_instances 1024)
+if [ -n "$settings" ]; then
+	printf '# Written by Barney (prepare-host.sh): what the services of its projects need.\n%s\n' "$settings" > /etc/sysctl.d/90-barney.conf
+	sysctl --system >/dev/null 2>&1 || true
+fi
 
 echo "Barney: this machine is ready. Its SSH key, to compare with the one Barney shows:"
 ssh-keygen -l -E sha256 -f /etc/ssh/ssh_host_ed25519_key.pub

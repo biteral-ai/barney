@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Runs\Application\Command;
 
+use App\Environments\Application\Command\EnvironmentSteps;
+use App\Environments\Application\Command\StartEnvironmentStepCommand;
 use App\Environments\Application\Query\EnvironmentTarget;
 use App\Providers\Application\Command\RecordSpendingCommand;
 use App\Providers\Application\Command\ReportCredentialCommand;
@@ -29,9 +31,10 @@ use App\Shared\Domain\Time\Clock;
  * step, then comes back after the delay the step answers (TurnStep), so no worker waits on a turn
  * and a worker that stops loses nothing.
  *
- * - A queued turn starts once its environment is free and runs the turn's provider: while the
- *   environment is being rebuilt the step comes back later, an hour at most; an environment left
- *   waiting for a rebuild that failed, or switched to another provider, fails the turn.
+ * - A queued turn starts once its environment is free, runs the turn's provider and holds that
+ *   provider's program: while a step runs there the turn comes back later, an hour at most; an
+ *   image out of date (the program updated while a turn ran) is rebuilt on this turn's asking; a
+ *   rebuild that failed, or another provider chosen since, fails the turn.
  * - A running turn reads what the program printed since the turn's cursor (a piece at a time),
  *   keeps a line per action, and saves. A read that does not reach the container is tried again a
  *   few times before the turn fails; a turn that runs past its time, or prints more than a turn
@@ -105,8 +108,9 @@ final readonly class TurnStepper
 	 */
 	private function begin(Turn $turn, EnvironmentTarget $target, string $runId, callable $prepare): TurnStep
 	{
+		$waitedTooLong = $this->clock->now()->getTimestamp() - $turn->queuedAt()->getTimestamp() > self::MAX_WAIT;
 		if ($target->busy) {
-			if ($this->clock->now()->getTimestamp() - $turn->queuedAt()->getTimestamp() > self::MAX_WAIT) {
+			if ($waitedTooLong) {
 				throw new \RuntimeException('The project\'s environment was busy for more than an hour.');
 			}
 
@@ -115,8 +119,22 @@ final readonly class TurnStepper
 		if ($target->provider !== $turn->provider()) {
 			throw new \RuntimeException('The project no longer uses this AI provider.');
 		}
-		if ($target->rebuildNeeded) {
-			throw new \RuntimeException('The project\'s environment could not be rebuilt: '.($target->lastFailure ?? 'no reason was given.'));
+		if ($target->imageOutdated) {
+			// Its image lacks what this turn needs and nothing is rebuilding it: a rebuild that failed
+			// fails the turn with its reason; otherwise this turn asks for the rebuild and waits for it.
+			if (null !== $target->rebuildFailure) {
+				throw new \RuntimeException('The project\'s environment could not be rebuilt: '.$target->rebuildFailure);
+			}
+			if ($waitedTooLong) {
+				throw new \RuntimeException('The project\'s environment waited more than an hour to be rebuilt.');
+			}
+			try {
+				$this->commands->dispatch(new StartEnvironmentStepCommand($turn->projectKey(), EnvironmentSteps::CREATE));
+			} catch (DomainException) {
+				// Busy since, or another turn still runs there: this one looks again later.
+			}
+
+			return TurnStep::again(self::WAIT);
 		}
 		$prepared = $prepare($target);
 		$this->runner->start($target, $runId, $prepared['files'], $prepared['turn']);
@@ -149,6 +167,12 @@ final readonly class TurnStepper
 		if ('' !== $taken) {
 			$lines = $this->queries->ask(new DescribeProgressQuery($turn->provider(), $taken), ProgressView::class)->lines;
 			$turn->read(\strlen($taken), $lines);
+			$this->turns->save($turn);
+		} elseif (\strlen($read->output) >= self::CHUNK) {
+			// One line longer than a read (a tool's large result): passed over a read at a time, or
+			// the cursor would never move and the turn would only end at its time limit. Its pieces
+			// describe no progress.
+			$turn->read(\strlen($read->output), []);
 			$this->turns->save($turn);
 		}
 		if ($turn->cursor() > self::MAX_JOURNAL) {

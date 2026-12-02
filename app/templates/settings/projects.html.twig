@@ -1,16 +1,32 @@
 {#
- # Settings, Projects, and the wizard of one project's environment
- # (App\Environments\Presentation\Http\ProjectsController). While a step runs on the host, the
- # part showing it refreshes itself (refresh_controller.js) until the step ends.
+ # Settings, Projects, and one project's page (App\Environments\Presentation\Http\ProjectsController,
+ # ProjectStepsController, ProjectSettingsController; docs/decisions/2026-12-01-guided-setup.md).
+ #
+ # Until the project is ready the page is a wizard and nothing else: the steps, what the current
+ # one needs (each line with its own action), and the step's action in the pane's foot, always in
+ # view. Once ready it is the project's settings in tabs, each form's button in the foot. A step
+ # that stopped says why, with what cures it (Environments:Problems). While a step runs on the
+ # host, the part showing it and the foot refresh themselves (refresh_controller.js), never a form;
+ # once what the page is made of changed (`environment.stamp`), the whole page is loaded again.
  #}
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ project ? project.name ~ ' · ' }}{{ 'settings.section.projects'|trans }} · {{ 'settings.title'|trans }}{% endblock %}
 
 {% block body %}
-	{% set token = csrf_token(constant('App\\Environments\\Presentation\\Http\\ProjectsController::CSRF_ID')) %}
+	{% set token = csrf_token(constant('App\\Environments\\Presentation\\Http\\ProjectPage::CSRF_ID')) %}
 	{% set empty_state = project is null and not adding %}
-	<twig:Page active="settings.projects" title="{{ project ? project.name : (adding ? 'settings.projects.new.title'|trans : 'settings.section.projects'|trans) }}" listTitle="{{ 'settings.section.projects'|trans }}" :heading="not empty_state" :withList="not adding">
+	{% set stage = environment ? environment.stage : null %}
+	{% set at = {configured: 1, created: 2, cloned: 3, ready: 4}[stage] ?? 0 %}
+	{% set busy = environment and environment.activity %}
+	{% set failed = environment and environment.lastFailure and not busy %}
+	{% set printed = environment and (environment.activity or environment.activityLog != '') %}
+	{% set kept = environment ? environment.files|filter(file => file.savedAt) : [] %}
+	{% set tabs = {dev: 'settings.projects.tab.dev'|trans, files: 'settings.projects.tab.files'|trans, services: 'settings.projects.tab.services'|trans}|merge(providers is not empty ? {provider: 'settings.projects.tab.provider'|trans} : {}) %}
+	{% set shown = tab in tabs|keys ? tab : 'dev' %}
+	{# What stops the setup before it runs: files its Compose file reads that Barney does not keep, programs its commands call that the image lacks, a command that asks to be root. #}
+	{% set blocking = environment ? environment.missingFiles|merge(environment.foreseen|filter(problem => problem.kind == 'missing-program')|map(problem => problem.subject))|merge(environment.foreseen|filter(problem => problem.kind == 'needs-root')|map(problem => 'settings.projects.setup.root'|trans)) : [] %}
+	<twig:Page active="settings.projects" title="{{ project ? project.name : (adding ? 'settings.projects.new.title'|trans : 'settings.section.projects'|trans) }}" listTitle="{{ 'settings.section.projects'|trans }}" :heading="not empty_state" :withList="not adding" footId="{{ project and environment ? 'project-foot-' ~ project.key : null }}">
 		<twig:block name="actions">
 			<a class="btn btn-ghost-secondary btn-icon" href="{{ path('settings_projects_new') }}" title="{{ 'settings.projects.new.title'|trans }}" aria-label="{{ 'settings.projects.new.title'|trans }}">{{ ux_icon('tabler:plus', {class: 'icon'}) }}</a>
 		</twig:block>
@@ -23,9 +39,12 @@
 			<div class="barneyRows pt-1">
 				{% for each in projects %}
 					{% set summary = summaries[each.key] ?? null %}
-					<twig:Settings:ListItem href="{{ path('settings_project', {key: each.key}) }}" title="{{ each.name }}"
-						line="{{ summary ? ('settings.projects.stage.' ~ (summary.activity ? 'busy.' ~ summary.activity : summary.stage))|trans : 'settings.projects.no_environment'|trans }}"
-						status="{{ summary is null ? 'waiting' : (summary.activity ? 'busy' : (summary.failed ? 'problem' : (summary.stage == 'ready' ? 'ok' : 'waiting'))) }}"
+					{% set line = summary is null ? 'settings.projects.no_environment'|trans
+						: (summary.activity ? ('settings.projects.stage.busy.' ~ summary.activity)|trans
+						: (summary.failed ? ('settings.projects.stage.stopped.' ~ (summary.lastFailureStep ?? 'setup'))|trans
+						: (summary.rebuildNeeded ? 'settings.projects.stage.rebuild'|trans : ('settings.projects.stage.' ~ summary.stage)|trans))) %}
+					<twig:Settings:ListItem href="{{ path('settings_project', {key: each.key}) }}" title="{{ each.name }}" line="{{ line }}"
+						status="{{ summary is null ? 'waiting' : (summary.activity ? 'busy' : (summary.failed ? 'problem' : (summary.stage == 'ready' and not summary.rebuildNeeded ? 'ok' : 'waiting'))) }}"
 						:active="project and project.key == each.key" />
 				{% endfor %}
 			</div>
@@ -48,249 +67,181 @@
 
 		{% if project is null or environment is null %}
 			<twig:Form:Section title="{{ project ? 'settings.projects.environment_title'|trans : null }}" lead="{{ (project ? 'settings.projects.describe.lead' : 'settings.projects.new.lead')|trans }}">
-				<form method="post">
+				<form method="post"{% if project %} action="{{ path('settings_project_environment', {key: project.key}) }}"{% endif %} id="describe-form">
 					<input type="hidden" name="_token" value="{{ token }}">
-					{% if project %}<input type="hidden" name="action" value="describe">{% endif %}
 					<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.repository'|trans }}" name="repository" width="wide" value="{{ form.repository ?? '' }}" help="{{ 'settings.projects.field.repository_help'|trans }}" placeholder="https://github.com/owner/name" /></twig:Form:Row>
 					<twig:Form:Row>
 						<twig:Field:Choice label="{{ 'settings.projects.field.host'|trans }}" name="host" :choices="hosts" value="{{ form.host ?? '' }}" />
 						{% if providers is not empty %}<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers" value="{{ form.provider ?? (providers|keys|first) }}" />{% endif %}
 					</twig:Form:Row>
-					<details class="mb-3">
+					<details class="mb-3" id="describe-more">
 						<summary class="text-secondary small mb-2">{{ 'settings.projects.more'|trans }}</summary>
 						<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.packages'|trans }}" name="packages" width="wide" value="{{ form.packages ?? '' }}" help="{{ 'settings.projects.field.packages_help'|trans }}" :required="false" /></twig:Form:Row>
 						<twig:Form:Row><twig:Field label="{{ 'settings.projects.field.limits'|trans }}" name="limits" width="wide" value="{{ form.limits ?? '' }}" help="{{ 'settings.projects.field.limits_help'|trans }}" :required="false" /></twig:Form:Row>
 					</details>
-					<twig:Form:Actions><twig:Button label="{{ (project ? 'settings.projects.describe.action' : 'settings.projects.new.action')|trans }}" /></twig:Form:Actions>
 				</form>
 			</twig:Form:Section>
 		{% else %}
-			{% set stage = environment.stage %}
-			{% set order = {configured: 1, created: 2, cloned: 3, ready: 4} %}
-			{% set at = order[stage] %}
-			<div id="environment-{{ project.key }}" {% if environment.activity %}data-controller="refresh"{% endif %}>
-				<twig:Steps :steps="[
-					{label: 'settings.projects.step.build'|trans, state: at > 1 ? 'done' : 'current'},
-					{label: 'settings.projects.step.key'|trans, state: at > 2 ? 'done' : (at == 2 ? 'current' : 'todo')},
-					{label: 'settings.projects.step.commands'|trans, state: at > 3 ? 'done' : (at == 3 ? 'current' : 'todo')},
-					{label: 'settings.projects.step.ready'|trans, state: at == 4 ? 'done' : 'todo'},
-				]" />
+			<div id="environment-{{ project.key }}" data-refresh-stamp="{{ environment.stamp }}"{% if busy %} data-controller="refresh"{% endif %}>
+				{% if at < 4 %}
+					<twig:Steps :steps="[
+						{label: 'settings.projects.step.build'|trans, state: at > 1 ? 'done' : (failed ? 'failed' : 'current')},
+						{label: 'settings.projects.step.key'|trans, state: at > 2 ? 'done' : (at == 2 ? (failed ? 'failed' : 'current') : 'todo')},
+						{label: 'settings.projects.step.commands'|trans, state: at == 3 ? (failed ? 'failed' : 'current') : 'todo'},
+						{label: 'settings.projects.step.ready'|trans, state: 'todo'},
+					]" />
+				{% endif %}
 
-				{# What runs now, or the step's own action; the setup is chosen in the Dev environment tab. The output is in the terminal logs panel, which "Show output" opens on this project's tab, even closed. #}
-				{% set printed = environment.activity or environment.activityLog != '' %}
-				<div class="mb-4">
-					{% if environment.activity %}
-						<twig:Working label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ 'settings.projects.running.since'|trans({when: environment.activityStartedAt|ago}) }}" />
-						<div class="mt-3"><twig:Terminals:Show project="{{ project.key }}" /></div>
+				{% if busy %}
+					<twig:Working class="mb-4" label="{{ ('settings.projects.running.' ~ environment.activity)|trans }}" detail="{{ environment.activityQueued ? 'settings.projects.running.queued'|trans : (environment.stopAsked ? 'settings.projects.running.stopping'|trans : 'settings.projects.running.since'|trans({when: environment.activityStartedAt|ago})) }}" />
+				{% elseif failed %}
+					<twig:Environments:Problems :environment="environment" project="{{ project.key }}" token="{{ token }}" provider="{{ at >= 3 and environment.provider ? (providers[environment.provider] ?? null) : null }}"
+						askToken="{{ csrf_token(constant('App\\Conversations\\Presentation\\Http\\PostMessageController::CSRF_ID')) }}" filesHref="{{ at == 4 ? path('settings_project', {key: project.key, tab: 'files'}) : '' }}" />
+				{% endif %}
+
+				{% if environment.rebuildNeeded and not busy and at > 1 %}
+					<twig:Notice tone="warning" text="{{ 'settings.projects.rebuild.waiting'|trans }}" />
+				{% endif %}
+
+				{% if at == 1 and not busy %}
+					<p>{{ 'settings.projects.build.lead'|trans({host: environment.host}) }}</p>
+				{% elseif at == 2 and not busy %}
+					{# Each hosting's own way to add the key; a server of the owner's own has its key compared before anything is cloned. #}
+					{% set hosting = environment.hosting %}
+					{% if environment.deployKeyPage %}
+						<p>{{ 'settings.projects.key.lead'|trans({hosting: ('settings.projects.hosting.' ~ hosting)|trans}) }}</p>
+						<twig:CopyBlock text="{{ environment.deployKey }}" label="{{ 'settings.copy'|trans }}" />
+						<p><a href="{{ environment.deployKeyPage }}" target="_blank" rel="noopener noreferrer">{{ 'settings.projects.key.open'|trans }}</a> · {{ ('settings.projects.key.read_only.' ~ hosting)|trans }}</p>
 					{% else %}
-						{% if environment.lastFailure %}<twig:Notice tone="danger" text="{{ environment.lastFailure }}" />{% endif %}
-						{% if environment.missingFiles is not empty %}<twig:Notice tone="warning" text="{{ 'settings.projects.files.needed'|trans({count: environment.missingFiles|length, files: environment.missingFiles|join(', ')}) }}" />{% endif %}
-						{% if stage == 'configured' %}
-							<p>{{ 'settings.projects.build.lead'|trans({host: environment.host}) }}</p>
-							<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="create"><twig:Button label="{{ 'settings.projects.build.action'|trans }}" /></form>
-						{% elseif stage == 'created' %}
-							{# Each hosting's own way to add the key; a server of the owner's own has its key compared before anything is cloned. #}
-							{% set hosting = environment.hosting %}
-							{% if environment.deployKeyPage %}
-								<p>{{ 'settings.projects.key.lead'|trans({hosting: ('settings.projects.hosting.' ~ hosting)|trans}) }}</p>
-								<twig:CopyBlock text="{{ environment.deployKey }}" label="{{ 'settings.copy'|trans }}" />
-								<p><a href="{{ environment.deployKeyPage }}" target="_blank" rel="noopener noreferrer">{{ 'settings.projects.key.open'|trans }}</a> · {{ ('settings.projects.key.read_only.' ~ hosting)|trans }}</p>
-								<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="clone"><twig:Button label="{{ 'settings.projects.key.action'|trans }}" /></form>
-							{% else %}
-								<p>{{ 'settings.projects.key.own.lead'|trans({user: environment.sshUser, server: environment.sshServer}) }}</p>
-								<twig:CopyBlock text="{{ environment.deployKey }}" label="{{ 'settings.copy'|trans }}" />
-								{% set offered = environment.offeredHostKey %}
-								{% if offered %}
-									<p class="mt-3">{{ 'settings.projects.key.own.compare'|trans({server: environment.sshServer}) }}</p>
-									<twig:Facts :facts="{('settings.projects.key.own.fingerprint'|trans): {text: offered.fingerprint, code: true}}" />
-									<twig:CopyBlock class="mt-3" text="ssh-keygen -lf /etc/ssh/ssh_host_{{ offered.type starts with 'ecdsa' ? 'ecdsa' : (offered.type == 'ssh-rsa' ? 'rsa' : 'ed25519') }}_key.pub" label="{{ 'settings.copy'|trans }}" />
-									<form method="post" class="mt-3"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="trust"><input type="hidden" name="fingerprint" value="{{ offered.fingerprint }}"><twig:Button label="{{ 'settings.projects.key.own.trust'|trans }}" /></form>
-								{% else %}
-									<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="clone"><twig:Button label="{{ 'settings.projects.key.own.read'|trans }}" /></form>
-								{% endif %}
-							{% endif %}
-						{% elseif stage == 'ready' %}
-							<twig:Status text="{{ 'settings.projects.ready'|trans }}" />
-							<div class="d-flex flex-wrap gap-2">
-								{% for action, label in {start: 'start', stop: 'stop', clone: 'fetch', setup: 'setup', create: 'rebuild'} %}
-									{% if action not in ['start', 'stop'] or attribute(environment, action ~ 'Command') %}
-										<form method="post"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="{{ action }}"><button class="btn" type="submit">{{ ('settings.projects.actions.' ~ label)|trans }}</button></form>
-									{% endif %}
-								{% endfor %}
-								{% if printed %}<twig:Terminals:Show project="{{ project.key }}" />{% endif %}
-							</div>
+						<p>{{ 'settings.projects.key.own.lead'|trans({user: environment.sshUser, server: environment.sshServer}) }}</p>
+						<twig:CopyBlock text="{{ environment.deployKey }}" label="{{ 'settings.copy'|trans }}" />
+						{% set offered = environment.offeredHostKey %}
+						{% if offered %}
+							<p class="mt-3">{{ 'settings.projects.key.own.compare'|trans({server: environment.sshServer}) }}</p>
+							<twig:Facts :facts="{('settings.projects.key.own.fingerprint'|trans): {text: offered.fingerprint, code: true}}" />
+							<twig:CopyBlock class="mt-3" text="ssh-keygen -lf /etc/ssh/ssh_host_{{ offered.type starts with 'ecdsa' ? 'ecdsa' : (offered.type == 'ssh-rsa' ? 'rsa' : 'ed25519') }}_key.pub" label="{{ 'settings.copy'|trans }}" />
 						{% endif %}
-						{% if printed and stage != 'ready' %}<div class="mt-3"><twig:Terminals:Show project="{{ project.key }}" /></div>{% endif %}
 					{% endif %}
-				</div>
+				{% elseif at == 3 %}
+					{# What the setup needs, a line each with its own action; plain rows while a step runs (nothing can change then). #}
+					<div class="list-group mb-4" id="private-files">
+						{% set from = environment.commandsFrom %}
+						{% set way = environment.setups|filter(setup => setup.kind == from)|first %}
+						{% if busy %}
+							<twig:Need state="{{ environment.setupCommand ? 'ok' : 'optional' }}" title="{{ environment.setupCommand ?? 'settings.projects.setup.none'|trans }}" :code="environment.setupCommand is not null" detail="{{ environment.setupCommand ? (way ? 'settings.projects.setup.command'|trans({file: way.file}) : 'settings.projects.setup.command_custom'|trans) : null }}" />
+							{% for file in environment.files|filter(file => file.savedAt or file.readBy) %}
+								<twig:Need state="{{ file.savedAt ? 'ok' : 'missing' }}" title="{{ file.path }}" :code="true" detail="{{ file.savedAt ? 'settings.projects.files.kept'|trans : 'settings.projects.files.read_by'|trans({file: file.readBy}) }}" />
+							{% endfor %}
+						{% else %}
+							<twig:Need state="{{ environment.setupCommand ? 'ok' : 'optional' }}" title="{{ environment.setupCommand ?? 'settings.projects.setup.none'|trans }}" :code="environment.setupCommand is not null"
+								detail="{{ environment.setupCommand ? (way ? 'settings.projects.setup.command'|trans({file: way.file}) : 'settings.projects.setup.command_custom'|trans) : (environment.setups is empty ? 'settings.projects.setup.none_detail'|trans : null) }}"
+								action="{{ 'settings.projects.setup.change'|trans }}" id="setup-commands">
+								<twig:Environments:Commands :environment="environment" project="{{ project.key }}" token="{{ token }}" formId="commands-form" :confirm="kept is not empty" :save="true" />
+							</twig:Need>
+							{% for problem in environment.foreseen %}
+								{% set fields = {} %}
+								{% for package in problem.packages %}{% set fields = fields|merge({('packages[' ~ loop.index0 ~ ']'): package}) %}{% endfor %}
+								{% set add = problem.packages is not empty ? {url: path('settings_project_packages', {key: project.key}), token: token, fields: fields} : null %}
+								{% if problem.kind == 'missing-program' %}
+									<twig:Need state="missing" title="{{ problem.subject }}" :code="true" detail="{{ 'settings.projects.setup.program_missing'|trans }}" action="{{ add ? 'settings.projects.setup.add_package'|trans({packages: problem.packages|join(', ')}) : null }}" :post="add" :primary="true" />
+								{% elseif problem.kind == 'needs-root' %}
+									<twig:Need state="missing" title="{{ 'settings.projects.setup.root'|trans }}" detail="{{ 'settings.projects.setup.root_detail'|trans }}" action="{{ add ? 'settings.projects.setup.add_package'|trans({packages: problem.packages|join(', ')}) : null }}" :post="add" :primary="true" />
+								{% elseif problem.kind == 'compose-unread' %}
+									<twig:Need state="missing" title="{{ 'settings.projects.setup.compose_unread'|trans }}" detail="{{ problem.evidence|split("\n")|last }}" />
+								{% endif %}
+							{% endfor %}
+							{% if environment.programs is not empty and environment.foreseen|filter(problem => problem.kind == 'missing-program') is empty %}
+								<twig:Need state="ok" title="{{ 'settings.projects.setup.programs'|trans }}" detail="{{ 'settings.projects.setup.programs_ok'|trans({programs: environment.programs|join(', ')}) }}" />
+							{% endif %}
+							<twig:Environments:Files :environment="environment" project="{{ project.key }}" token="{{ token }}" path="{{ app.request.query.get('path', '') }}" />
+						{% endif %}
+					</div>
+					{# The repository changed since (a fix pushed): fetched again, and looked at again. #}
+					{% if not busy %}<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'clone'}) }}" token="{{ token }}" label="{{ 'settings.projects.actions.fetch'|trans }}" :quiet="true" :small="true" />{% endif %}
+				{% elseif at == 4 %}
+					<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+						<twig:Status class="mb-0 me-auto" text="{{ 'settings.projects.ready'|trans }}" />
+						{% if not busy %}
+							{% if environment.startCommand %}<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'start'}) }}" token="{{ token }}" label="{{ 'settings.projects.actions.start'|trans }}" :quiet="true" :small="true" />{% endif %}
+							{% if environment.stopCommand or environment.startCommand %}<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'stop'}) }}" token="{{ token }}" label="{{ 'settings.projects.actions.stop'|trans }}" :quiet="true" :small="true" />{% endif %}
+							<div class="dropdown">
+								<button type="button" class="btn btn-sm btn-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'settings.projects.actions.more'|trans }}" title="{{ 'settings.projects.actions.more'|trans }}">{{ ux_icon('tabler:dots', {class: 'icon'}) }}</button>
+								<div class="dropdown-menu dropdown-menu-end">
+									<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'clone'}) }}" token="{{ token }}" label="{{ 'settings.projects.actions.fetch'|trans }}" :menu="true" />
+									<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'setup'}) }}" token="{{ token }}" label="{{ 'settings.projects.actions.setup'|trans }}" :menu="true" />
+									<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'create'}) }}" token="{{ token }}" label="{{ 'settings.projects.actions.rebuild'|trans }}" :menu="true" />
+								</div>
+							</div>
+							{% if printed %}<twig:Terminals:Show project="{{ project.key }}" class="btn-sm" />{% endif %}
+						{% endif %}
+					</div>
+				{% endif %}
 			</div>
 
-			{% set tabs = {dev: 'settings.projects.tab.dev'|trans, services: 'settings.projects.tab.services'|trans}|merge(providers is not empty ? {provider: 'settings.projects.tab.provider'|trans} : {}) %}
-			{% set shown = tab in tabs|keys ? tab : 'dev' %}
-			{# Brought up to date with the step while it runs (refresh_controller.js), so the tabs appear once the repository is cloned (Set up on). #}
-			<div id="project-tabs-{{ project.key }}" data-refresh-also>
-			{% if at >= 3 %}
+			{% if at == 4 %}
 				<twig:Tabs :tabs="tabs" active="{{ shown }}" href="{{ path('settings_project', {key: project.key}) }}" />
-
 				{% if shown == 'provider' %}
-					<form method="post">
+					<form method="post" action="{{ path('settings_project_provider', {key: project.key}) }}" id="provider-form">
 						<input type="hidden" name="_token" value="{{ token }}">
-						<input type="hidden" name="action" value="provider">
 						<p class="formSectionLead mb-3">{{ 'settings.projects.provider.lead'|trans }}</p>
 						<twig:Field:Choice label="{{ 'settings.projects.field.provider'|trans }}" name="provider" :choices="providers" value="{{ environment.provider ?? (providers|keys|first) }}" />
-						<twig:Form:Actions><twig:Button label="{{ 'settings.projects.provider.action'|trans }}" /></twig:Form:Actions>
 					</form>
 				{% elseif shown == 'services' %}
-					{% set https = constant('App\\Environments\\Application\\Port\\HostProxy::HTTPS_PORT') %}
-					{% set http = constant('App\\Environments\\Application\\Port\\HostProxy::HTTP_PORT') %}
-					{% set compose = environment.setups|filter(setup => setup.kind == 'compose')|first %}
-					{% for service in environment.services|filter(service => not service.found) %}
-						<form method="post" id="service-remove-{{ loop.index }}"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="services"><input type="hidden" name="do" value="remove:{{ service.name }}:{{ service.port }}"></form>
-					{% endfor %}
-					<form method="post">
-						<input type="hidden" name="_token" value="{{ token }}">
-						<input type="hidden" name="action" value="services">
-						{% if environment.services is not empty %}
-							<div class="table-responsive mb-4">
-								<table class="table table-vcenter">
-									<thead><tr><th>{{ 'settings.projects.services.service'|trans }}</th><th class="text-end">{{ 'settings.projects.services.port'|trans }}</th><th>{{ 'settings.projects.services.reached'|trans }}</th><th class="w-1">{{ 'settings.projects.services.exposed'|trans }}</th></tr></thead>
-									<tbody>
-										{% set added = 0 %}
-										{% for service in environment.services %}
-											{% set row = 'services[' ~ loop.index0 ~ ']' %}
-											{% if not service.found %}{% set added = added + 1 %}{% endif %}
-											<tr>
-												<td>
-													<input type="hidden" name="{{ row }}[key]" value="{{ service.name }}:{{ service.port }}">
-													<div>{{ service.name }}{% if not service.found %} <twig:Badge text="{{ 'settings.projects.services.added'|trans }}" />{% endif %}</div>
-													{% if not service.found %}<button class="btn btn-ghost-danger btn-sm px-0" type="submit" form="service-remove-{{ added }}">{{ 'settings.remove'|trans }}</button>{% endif %}
-												</td>
-												<td class="text-end font-monospace">{{ service.port }}</td>
-												<td>
-													{% if service.local %}
-														<span class="text-secondary">{{ 'settings.projects.services.local'|trans }}</span>
-													{% else %}
-														{% if service.exposed and service.names is not empty %}
-															{% for name in service.names %}<a href="{{ service.secure ? 'https' : 'http' }}://{{ name }}:{{ service.secure ? https : http }}/" target="_blank" rel="noopener noreferrer">{{ name }}</a>{{ not loop.last ? ', ' }}{% endfor %}
-															<div class="text-secondary small">{{ 'settings.projects.services.by_name'|trans({host: environment.host, port: service.secure ? https : http}) }}</div>
-														{% elseif service.exposed and service.hostPort %}
-															<a class="font-monospace" href="http://{{ environment.hostAddress }}:{{ service.hostPort }}/" target="_blank" rel="noopener noreferrer">{{ environment.host }}:{{ service.hostPort }}</a>
-														{% elseif service.exposed %}
-															<span class="text-secondary">{{ 'settings.projects.services.on_save'|trans }}</span>
-														{% else %}
-															<span class="text-secondary">{{ 'settings.projects.services.not_exposed'|trans }}</span>
-														{% endif %}
-														<details class="mt-1">
-															<summary class="small text-secondary">{{ 'settings.projects.services.names'|trans }}</summary>
-															<input class="form-control form-control-sm mt-1" name="{{ row }}[names]" value="{{ service.names|join(' ') }}" aria-label="{{ 'settings.projects.services.names'|trans }}" placeholder="docs.example.devel">
-															<label class="form-check mt-1 mb-0"><input class="form-check-input" type="checkbox" name="{{ row }}[secure]" value="1"{{ service.secure ? ' checked' }}><span class="form-check-label small">{{ 'settings.projects.services.secure'|trans }}</span></label>
-														</details>
-													{% endif %}
-												</td>
-												<td><label class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" name="{{ row }}[exposed]" value="1"{{ service.exposed ? ' checked' }}{{ service.local ? ' disabled' }} aria-label="{{ 'settings.projects.services.exposed'|trans }}"></label></td>
-											</tr>
-										{% endfor %}
-									</tbody>
-								</table>
-							</div>
-						{% endif %}
-
-						<div class="barneyFactsTitle mb-2">{{ compose ? 'settings.projects.services.add_found'|trans({file: compose.file}) : 'settings.projects.services.add'|trans }}</div>
-						<twig:Form:Row>
-							<twig:Field label="{{ 'settings.projects.services.name'|trans }}" name="new[name]" id="field-service-name" :required="false" placeholder="docs" />
-							<twig:Field label="{{ 'settings.projects.services.port'|trans }}" name="new[port]" id="field-service-port" width="short" inputmode="numeric" :required="false" placeholder="8080" />
-						</twig:Form:Row>
-						<twig:Field label="{{ 'settings.projects.services.names'|trans }}" name="new[names]" id="field-service-names" width="wide" :required="false" placeholder="docs.example.devel" help="{{ 'settings.projects.services.names_help'|trans({host: environment.host}) }}" />
-						<twig:Field:Check label="{{ 'settings.projects.services.secure'|trans }}" name="new[secure]" :checked="true" />
-						<twig:Form:Actions>
-							<button class="btn" type="submit" name="do" value="add">{{ 'settings.projects.services.add_action'|trans }}</button>
-							<button class="btn btn-primary" type="submit" name="do" value="save">{{ 'settings.projects.services.save'|trans }}</button>
-						</twig:Form:Actions>
-					</form>
+					<twig:Environments:Services :environment="environment" project="{{ project.key }}" token="{{ token }}" />
+				{% elseif shown == 'files' %}
+					<div class="list-group" id="private-files">
+						<twig:Environments:Files :environment="environment" project="{{ project.key }}" token="{{ token }}" path="{{ app.request.query.get('path', '') }}" />
+					</div>
 				{% else %}
-					{% set found = {} %}
-					{% for setup in environment.setups %}{% set found = found|merge({(setup.kind): setup}) %}{% endfor %}
-
-					{% if environment.missingPackages is not empty %}
-						<twig:Notice tone="warning" text="{{ 'settings.projects.dev.missing'|trans({packages: environment.missingPackages|join(', ')}) }}" />
-						<form method="post" class="mb-4"><input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="action" value="packages"><button class="btn" type="submit">{{ 'settings.projects.dev.add_packages'|trans }}</button></form>
-					{% endif %}
-
-					{# The ways the repository offers, found at its clone, and the owner's own: the one chosen is the one Barney runs. #}
-					{% set choices = {} %}
-					{% for setup in environment.setups %}{% set choices = choices|merge({(setup.kind): {title: ('settings.projects.dev.kind.' ~ setup.kind)|trans, detail: setup.file, code: true}}) %}{% endfor %}
-					{% set choices = choices|merge({custom: {title: 'settings.projects.dev.custom'|trans, detail: 'settings.projects.dev.custom_detail'|trans}}) %}
-					{% set from = environment.commandsFrom in choices|keys ? environment.commandsFrom : 'custom' %}
-					<form method="post" data-controller="switch">
-						<input type="hidden" name="_token" value="{{ token }}">
-						<input type="hidden" name="action" value="commands">
-						<twig:Field:Options label="{{ 'settings.projects.dev.from'|trans }}" name="from" :choices="choices" value="{{ from }}" marked="{{ environment.commandsFrom }}" markLabel="{{ 'settings.projects.dev.in_use'|trans }}" />
-						{% for kind in choices|keys %}
-							{% set own = kind == from %}
-							{% set offered = found[kind] ?? null %}
-							<fieldset class="barneyPanel" data-switch-target="panel" data-switch-for="{{ kind }}"{{ own ? '' : ' hidden disabled' }}>
-								{% for command in ['setup', 'start', 'stop'] %}
-									<twig:Field:Area label="{{ ('settings.projects.field.' ~ command)|trans }}" name="{{ command }}" id="field-{{ command }}-{{ kind }}" value="{{ own ? attribute(environment, command ~ 'Command') : (offered ? attribute(offered, command) : '') }}" rows="1" help="{{ ('settings.projects.field.' ~ command ~ '_help')|trans }}" :required="false" class="form-control font-monospace" />
-								{% endfor %}
-							</fieldset>
-						{% endfor %}
-						<twig:Form:Actions><twig:Button label="{{ (stage == 'cloned' ? 'settings.projects.commands.action' : 'settings.projects.dev.save')|trans }}" /></twig:Form:Actions>
-					</form>
-
-					{# The files the project needs that its repository does not hold, and those Barney keeps for it: sealed, put in the clone at each step, never shown again; replacing one asks who the person is. #}
-					<twig:Form:Section id="private-files" title="{{ 'settings.projects.files.title'|trans }}" lead="{{ 'settings.projects.files.lead'|trans }}">
-						{% if environment.files is not empty %}
-							<div class="list-group mb-3">
-								{% for file in environment.files %}
-									<div class="list-group-item">
-										<div class="d-flex align-items-center gap-2">
-											<span class="font-monospace">{{ file.path }}</span>
-											{% if file.savedAt %}
-												<twig:Badge text="{{ 'settings.projects.files.kept'|trans }}" state="ok" />
-											{% else %}
-												<twig:Badge text="{{ 'settings.projects.files.missing'|trans }}" state="{{ file.readBy ? 'problem' : 'waiting' }}" />
-											{% endif %}
-											{% if file.savedAt %}
-												<twig:Settings:RemoveButton class="btn-sm ms-auto" url="{{ path('settings_project_file_remove', {key: project.key, path: file.path}) }}" token="{{ token }}" title="{{ 'settings.projects.files.remove.title'|trans }}" text="{{ 'settings.projects.files.remove.text'|trans({path: file.path}) }}" action="{{ 'settings.projects.files.remove.action'|trans }}" />
-											{% endif %}
-										</div>
-										<div class="text-secondary small">
-											{%- set why = [] -%}
-											{%- if file.readBy %}{% set why = why|merge(['settings.projects.files.read_by'|trans({file: file.readBy})]) %}{% endif -%}
-											{%- if file.template %}{% set why = why|merge(['settings.projects.files.template'|trans({file: file.template})]) %}{% endif -%}
-											{%- if file.savedAt %}{% set why = why|merge(['settings.projects.files.saved'|trans({when: file.savedAt|ago})]) %}{% endif -%}
-											{{ why|join(' · ') }}
-										</div>
-										<details class="mt-2"{{ file.savedAt or not file.readBy ? '' : ' open' }}>
-											<summary class="small">{{ (file.savedAt ? 'settings.projects.files.replace' : 'settings.projects.files.give')|trans }}</summary>
-											<form method="post" action="{{ path('settings_project_files', {key: project.key}) }}" class="mt-2">
-												<input type="hidden" name="_token" value="{{ token }}">
-												<input type="hidden" name="path" value="{{ file.path }}">
-												<twig:Field:Area label="{{ 'settings.projects.files.contents'|trans }}" name="privateFile" id="field-private-file-{{ loop.index }}" rows="6" help="{{ 'settings.projects.files.contents_help'|trans }}" class="form-control font-monospace" spellcheck="false" autocomplete="off" />
-												{% if file.savedAt %}<twig:Access:Confirm panel="private-file-{{ loop.index }}" />{% endif %}
-												<twig:Form:Actions><twig:Button label="{{ 'settings.projects.files.save'|trans }}" /></twig:Form:Actions>
-											</form>
-										</details>
-									</div>
-								{% endfor %}
-							</div>
-						{% endif %}
-						<details>
-							<summary class="small">{{ 'settings.projects.files.add'|trans }}</summary>
-							<form method="post" action="{{ path('settings_project_files', {key: project.key}) }}" class="mt-2">
-								<input type="hidden" name="_token" value="{{ token }}">
-								<twig:Field label="{{ 'settings.projects.files.path'|trans }}" name="path" id="field-private-file-path" width="wide" placeholder="app/.env" spellcheck="false" />
-								<twig:Field:Area label="{{ 'settings.projects.files.contents'|trans }}" name="privateFile" id="field-private-file-new" rows="6" help="{{ 'settings.projects.files.contents_help'|trans }}" class="form-control font-monospace" spellcheck="false" autocomplete="off" />
-								<twig:Form:Actions><twig:Button label="{{ 'settings.projects.files.save'|trans }}" /></twig:Form:Actions>
-							</form>
-						</details>
-					</twig:Form:Section>
+					{% for problem in environment.foreseen|filter(problem => problem.kind in ['missing-program', 'needs-root'] and problem.packages is not empty) %}
+						{% set fields = {} %}
+						{% for package in problem.packages %}{% set fields = fields|merge({('packages[' ~ loop.index0 ~ ']'): package}) %}{% endfor %}
+						<div class="list-group mb-4"><twig:Need state="missing" title="{{ problem.kind == 'needs-root' ? 'settings.projects.setup.root'|trans : problem.subject }}" :code="problem.kind == 'missing-program'" detail="{{ problem.kind == 'needs-root' ? 'settings.projects.setup.root_detail'|trans : 'settings.projects.setup.program_missing'|trans }}" action="{{ 'settings.projects.setup.add_package'|trans({packages: problem.packages|join(', ')}) }}" :post="{url: path('settings_project_packages', {key: project.key}), token: token, fields: fields}" :primary="true" /></div>
+					{% endfor %}
+					<twig:Environments:Commands :environment="environment" project="{{ project.key }}" token="{{ token }}" formId="commands-form" :confirm="kept is not empty" />
 				{% endif %}
 			{% endif %}
-			</div>
 		{% endif %}
 		</div></div>
 		{% endif %}
+
+		<twig:block name="foot">
+			{% if project is null or environment is null %}
+				{% if not empty_state %}<twig:Button form="describe-form" label="{{ (project ? 'settings.projects.describe.action' : 'settings.projects.new.action')|trans }}" />{% endif %}
+			{% elseif busy %}
+				{% if not environment.stopAsked %}<twig:Form:Action url="{{ path('settings_project_halt', {key: project.key}) }}" token="{{ token }}" label="{{ 'settings.projects.running.halt'|trans }}" :quiet="true" />{% endif %}
+				{% if printed %}<twig:Terminals:Show project="{{ project.key }}" />{% endif %}
+			{% elseif at == 1 %}
+				<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'create'}) }}" token="{{ token }}" label="{{ 'settings.projects.build.action'|trans }}" />
+			{% elseif at == 2 %}
+				{% if environment.rebuildNeeded %}<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'create'}) }}" token="{{ token }}" label="{{ 'settings.projects.rebuild.action'|trans }}" :quiet="true" />{% endif %}
+				{% if environment.deployKeyPage is null and environment.offeredHostKey %}
+					<twig:Form:Action url="{{ path('settings_project_trust', {key: project.key}) }}" token="{{ token }}" label="{{ 'settings.projects.key.own.trust'|trans }}" :fields="{fingerprint: environment.offeredHostKey.fingerprint}" />
+				{% else %}
+					<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'clone'}) }}" token="{{ token }}" label="{{ (environment.deployKeyPage ? 'settings.projects.key.action' : 'settings.projects.key.own.read')|trans }}" />
+				{% endif %}
+			{% elseif at == 3 %}
+				{% if blocking is not empty %}<span class="paneFootNote"><span class="barneyDot isProblem" aria-hidden="true"></span>{{ 'settings.projects.setup.blocked'|trans({count: blocking|length, what: blocking|first}) }}</span>{% endif %}
+				{% if environment.rebuildNeeded %}<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'create'}) }}" token="{{ token }}" label="{{ 'settings.projects.rebuild.action'|trans }}" :quiet="true" />{% endif %}
+				{% set run = (environment.lastFailureStep == 'setup' ? 'settings.projects.setup.run_again' : 'settings.projects.setup.run')|trans %}
+				{% if blocking is not empty %}
+					<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'setup'}) }}" token="{{ token }}" label="{{ 'settings.projects.setup.anyway'|trans }}" :quiet="true" />
+					<button class="btn btn-primary" type="button" disabled>{{ run }}</button>
+				{% else %}
+					<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'setup'}) }}" token="{{ token }}" label="{{ run }}" />
+				{% endif %}
+			{% elseif at == 4 %}
+				{% if environment.rebuildNeeded %}<twig:Form:Action url="{{ path('settings_project_step', {key: project.key, step: 'create'}) }}" token="{{ token }}" label="{{ 'settings.projects.rebuild.action'|trans }}" :quiet="true" />{% endif %}
+				{% if shown == 'provider' %}
+					<twig:Button form="provider-form" label="{{ 'settings.projects.provider.action'|trans }}" />
+				{% elseif shown == 'services' %}
+					<twig:Button form="services-form" name="do" value="add" label="{{ 'settings.projects.services.add_action'|trans }}" :quiet="true" />
+					<twig:Button form="services-form" name="do" value="save" label="{{ 'settings.projects.services.save'|trans }}" />
+				{% elseif shown == 'dev' %}
+					<twig:Button form="commands-form" label="{{ 'settings.projects.dev.save'|trans }}" />
+				{% endif %}
+			{% endif %}
+		</twig:block>
 
 		<twig:block name="details">
 				{% if environment %}
@@ -298,7 +249,7 @@
 						('settings.projects.field.repository'|trans): environment.repository,
 						('settings.projects.field.hosting'|trans): {text: ('settings.projects.hosting.' ~ environment.hosting)|trans, icon: {github: 'simple-icons:github', gitlab: 'simple-icons:gitlab', bitbucket: 'simple-icons:bitbucket'}[environment.hosting] ?? 'tabler:server'},
 						('settings.projects.field.host'|trans): environment.host,
-						('settings.projects.container_label'|trans): {text: environment.container, code: true, badge: ('settings.projects.container.' ~ (environment.running is null ? 'none' : (environment.running ? 'running' : 'stopped')))|trans, state: environment.running is null ? null : (environment.running ? 'ok' : 'problem')},
+						('settings.projects.container_label'|trans): {text: environment.container, code: true, badge: environment.running is null ? null : ('settings.projects.container.' ~ (environment.running ? 'running' : 'stopped'))|trans, state: environment.running ? 'ok' : 'problem'},
 						('settings.projects.field.provider'|trans): environment.provider ? (providers[environment.provider] ?? environment.provider) : 'settings.projects.field.no_provider'|trans,
 						('settings.projects.field.packages'|trans): environment.packages|join(', '),
 						('settings.projects.field.limits'|trans): environment.limits|join(', '),

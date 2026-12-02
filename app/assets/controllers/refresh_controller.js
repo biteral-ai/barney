@@ -9,7 +9,10 @@ import { Controller } from '@hotwired/stimulus';
  * unfolded, a scrolled area (`scroll-end`) they scrolled up in stays where they are, and a notice
  * already shown (inside a `data-refresh-slot`) stays when the fresh copy brings none. Elements of
  * the page marked `data-refresh-also` (with an id) are brought up to date at the same time, so the
- * rest of the page does not lag behind (a job's cost when its turn ends).
+ * rest of the page does not lag behind (a job's cost when its turn ends); never a part that holds
+ * a form, which would lose what is being typed. When the rest of the page must follow a change
+ * this part cannot carry (other panes appear, forms are no longer what the server holds), the part
+ * carries a `data-refresh-stamp`: once the answer's stamp differs, the whole page is loaded again.
  *
  * It waits while the tab is hidden, tries again more slowly when the page does not answer (a
  * restart, a restore), and reloads the whole page when the answer is somewhere else (signed out):
@@ -57,6 +60,12 @@ export default class extends Controller {
 			window.location.reload();
 			return;
 		}
+		// The page is gone (what it showed was removed elsewhere): loaded again, to say so, instead of
+		// asked for again for ever.
+		if (answer.status === 404 || answer.status === 410) {
+			window.location.reload();
+			return;
+		}
 		if (!answer.ok) {
 			this.retry();
 			return;
@@ -65,6 +74,10 @@ export default class extends Controller {
 		const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
 		const fresh = page.getElementById(this.element.id);
 		if (!fresh) {
+			window.location.reload();
+			return;
+		}
+		if ((fresh.dataset.refreshStamp ?? '') !== (this.element.dataset.refreshStamp ?? '')) {
 			window.location.reload();
 			return;
 		}

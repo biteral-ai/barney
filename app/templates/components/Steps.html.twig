@@ -1,13 +1,14 @@
 {#
- # Steps: the steps of a wizard, each done, current or still to come (Tabler `steps`). `steps` is
- # a list of {label, state} where state is done, current or todo. Once every step is done there
- # is nothing left to follow, and it renders nothing.
+ # Steps: the steps of a wizard, each done, current, failed or still to come (Tabler `steps`).
+ # `steps` is a list of {label, state} where state is done, current, failed (the current one, which
+ # did not go through: steps.css) or todo. Once every step is done there is nothing left to follow,
+ # and it renders nothing.
  #}
 {% props steps %}
 {% if steps|filter(step => step.state != 'done')|length %}
-<ol {{ attributes.defaults({class: 'steps steps-counter steps-green mb-4'}) }}>
+<ol {{ attributes.defaults({class: 'steps steps-counter steps-green mb-4 barneySteps'}) }}>
 	{% for step in steps %}
-		<li class="step-item{{ step.state == 'current' ? ' active' }}">{{ step.label }}</li>
+		<li class="step-item{{ step.state in ['current', 'failed'] ? ' active' }}{{ step.state == 'failed' ? ' isFailed' }}"{% if step.state in ['current', 'failed'] %} aria-current="step"{% endif %}>{{ step.label }}{% if step.state == 'failed' %}<span class="visually-hidden"> ({{ 'steps.failed'|trans }})</span>{% endif %}</li>
 	{% endfor %}
 </ol>
 {% endif %}

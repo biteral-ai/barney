@@ -14,6 +14,11 @@ interface MessageRepository
 	public function add(Message $message): void;
 
 	/**
+	 * Whether Barney's message for this turn is kept already (its end was told before).
+	 */
+	public function hasOfTurn(ProjectId $projectId, string $turnId): bool;
+
+	/**
 	 * One job's conversation, oldest first, within its project only.
 	 *
 	 * @return list<Message>

@@ -24,6 +24,11 @@ final readonly class DoctrineMessageRepository implements MessageRepository
 		$this->entities->flush();
 	}
 
+	public function hasOfTurn(ProjectId $projectId, string $turnId): bool
+	{
+		return null !== $this->entities->getRepository(Message::class)->findOneBy(['projectId' => $projectId, 'turnId' => $turnId]);
+	}
+
 	public function ofJob(ProjectId $projectId, string $jobId): array
 	{
 		return array_values($this->entities->getRepository(Message::class)->findBy(['projectId' => $projectId, 'jobId' => $jobId], ['createdAt' => 'ASC']));

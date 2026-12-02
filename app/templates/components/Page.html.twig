@@ -10,29 +10,43 @@
  #   block `titleActions` beside it, for what acts on the item itself: renaming it). A page that draws its own heading
  #   there (a job, whose heading is its title and phases) passes `:heading="false"`; the title is then
  #   only for screen readers. Inside it, Tabler's card parts: an optional `card-header`, then
- #   `card-body workspaceScroll`, then an optional `card-footer`.
+ #   `card-body workspaceScroll`. Block `foot`, when it renders something, is the pane's foot
+ #   under the scrolling part, always in view: the one action of what the pane shows (a form's
+ #   button, bound to its form by `form="<id>"`; a wizard step's), with a note before it for what
+ #   still stops it (`paneFootNote`). No form's main button sits at the end of a scroll. With
+ #   `footId` the foot is brought up to date whenever a part of the page refreshes itself
+ #   (refresh_controller.js): its action follows the work under way (Stop, then what comes next).
  # - The details pane, only when the page's block `details` renders something: facts about what
  #   the main pane shows, with no heading of its own (named only for screen readers). Never help text: what needs explaining is said where it is needed.
  #   Block `detailsFoot` sits at its foot, under the facts: the quiet action that removes what the
  #   page shows (Settings:RemoveButton).
  #
- # - Under the sheet, a sheet of its own across the same width: the terminal logs panel
- #   (Terminals:Panel), while some output from the work hosts is open in it.
+ # - Under the sheet, a sheet of its own across the same width (or beside it, docked on the
+ #   right): the terminal logs panel (Terminals:Panel), while some output from the work hosts is
+ #   open in it.
+ #
+ # The edges between the panes are dragged to size them (PaneEdge, layout_controller.js): the left
+ # column's, the list's, the details', the terminal logs'. What the person chose is kept by their
+ # browser. No pane can be hidden but the terminal logs.
  #
  # It also holds what every screen shares: the
  # dialogs that ask for a name or a confirmation (Dialogs, dialog_controller.js). The Sidebar is
  # given `openJob`, the open job's id, to mark it in the list.
  #}
-{% props title, active, listTitle = null, openJob = null, heading = true, titleIcon = null, withList = true %}
+{% props title, active, listTitle = null, openJob = null, heading = true, titleIcon = null, withList = true, footId = null %}
 {% set details = block('details') is defined ? block('details')|trim : '' %}
 {% set detailsFoot = block('detailsFoot') is defined ? block('detailsFoot')|trim : '' %}
 {% set hasList = withList and block('list') is defined %}
-<div class="page isWorkspacePage" data-controller="dialog">
+{% set foot = block('foot') is defined ? block('foot')|trim : '' %}
+<div class="page isWorkspacePage" data-controller="dialog layout">
 	<twig:Sidebar :active="active" :openJob="openJob" />
+	<twig:PaneEdge edge="sidebar" label="{{ 'page.edge.sidebar'|trans }}" />
 	<div class="page-wrapper">
 		{% if not heading %}<h1 class="visually-hidden">{{ title }}</h1>{% endif %}
 		<div class="page-body">
 			<div class="card workspace barneySheet{{ hasList ? ' hasList' }}{{ details or detailsFoot ? ' hasDetails' }}">
+				{% if hasList %}<twig:PaneEdge edge="list" label="{{ 'page.edge.list'|trans }}" />{% endif %}
+				{% if details or detailsFoot %}<twig:PaneEdge edge="details" label="{{ 'page.edge.details'|trans }}" />{% endif %}
 				{% if hasList %}
 					<section class="workspaceList" aria-label="{{ listTitle ?? title }}">
 						<div class="workspacePaneHeader">
@@ -50,6 +64,7 @@
 						</header>
 					{% endif %}
 					{% block content %}{% endblock %}
+					{% if foot or footId %}<footer class="card-footer paneFoot"{% if footId %} id="{{ footId }}" data-refresh-also{% endif %}{{ foot ? '' : ' hidden' }}>{{ foot|raw }}</footer>{% endif %}
 				</section>
 				{% if details or detailsFoot %}
 					<section class="workspaceDetails" aria-label="{{ 'page.details'|trans }}">

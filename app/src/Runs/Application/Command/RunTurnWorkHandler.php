@@ -5,21 +5,18 @@ declare(strict_types=1);
 namespace App\Runs\Application\Command;
 
 use App\Environments\Application\Query\EnvironmentTarget;
-use App\Runs\Application\Event\TurnEnded;
 use App\Runs\Domain\Turn\Turn;
 use App\Runs\Domain\Turn\TurnId;
 use App\Runs\Domain\Turn\TurnRepository;
-use App\Runs\Domain\Turn\TurnStatus;
 use App\Shared\Application\Bus\AsWorkHandler;
-use App\Shared\Application\Bus\EventBus;
 use App\Shared\Application\Bus\WorkQueue;
 
 /**
  * Runs, Application: does RunTurnWork in the worker: one step of the turn (TurnStepper: it starts
  * once the environment is free, then is read every second, a line per action the agent takes
  * saved so the job's page follows it), then the work queues itself again after the step's delay.
- * Once the turn has ended, finished or failed, it announces TurnEnded. A turn longer than thirty
- * minutes is stopped and fails.
+ * Once the turn has ended, finished or failed, however it ended, its conversation is told
+ * (TurnAnnouncer). A turn longer than thirty minutes is stopped and fails.
  */
 #[AsWorkHandler]
 final readonly class RunTurnWorkHandler
@@ -31,31 +28,32 @@ final readonly class RunTurnWorkHandler
 		private TurnPreparation $preparation,
 		private TurnStepper $stepper,
 		private WorkQueue $work,
-		private EventBus $events,
+		private TurnAnnouncer $announcer,
 	) {
 	}
 
 	public function __invoke(RunTurnWork $work): void
 	{
 		$turn = $this->turns->find(TurnId::fromString($work->turnId));
-		if (null === $turn || !$turn->status()->isOpen()) {
+		if (null === $turn) {
 			return;
 		}
-		$prepare = fn (EnvironmentTarget $target): array => $this->preparation->prepare($target, $turn->projectKey(), $this->runId($turn), $turn->message(), $turn->resumedSessionId(), $this->briefing($work->jobTitle), $turn->effort(), $turn->model());
-		$step = $this->stepper->step($turn, $this->runId($turn), $prepare, self::MAX_SECONDS, $work->failures, false);
-		if (!$step->ended) {
-			$this->work->queue(new RunTurnWork($work->turnId, $work->jobTitle, $step->failures), $step->delay);
+		if (!$turn->status()->isOpen()) {
+			// Ended already (by the sweep, or by a worker that went away before telling): told now.
+			$this->announcer->announce($turn);
 
 			return;
 		}
-		$this->events->publish(new TurnEnded(
-			$turn->id()->toString(),
-			$turn->projectId()->toString(),
-			$turn->job(),
-			TurnStatus::Failed === $turn->status(),
-			TurnStatus::Failed === $turn->status() ? (string) $turn->failure() : (string) $turn->reply(),
-			$turn->totalTokens(),
-		));
+		$prepare = fn (EnvironmentTarget $target): array => $this->preparation->prepare($target, $turn->projectKey(), $this->runId($turn), $turn->message(), $turn->resumedSessionId(), $this->briefing($work->jobTitle), $turn->effort(), $turn->model());
+		try {
+			$step = $this->stepper->step($turn, $this->runId($turn), $prepare, self::MAX_SECONDS, $work->failures, false);
+		} finally {
+			// However the step ended, a turn it closed is told to its conversation.
+			$this->announcer->announce($turn);
+		}
+		if (!$step->ended) {
+			$this->work->queue(new RunTurnWork($work->turnId, $work->jobTitle, $step->failures), $step->delay);
+		}
 	}
 
 	private function runId(Turn $turn): string

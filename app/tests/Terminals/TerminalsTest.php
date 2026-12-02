@@ -67,14 +67,14 @@ final class TerminalsTest extends WebTestCase
 		self::assertSame('running', $terminals[0]['state']);
 		self::assertSame("Cloning into '/work/litmind'...\n", $terminals[0]['text']);
 
-		$this->change('litmind', static fn (Environment $environment) => $environment->end());
+		$this->change('litmind', static fn (Environment $environment) => $environment->finish('step-clone-1', null, [], new \DateTimeImmutable()));
 		self::assertSame('done', $this->live()[0]['state'], 'a step that ended without a failure');
 
 		$this->change('litmind', static function (Environment $environment): void {
-			$environment->begin('setup', new \DateTimeImmutable());
-			$environment->heard("make: *** [init] Error 2\n", new \DateTimeImmutable());
-			$environment->failed('The setup failed.', new \DateTimeImmutable());
-			$environment->end();
+			$environment->begin('setup', 'step-setup-1', new \DateTimeImmutable());
+			$environment->take('step-setup-1', new \DateTimeImmutable());
+			$environment->heard('step-setup-1', "make: *** [init] Error 2\n", new \DateTimeImmutable());
+			$environment->finish('step-setup-1', 'The setup failed.', [], new \DateTimeImmutable());
 		});
 		$terminals = $this->live();
 		self::assertSame('failed', $terminals[0]['state'], 'a step that failed');
@@ -91,7 +91,7 @@ final class TerminalsTest extends WebTestCase
 		self::assertNull($unchanged['text'], 'held already');
 		self::assertSame($version, $unchanged['version']);
 
-		$this->change('litmind', static fn (Environment $environment) => $environment->heard("Step 2/9\n", new \DateTimeImmutable()));
+		$this->change('litmind', static fn (Environment $environment) => $environment->heard('step-clone-1', "Step 2/9\n", new \DateTimeImmutable()));
 		$changed = $this->live(['project:litmind' => $version])[0];
 		self::assertSame("Step 1/9\nStep 2/9\n", $changed['text'], 'what was printed since comes with it');
 		self::assertNotSame($version, $changed['version']);
@@ -122,8 +122,9 @@ final class TerminalsTest extends WebTestCase
 		$container->get(CommandBus::class)->dispatch(new AddProjectCommand($key, ucfirst($key)));
 		$now = new \DateTimeImmutable();
 		$environment = Environment::configure(EnvironmentId::generate(), ProjectId::fromString($this->projectId($key)), $key, 'sarge', null, new Repository(RepositoryHosting::GitHub, new SshAddress('git', 'github.com', 22, 'owner/'.$key.'.git')), [], [], null, null, $now);
-		$environment->begin('clone', $now);
-		$environment->heard($text, $now);
+		$environment->begin('clone', 'step-clone-1', $now);
+		$environment->take('step-clone-1', $now);
+		$environment->heard('step-clone-1', $text, $now);
 		$container->get(EnvironmentRepository::class)->add($environment);
 	}
 

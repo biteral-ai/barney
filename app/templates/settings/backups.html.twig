@@ -21,10 +21,10 @@
 				<form method="post" autocomplete="off">
 					<input type="hidden" name="_token" value="{{ token }}">
 					<input type="hidden" name="action" value="passphrase">
-					{% if backups.hasPassphrase %}<twig:Form:Row><twig:Field label="{{ 'settings.backups.passphrase.current'|trans }}" name="current" type="password" autocomplete="current-password" /></twig:Form:Row>{% endif %}
+					{% if backups.hasPassphrase %}<twig:Form:Row><twig:Field label="{{ 'settings.backups.passphrase.current'|trans }}" name="passphrase_current" type="password" autocomplete="current-password" /></twig:Form:Row>{% endif %}
 					<twig:Form:Row>
 						<twig:Field label="{{ 'settings.backups.passphrase.field'|trans }}" name="passphrase" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" help="{{ 'settings.backups.passphrase.help'|trans({minimum: minimumPassphrase}) }}" />
-						<twig:Field label="{{ 'settings.backups.passphrase.again'|trans }}" name="again" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" />
+						<twig:Field label="{{ 'settings.backups.passphrase.again'|trans }}" name="passphrase_again" type="password" autocomplete="new-password" minlength="{{ minimumPassphrase }}" />
 					</twig:Form:Row>
 					<twig:Access:Confirm />
 					<twig:Form:Actions><twig:Button label="{{ (backups.hasPassphrase ? 'settings.backups.passphrase.change' : 'settings.backups.passphrase.save')|trans }}" /></twig:Form:Actions>

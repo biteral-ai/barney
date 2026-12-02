@@ -56,8 +56,10 @@ three differences in `docs/decisions/2026-11-27-engineering-rules.md`.
 
 The principles are the plugin's standing rules (section "Security and reliability"); this is how
 Barney meets each one, built by the hardening of 2026-11-29
-(`docs/decisions/2026-11-29-hardening.md`). Use these, never a second way around them. No gaps are
-known.
+(`docs/decisions/2026-11-29-hardening.md`) and the review of 2026-12-01
+(`docs/decisions/2026-12-01-review-fixes.md`, which also lists what is left, each the owner's
+call: the provider's credential inside the container, a work host that holds nothing else,
+services published on every interface, HTTPS). Use these, never a second way around them.
 
 - **Escaped**: Twig's autoescape; `|markdown` for an agent's text (`MarkdownExtension`,
   `SafeLinkRenderer`). Never `|raw` on it.
@@ -68,7 +70,9 @@ known.
 - **Forms**: `FormGuard`. `EveryFormNeedsItsTokenTest` reads the router, so a new route is covered
   without touching the test.
 - **Confirmed**: `<twig:Access:Confirm />` in the form, `ConfirmIdentityCommand` in the controller
-  before anything else.
+  before anything else. A code works once (`UsedCodes`, shared with the sign-in). What can show or
+  replace a project's private files asks too (replacing or removing one, changing its commands),
+  and so does trusting a work host's key.
 - **Limited**: a named limiter in `rate_limiter.yaml`; sign-in through `SignInLimiter`.
 - **Scoped**: every read and write takes the project; another project's item is `NotFound`. A new
   write gets its case in `WritesReachTheirOwnProjectTest`. Each project's container has its own
@@ -79,14 +83,20 @@ known.
   shape; an agent's message goes after `--`.
 - **Capped**: `BackupCipher` (encrypted, bound to the backup's name and manifest), the caps in
   `BackupFiles` and `Images`, `TurnStepper::CHUNK` and `MAX_JOURNAL` for what a host prints.
-- **Queued**: `WorkQueue`; long work is a step that queues itself again (`TurnStepper`, `LongWork`
-  on the `steps` transport). A part that refreshes uses `refresh_controller.js` (an `id`,
-  `data-refresh-slot`, `data-refresh-also`), and its controller asks nothing slow of a host on a
-  refresh (`X-Requested-With: refresh`).
-- **Closed**: `TurnStepper` fails, stops (whole process group) and tidies on any failure;
-  `ExpireStaleTurns` sweeps every five minutes; failed messages go to the `failed` transport.
+- **Queued**: `WorkQueue`; a turn is a step that queues itself again (`TurnStepper`); an
+  environment's step is one piece of work on the `steps` transport, followed while it runs
+  (`StepRunner`, `FollowedStep`). A part that refreshes uses `refresh_controller.js` (an `id`,
+  `data-refresh-slot`; `data-refresh-also` on another part to bring up to date, never one holding
+  a form; `data-refresh-stamp` to load the whole page again when it changes), and no page asks a
+  host anything (a container's state comes from the sampler's figures).
+- **Closed**: `TurnStepper` fails, stops (whole process group) and tidies on any failure, and
+  `TurnAnnouncer` always tells its conversation; `ExpireStaleTurns` sweeps every five minutes. An
+  environment's step runs as a process group Barney ends at its time limit, on "Stop" and after
+  `ExpireStaleSteps` (every minute) found its worker gone; a message given twice never runs a step
+  twice. Failed messages go to the `failed` transport.
 - **Atomic**: one command for several aggregates (`AddProjectWithEnvironmentCommand`); a change
-  while in use is refused (`TurnsInProgress`, an environment's `busy`).
+  while in use is refused (`TurnsInProgress`, an environment's `isBusy`: a step asked for or
+  running, under an id only its own work can end).
 - **Tested**: each measure's test is named above or in its context's note.
 - **Clean**: the ports as `AgentProgram` was split (`ProgramRelease`, `ProgramCredentials`,
   `TurnDriver`, `TurnReader`); a shared policy is one class (`CredentialPolicy`), a shared read

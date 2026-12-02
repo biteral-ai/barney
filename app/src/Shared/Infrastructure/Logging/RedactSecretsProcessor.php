@@ -18,8 +18,13 @@ final class RedactSecretsProcessor
 {
 	private const string HIDDEN = '[hidden]';
 
-	/** Keys whose values are never logged, whatever their depth in the record. */
-	private const string SECRET_KEYS = '/^_?(token|password|passphrase|credential|secret|code|recovery_?code|setup_?link|private_?file)s?$/i';
+	/**
+	 * Keys whose values are never logged, whatever their depth in the record: a secret's name
+	 * (`password`, `_token`, `code`...), alone or as the fields that carry one are called
+	 * (`confirm_code`, `_auth_code`, `current_password`, `passphrase_again`, `recovery_codes`).
+	 * A form field holding a secret is named so that it matches.
+	 */
+	private const string SECRET_KEYS = '/^_?((confirm|current|new|auth|recovery|csrf)_?)?(token|password|passphrase|credential|secret|code|setup_?link|private_?file)s?(_?(again|current))?$/iD';
 
 	public function __invoke(LogRecord $record): LogRecord
 	{

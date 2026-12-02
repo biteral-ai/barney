@@ -12,6 +12,7 @@ use App\Hosts\Application\Port\WorkHostStreams;
 use App\Hosts\Domain\Host\Host;
 use App\Hosts\Domain\Host\HostId;
 use App\Hosts\Domain\Host\HostRepository;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -32,16 +33,55 @@ final readonly class SshWorkHosts implements WorkHosts, WorkHostStreams
 	) {
 	}
 
-	public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, #[\SensitiveParameter] array $environment = []): DockerResult
+	public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, #[\SensitiveParameter] array $environment = [], ?callable $goesOn = null): DockerResult
 	{
 		$alias = $this->files->write($this->trusted($hostId));
 
 		$process = new Process(['docker', '-H', 'ssh://'.$alias, ...$arguments], null, ['DOCKER_CLI_HINTS' => 'false', ...$environment], $input, $timeoutSeconds);
-		$process->run(null === $onOutput ? null : static function (string $type, string $chunk) use ($onOutput): void {
+		// A followed command may print without end: its follower gets everything, and only the end
+		// of each stream is kept here, so the worker's memory does not grow with it.
+		$output = '';
+		$errorOutput = '';
+		$follow = null === $onOutput ? null : static function (string $type, string $chunk) use ($onOutput, $process, &$output, &$errorOutput): void {
+			if (Process::ERR === $type) {
+				$errorOutput = substr($errorOutput.$chunk, -DockerResult::FOLLOWED_BYTES);
+			} else {
+				$output = substr($output.$chunk, -DockerResult::FOLLOWED_BYTES);
+			}
+			$process->clearOutput();
+			$process->clearErrorOutput();
 			$onOutput($chunk);
-		});
+		};
+		$stopped = false;
+		try {
+			$process->start($follow);
+			$asked = microtime(true);
+			while (null !== $goesOn && $process->isRunning()) {
+				$process->checkTimeout();
+				if (microtime(true) - $asked >= 1.0) {
+					$asked = microtime(true);
+					if (!$goesOn()) {
+						$process->stop(2);
+						$stopped = true;
+						break;
+					}
+				}
+				usleep(100_000);
+			}
+			$process->wait();
+		} catch (ProcessTimedOutException) {
+			return new DockerResult(DockerResult::TIMED_OUT, null !== $follow ? $output : $process->getOutput(), trim((null !== $follow ? $errorOutput : $process->getErrorOutput())."\n".self::tookTooLong($timeoutSeconds)), timedOut: true);
+		}
+		if (null === $follow) {
+			return new DockerResult((int) $process->getExitCode(), $process->getOutput(), $process->getErrorOutput(), stopped: $stopped);
+		}
 
-		return new DockerResult((int) $process->getExitCode(), $process->getOutput(), $process->getErrorOutput());
+		return new DockerResult((int) $process->getExitCode(), $output, $errorOutput, stopped: $stopped);
+	}
+
+	private static function tookTooLong(int $seconds): string
+	{
+		return $seconds < 120 ? 'It did not end within '.$seconds.' seconds.' : 'It did not end within '.intdiv($seconds, 60).' minutes.';
 	}
 
 	public function open(string $hostId, array $arguments): DockerStream

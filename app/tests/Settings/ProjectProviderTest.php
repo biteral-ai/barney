@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Settings;
 
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Environments\Application\Query\EnvironmentView;
 use App\Environments\Application\Query\ShowEnvironmentQuery;
@@ -23,6 +21,7 @@ use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
 use App\Tests\Support\Providers;
 use App\Tests\Support\StandInContainers;
+use App\Tests\Support\Steps;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -43,6 +42,7 @@ final class ProjectProviderTest extends WebTestCase
 	use FreshLimits;
 	use People;
 	use Providers;
+	use Steps;
 
 	private KernelBrowser $browser;
 
@@ -84,10 +84,10 @@ final class ProjectProviderTest extends WebTestCase
 		$commands = self::getContainer()->get(CommandBus::class);
 		$commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
 		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
-		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$commands->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
 
-		$this->browser->request('POST', '/settings/projects/litmind', ['_token' => $this->token('/settings/projects/litmind'), 'action' => 'provider', 'provider' => 'gemini']);
+		$this->browser->request('POST', '/settings/projects/litmind/provider', ['_token' => $this->token('/settings/projects/litmind'), 'provider' => 'gemini']);
 		self::assertResponseRedirects('/settings/projects/litmind?tab=provider', null, 'Back on its own tab');
 
 		$environment = $this->environment();
@@ -103,8 +103,8 @@ final class ProjectProviderTest extends WebTestCase
 		$commands = self::getContainer()->get(CommandBus::class);
 		$commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
 		$commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
-		$commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$commands->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
 
 		$this->browser->request('POST', '/settings/providers/claude', ['_token' => $this->token('/settings/providers/claude'), 'action' => 'update', 'version' => '9.9.9']);
 

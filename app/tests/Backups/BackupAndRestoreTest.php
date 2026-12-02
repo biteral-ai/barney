@@ -191,6 +191,10 @@ final class BackupAndRestoreTest extends KernelTestCase
 		$this->replaceBody($first.BackupFiles::DATABASE, $original);
 		$this->replaceBody($first.BackupFiles::MANIFEST, str_replace('"schema"', '"schema" ', $this->store->objects[$first.BackupFiles::MANIFEST]['body']));
 		$this->refused($restore, 'A manifest changed');
+		// A manifest rewritten to say the database is not encrypted, beside a database of someone's making.
+		$this->replaceBody($first.BackupFiles::MANIFEST, (string) json_encode(['format' => 1, 'app' => 'Barney']));
+		$this->replaceBody($first.BackupFiles::DATABASE, (string) gzencode('SQLite format 3'.str_repeat("\0", 100)));
+		$this->refused($restore, 'A database nobody encrypted, behind a manifest saying so');
 		self::assertSame([], $steps->taken, 'Nothing changed');
 	}
 

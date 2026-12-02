@@ -17,6 +17,12 @@ interface EnvironmentRepository
 
 	public function remove(Environment $environment): void;
 
+	/**
+	 * Whether the owner asked the environment's running step to stop, as kept now: the worker
+	 * doing the step asks, and another process (the owner's request) wrote it.
+	 */
+	public function stopAsked(Environment $environment): bool;
+
 	public function ofProject(ProjectId $projectId): ?Environment;
 
 	/**

@@ -58,7 +58,9 @@ authenticator app (or a one-time recovery code). Decision: `docs/decisions/2026-
   signed-in person's authenticator shows now, alone (what a stolen session lacks is the phone;
   owner, 2026-11-30, `docs/decisions/2026-11-30-confirming-with-the-code.md`); the password
   instead when `SecondStep` says the installation asks no code (development only). Five tries per
-  15 minutes (`ConfirmationThrottle`). Asked by `Access:Confirm`, a popup the form's own button
+  15 minutes (`ConfirmationThrottle`). A code works once (`UsedCodes`,
+  `Infrastructure/Security/CacheUsedCodes`: the one that signed the person in, which it hears from
+  the security layer, or confirmed something else, is refused for as long as it would be accepted). Asked by `Access:Confirm`, a popup the form's own button
   opens (`confirm_controller.js`), in the forms that could hand Barney over or lose data: inviting
   someone (People), connecting or disconnecting a bucket (Storage), changing the backups'
   passphrase and restoring (Backups). Removing a project, a host or a provider asks only a

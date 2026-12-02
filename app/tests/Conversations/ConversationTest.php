@@ -10,9 +10,7 @@ use App\Conversations\Application\Command\PostMessageCommand;
 use App\Conversations\Application\Command\StartConversationCommand;
 use App\Conversations\Application\Query\ThreadQuery;
 use App\Conversations\Application\Query\ThreadView;
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Jobs\Application\Command\OpenJobCommand;
@@ -27,6 +25,7 @@ use App\Providers\Application\Query\FindProviderQuery;
 use App\Providers\Application\Query\ProviderView;
 use App\Providers\Domain\Provider\ProviderKind;
 use App\Providers\Infrastructure\ClaudeCode\ClaudeCodeProgram;
+use App\Runs\Application\Command\TurnStepper;
 use App\Runs\Application\Port\TurnRunner;
 use App\Runs\Application\Query\JobTurnsQuery;
 use App\Runs\Application\Query\JobTurnsView;
@@ -40,6 +39,7 @@ use App\Shared\Domain\Identifier\ProjectId;
 use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\StandInContainers;
 use App\Tests\Support\StandInRunner;
+use App\Tests\Support\Steps;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -59,6 +59,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 final class ConversationTest extends KernelTestCase
 {
 	use FreshDatabase;
+	use Steps;
 
 	private CommandBus $commands;
 
@@ -99,8 +100,8 @@ final class ConversationTest extends KernelTestCase
 		self::assertInstanceOf(ProjectId::class, $litmind);
 		$this->litmind = $litmind->toString();
 		$this->commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
-		$this->commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$this->commands->dispatch(new CloneRepositoryCommand('litmind'));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
 		$job = $this->commands->dispatch(new OpenJobCommand($this->litmind, 'Scene feed fails for authors without a city', 'sentry'));
 		self::assertInstanceOf(\Stringable::class, $job);
 		$this->job = (string) $job;
@@ -121,6 +122,16 @@ final class ConversationTest extends KernelTestCase
 		self::assertSame(['Read README.md'], $turns->turns[0]->progress);
 		self::assertNotEmpty($this->runner->cleaned, 'The turn\'s folder is removed');
 		self::assertStringContainsString('Scene feed fails for authors without a city', $this->runner->files?->files['instructions.md'] ?? '', 'The agent is told which job it works on');
+	}
+
+	public function testALineLongerThanOneReadDoesNotHoldTheTurnUp(): void
+	{
+		// A tool's result of more than one read, on one line, before the answer.
+		$this->runner->answer = '{"type":"user","message":{"content":[{"type":"tool_result","content":"'.str_repeat('x', TurnStepper::CHUNK + 4096).'"}]}}'."\n".$this->runner->answer;
+
+		$this->commands->dispatch(new PostMessageCommand($this->litmind, 'litmind', $this->job, 'Ada', 'Why does the feed fail?'));
+
+		self::assertSame('Because.', $this->thread()->messages[1]->body, 'The turn reads past the long line and ends on its answer');
 	}
 
 	public function testWhatATurnCostIsAddedToItsProvidersSpending(): void

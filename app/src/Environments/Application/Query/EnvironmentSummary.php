@@ -19,6 +19,7 @@ final readonly class EnvironmentSummary
 		public ?string $lastFailure = null,
 		public bool $rebuildNeeded = false,
 		public ?string $host = null,
+		public ?string $lastFailureStep = null,
 	) {
 	}
 }

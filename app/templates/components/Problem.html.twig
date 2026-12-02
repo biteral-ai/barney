@@ -1,0 +1,16 @@
+{#
+ # Problem: why something stopped, above what it concerns (problem.css): what stopped it
+ # (`title`), the lines that say so as the tool printed them (`evidence`, light on dark like the
+ # terminal logs, their line breaks kept), and in its content what cures it (buttons). `calm`
+ # is for a stop that is nobody's failure (the person stopped it themselves).
+ #}
+{% props title, evidence = null, calm = false %}
+{% set body %}{% block content %}{% endblock %}{% endset %}
+<div {{ attributes.defaults({class: 'barneyProblem' ~ (calm ? ' isCalm'), role: calm ? 'status' : 'alert'}) }}>
+	<span class="barneyProblemMark">{{ ux_icon(calm ? 'tabler:player-stop' : 'tabler:alert-triangle', {class: 'icon', 'aria-hidden': 'true'}) }}</span>
+	<div class="barneyProblemBody">
+		<div class="barneyProblemTitle">{{ title }}</div>
+		{% if evidence %}<pre class="barneyProblemEvidence">{{ evidence }}</pre>{% endif %}
+		{% if body|trim %}<div class="d-flex flex-wrap gap-2">{{ body }}</div>{% endif %}
+	</div>
+</div>

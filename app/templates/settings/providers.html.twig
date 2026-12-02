@@ -48,7 +48,7 @@
 			{% set limitResets = sessionFull ? provider.sessionResetsAt : provider.weeklyResetsAt %}
 			{% set kindName = ('settings.providers.credential.kind.' ~ (provider.credentialKind ?? provider.credentialKinds|first))|trans %}
 			<twig:Form:Section title="{{ 'settings.providers.credential.title'|trans }}">
-				<div id="provider-check-{{ provider.key }}"{% if provider.checkingSince %} data-controller="refresh" data-refresh-also="provider-models-{{ provider.key }}"{% endif %}>
+				<div id="provider-check-{{ provider.key }}"{% if provider.checkingSince %} data-controller="refresh"{% endif %}>
 					{% if refused %}
 						<twig:Notice tone="danger" text="{{ 'settings.providers.credential.refused'|trans({name: provider.name, kind: 'subscription-token' == provider.credentialKind ? 'token' : 'key', when: provider.credentialRefusedAt|date('Y-m-d H:i', 'UTC'), why: provider.credentialProblem ?? 'none'}) }}" />
 					{% elseif provider.checkingSince %}
@@ -84,7 +84,7 @@
 				{% endif %}
 			</twig:Form:Section>
 
-			<div id="provider-models-{{ provider.key }}">
+			<div id="provider-models-{{ provider.key }}" data-refresh-also>
 				{% if provider.models is not empty %}
 					<twig:Form:Section title="{{ 'settings.providers.models.title'|trans }}">
 						<twig:Providers:Models :models="provider.models" />

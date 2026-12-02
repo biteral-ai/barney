@@ -4,7 +4,8 @@
  * Settings, the week's use and who is signed in. It folds into a rail (at the end of this file). Wider than Tabler's default, since job titles live there.
  * "Needs you" uses the waiting colour, which in every theme means only that.
  */
-.isWorkspacePage { --tblr-sidebar-width: 18.5rem; }
+/* Its width is the person's to set (PaneEdge, `--barney-layout-sidebar`). */
+.isWorkspacePage { --tblr-sidebar-width: var(--barney-layout-sidebar, 18.5rem); }
 @media (min-width: 992px) {
 	.barneySidebar.navbar-vertical.navbar-expand-lg .navbar-collapse { display: flex; flex-direction: column; gap: var(--barney-gap); min-height: 0; padding: 0 var(--barney-gap) var(--barney-gap); overflow: visible; }
 	.barneySidebar > .container-fluid { height: 100%; min-height: 0; }
@@ -126,9 +127,9 @@
 	[data-barney-sidebar="rail"] .barneySidebar.navbar-vertical.navbar-expand-lg { width: 4.5rem; overflow: clip; }
 	[data-barney-sidebar="rail"] .barneySidebar > .container-fluid { width: 4.5rem; }
 	[data-barney-sidebar="rail"] .barneySidebar.navbar-vertical.navbar-expand-lg.isPeek,
-	[data-barney-sidebar="rail"][data-barney-peek] .barneySidebar.navbar-vertical.navbar-expand-lg { width: 18.5rem; box-shadow: 1px 0 0 var(--tblr-border-color), .5rem 0 2rem rgba(var(--tblr-body-color-rgb), .14); }
+	[data-barney-sidebar="rail"][data-barney-peek] .barneySidebar.navbar-vertical.navbar-expand-lg { width: var(--barney-layout-sidebar, 18.5rem); box-shadow: 1px 0 0 var(--tblr-border-color), .5rem 0 2rem rgba(var(--tblr-body-color-rgb), .14); }
 	[data-barney-sidebar="rail"] .barneySidebar.isPeek > .container-fluid,
-	[data-barney-sidebar="rail"][data-barney-peek] .barneySidebar > .container-fluid { width: 18.5rem; }
+	[data-barney-sidebar="rail"][data-barney-peek] .barneySidebar > .container-fluid { width: var(--barney-layout-sidebar, 18.5rem); }
 	[data-barney-sidebar="rail"] .sidebarTop .sidebarFold { display: none; }
 	[data-barney-sidebar="rail"] .sidebarTop .sidebarUnfold { display: inline-flex; }
 

@@ -1,0 +1,12 @@
+{#
+ # Form:Action: one action as a button of its own: a form holding only the page's token, what the
+ # action needs (`fields`, name to value, sent hidden) and its button, posted to `url`. The main
+ # action (Tabler `btn-primary`) unless `quiet`; smaller when `small`; a line of a menu when
+ # `menu` (inside Tabler's `dropdown-menu`). Other attributes land on the button (`disabled`).
+ #}
+{% props url, token, label, fields = {}, quiet = false, small = false, menu = false %}
+<form method="post" action="{{ url }}" class="{{ menu ? '' : 'd-inline-flex' }}">
+	<input type="hidden" name="_token" value="{{ token }}">
+	{% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+	<button {{ attributes.defaults({class: menu ? 'dropdown-item' : ('btn' ~ (quiet ? '' : ' btn-primary') ~ (small ? ' btn-sm')), type: 'submit'}) }}>{{ label }}</button>
+</form>

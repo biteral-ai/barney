@@ -10,6 +10,11 @@
  # it until its source runs again or Terminals:Show asks for it (`terminals:show` on the window);
  # with no tab open the panel is hidden. The tab's markup is the `template` below, cloned by the
  # script.
+ #
+ # Where it sits is the person's to choose (layout_controller.js, kept by their browser): at the
+ # bottom or on the right of the page's sheet (the button on its bar), its height or width dragged
+ # by its first edge (PaneEdge), or hidden for good (Settings, Appearance), in which case only
+ # Terminals:Show brings it up, for that page.
  #}
 {% if this.shown %}
 <section class="card barneySheet terminals" aria-label="{{ 'terminals.title'|trans }}" hidden
@@ -18,12 +23,15 @@
 	data-terminals-snapshot-value="{{ this.snapshot|json_encode }}"
 	data-terminals-url-value="{{ path('terminals_live') }}"
 	data-terminals-every-value="{{ this.pollMilliseconds }}">
+	<twig:PaneEdge edge="terminal" label="{{ 'page.edge.terminal'|trans }}" />
 	<div class="terminalsBar">
 		<div class="terminalsTabs" role="tablist" aria-label="{{ 'terminals.title'|trans }}" data-terminals-target="tabs"></div>
 		<label class="form-check form-switch terminalsFollow">
 			<input class="form-check-input" type="checkbox" role="switch" data-terminals-target="follow" data-action="terminals#follow">
 			<span class="form-check-label">{{ 'terminals.follow'|trans }}</span>
 		</label>
+		<span class="terminalsDock isToRight"><twig:IconButton icon="tabler:layout-sidebar-right" label="{{ 'terminals.dock.right'|trans }}" data-action="layout#dock" /></span>
+		<span class="terminalsDock isToBottom"><twig:IconButton icon="tabler:layout-bottombar" label="{{ 'terminals.dock.bottom'|trans }}" data-action="layout#dock" /></span>
 		<span class="terminalsFold" data-terminals-target="collapse"><twig:IconButton icon="tabler:chevron-down" label="{{ 'terminals.collapse'|trans }}" aria-controls="terminals-outputs" data-action="terminals#collapse" /></span>
 		<span class="terminalsFold" data-terminals-target="expand" hidden><twig:IconButton icon="tabler:chevron-up" label="{{ 'terminals.expand'|trans }}" aria-controls="terminals-outputs" data-action="terminals#expand" /></span>
 	</div>

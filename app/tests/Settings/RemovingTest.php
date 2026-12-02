@@ -6,9 +6,7 @@ namespace App\Tests\Settings;
 
 use App\Access\Infrastructure\Security\PersonUserProvider;
 use App\Conversations\Application\Command\PostMessageCommand;
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Instructions\Application\Command\WriteInstructionCommand;
@@ -29,6 +27,7 @@ use App\Tests\Support\People;
 use App\Tests\Support\Providers;
 use App\Tests\Support\StandInContainers;
 use App\Tests\Support\StandInRunner;
+use App\Tests\Support\Steps;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -48,6 +47,7 @@ final class RemovingTest extends WebTestCase
 	use FreshLimits;
 	use People;
 	use Providers;
+	use Steps;
 
 	private KernelBrowser $browser;
 
@@ -79,8 +79,8 @@ final class RemovingTest extends WebTestCase
 			\assert($id instanceof ProjectId);
 			$this->{$key} = $id->toString();
 			$commands->dispatch(new ConfigureEnvironmentCommand($key, 'sarge', 'git@github.com:litmind/'.$key.'.git', provider: 'claude'));
-			$commands->dispatch(new CreateEnvironmentCommand($key));
-			$commands->dispatch(new CloneRepositoryCommand($key));
+			self::runStep($key, 'create');
+			self::runStep($key, 'clone');
 			$job = $commands->dispatch(new OpenJobCommand($id->toString(), 'The feed fails', 'sentry'));
 			\assert($job instanceof \Stringable);
 			$commands->dispatch(new PostMessageCommand($id->toString(), $key, (string) $job, 'Ada', 'Why does the feed fail?'));

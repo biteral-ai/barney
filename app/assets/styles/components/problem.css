@@ -1,0 +1,14 @@
+/*
+ * Component Problem: a framed account of why something stopped, in the problem colour (calm: the
+ * border's own), the evidence as a terminal would show it.
+ */
+.barneyProblem { display: flex; gap: .75rem; margin-bottom: 1.5rem; padding: 1rem; border: var(--tblr-border-width) solid color-mix(in srgb, var(--tblr-red) 35%, transparent); border-radius: var(--tblr-border-radius); background: color-mix(in srgb, var(--tblr-red) 6%, var(--tblr-bg-surface)); }
+.barneyProblem.isCalm { border-color: var(--tblr-border-color); background: var(--tblr-bg-surface-secondary); }
+.barneyProblemMark { display: inline-flex; flex: none; color: var(--tblr-red); }
+.barneyProblem.isCalm .barneyProblemMark { color: var(--tblr-secondary-color); }
+.barneyProblemMark .icon { width: 1.25rem; height: 1.25rem; margin: 0; }
+.barneyProblemBody { flex: 1; min-width: 0; }
+.barneyProblemTitle { font-weight: var(--tblr-font-weight-semibold); overflow-wrap: anywhere; }
+.barneyProblemTitle:not(:last-child) { margin-bottom: .5rem; }
+.barneyProblemEvidence { max-height: 9rem; margin: 0 0 .75rem; padding: .5rem .75rem; overflow: auto; border: 0; border-radius: 6px; background: var(--barney-terminal-bg); color: var(--barney-terminal-text); font-size: .8125rem; line-height: 1.5; white-space: pre-wrap; color-scheme: dark; }
+.barneyProblemEvidence:last-child { margin-bottom: 0; }

@@ -9,7 +9,6 @@ use App\Environments\Domain\Environment\EnvironmentRepository;
 use App\Projects\Application\Event\ProjectRemoving;
 use App\Shared\Application\Bus\AsEventHandler;
 use App\Shared\Domain\Identifier\ProjectId;
-use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: a project is not removed while a step runs in its environment (a
@@ -18,10 +17,8 @@ use App\Shared\Domain\Time\Clock;
 #[AsEventHandler]
 final readonly class ProjectRemovingHandler
 {
-	public function __construct(
-		private EnvironmentRepository $environments,
-		private Clock $clock,
-	) {
+	public function __construct(private EnvironmentRepository $environments)
+	{
 	}
 
 	/**
@@ -30,7 +27,7 @@ final readonly class ProjectRemovingHandler
 	public function __invoke(ProjectRemoving $event): void
 	{
 		$environment = $this->environments->ofProject(ProjectId::fromString($event->projectId));
-		if (null !== $environment && $environment->isBusy($this->clock->now())) {
+		if (null !== $environment && $environment->isBusy()) {
 			throw EnvironmentBusy::with((string) $environment->activity());
 		}
 	}

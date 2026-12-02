@@ -24,6 +24,9 @@ use App\Hosts\Application\Port\WorkHosts;
 final readonly class DockerHostProxy implements HostProxy
 {
 	public const string CONTAINER = 'barney-proxy';
+
+	/** The label only the proxy's container carries. */
+	public const string LABEL = 'barney.proxy';
 	public const string IMAGE = 'nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3';
 
 	public function __construct(private WorkHosts $hosts)
@@ -33,6 +36,11 @@ final readonly class DockerHostProxy implements HostProxy
 	public function route(string $hostId, array $routes): void
 	{
 		$exists = $this->hosts->docker($hostId, ['container', 'inspect', '--format', '{{json .NetworkSettings.Networks}}', self::CONTAINER], null, 30);
+		// Only a container Barney made as the proxy is touched: one of that name that is something
+		// else is never removed, joined to a project's network, or given a configuration.
+		if ($exists->succeeded() && '1' !== trim($this->hosts->docker($hostId, ['container', 'inspect', '--format', '{{index .Config.Labels "'.self::LABEL.'"}}', self::CONTAINER], null, 30)->output)) {
+			throw new ContainerFailure('A container called '.self::CONTAINER.' on the host is not Barney\'s proxy; remove or rename it.');
+		}
 		if ([] === $routes) {
 			if ($exists->succeeded()) {
 				$this->must($hostId, ['rm', '--force', self::CONTAINER], 'The proxy could not be removed');
@@ -41,7 +49,7 @@ final readonly class DockerHostProxy implements HostProxy
 			return;
 		}
 		if (!$exists->succeeded()) {
-			$this->must($hostId, ['run', '--detach', '--name', self::CONTAINER, '--restart', 'unless-stopped', '--label', 'barney.proxy=1',
+			$this->must($hostId, ['run', '--detach', '--name', self::CONTAINER, '--restart', 'unless-stopped', '--label', self::LABEL.'=1',
 				'--publish', self::HTTPS_PORT.':'.self::HTTPS_PORT, '--publish', self::HTTP_PORT.':'.self::HTTP_PORT, self::IMAGE], 'The proxy could not be started', 300);
 		}
 		$joined = array_keys((array) json_decode($exists->succeeded() ? $exists->output : '{}', true));

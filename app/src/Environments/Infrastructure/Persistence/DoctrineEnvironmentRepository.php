@@ -35,6 +35,18 @@ final readonly class DoctrineEnvironmentRepository implements EnvironmentReposit
 		$this->entities->flush();
 	}
 
+	public function stopAsked(Environment $environment): bool
+	{
+		// Read from the table, never from the copy this process holds: another one writes it.
+		return (bool) $this->entities->createQueryBuilder()
+			->select('environment.stopAsked')
+			->from(Environment::class, 'environment')
+			->where('environment.id = :id')
+			->setParameter('id', $environment->id(), 'environment_id')
+			->getQuery()
+			->getSingleScalarResult();
+	}
+
 	public function ofProject(ProjectId $projectId): ?Environment
 	{
 		return $this->entities->getRepository(Environment::class)->findOneBy(['projectId' => $projectId]);

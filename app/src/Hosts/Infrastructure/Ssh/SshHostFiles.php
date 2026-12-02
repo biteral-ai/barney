@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Hosts\Infrastructure\Ssh;
 
+use App\Hosts\Application\Port\HostFiles;
 use App\Hosts\Domain\Host\Host;
 use App\Shared\Application\Port\Secrets;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -15,9 +16,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * trusted) and `hosts/<key>.conf` (the `Host barney-host-<key>` block, read through the `Include`
  * the image puts in /etc/ssh/ssh_config.d/barney.conf). A probe of a host not trusted yet gets its
  * own `barney-probe-<key>` block and `<key>.probe_known_hosts`, so it never goes through the
- * trusted alias.
+ * trusted alias. A removed host's files are deleted (forget()).
  */
-final readonly class SshHostFiles
+final readonly class SshHostFiles implements HostFiles
 {
 	public function __construct(
 		private Secrets $secrets,
@@ -58,11 +59,26 @@ final readonly class SshHostFiles
 			"\tPasswordAuthentication no",
 			"\tKbdInteractiveAuthentication no",
 			"\tServerAliveInterval 15",
-			...($probe ? ["\tConnectTimeout 10"] : ["\tControlMaster auto", "\tControlPath ".$keys.'/%C.sock', "\tControlPersist 60"]),
+			// The shared connection's socket stays in this container's own /tmp: Barney's services
+			// share the folder of keys, and a connection one of them opened would be cut for the
+			// others when it restarts (the sampler does, every hour), mid-build.
+			...($probe ? ["\tConnectTimeout 10"] : ["\tConnectTimeout 20", "\tControlMaster auto", "\tControlPath ".sys_get_temp_dir().'/barney-ssh-%C.sock', "\tControlPersist 60"]),
 			'',
 		]));
 
 		return $alias;
+	}
+
+	public function forget(string $hostKey): void
+	{
+		if (1 !== preg_match('/^[a-z][a-z0-9-]{0,39}$/D', $hostKey)) {
+			throw new \InvalidArgumentException('Not a host\'s key.');
+		}
+		foreach (['/keys/'.$hostKey, '/keys/'.$hostKey.'.known_hosts', '/keys/'.$hostKey.'.probe_known_hosts', '/hosts/'.$hostKey.'.conf', '/hosts/'.$hostKey.'.probe.conf'] as $file) {
+			if (is_file($this->folder.$file) && !unlink($this->folder.$file)) {
+				throw new \RuntimeException('Could not delete '.$this->folder.$file.'.');
+			}
+		}
 	}
 
 	private function directory(string $path): void

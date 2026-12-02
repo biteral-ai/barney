@@ -19,6 +19,11 @@ dialog:
 
 page:
     details: Details
+    edge:
+        sidebar: Width of the left column
+        list: Width of the list
+        details: Width of the details
+        terminal: Size of the terminal logs
 
 terminals:
     title: Terminal logs
@@ -28,6 +33,9 @@ terminals:
     close: Close
     show: Show output
     new_output: New output
+    dock:
+        right: Move to the right
+        bottom: Move to the bottom
     state:
         running: Running
         failed: Failed
@@ -178,6 +186,8 @@ job:
         queued: Waiting for the worker...
         working: Barney is working on it
         since: 'for {when}'
+        about_step:
+            body: "The {step} step of this project's environment stopped: {failure}\n\nThe end of what it printed:\n\n```\n{output}\n```\n\nRead the repository (its README, its Makefile or scripts, its Compose file) and tell me why it stopped and what this environment lacks: Debian packages to add to its image, files the repository does not hold, or another command to set it up, start it and stop it with. Change nothing."
         write: Write to Barney
         write_help: Barney reads the repository. It changes nothing yet.
         did:
@@ -361,6 +371,16 @@ settings:
     title: Settings
     appearance:
         help: Remembered by this browser.
+        terminals:
+            title: Terminal logs
+            bottom: At the bottom
+            bottom_help: Under the page
+            right: On the right
+            right_help: Beside the page, its whole height
+            hidden: Hidden
+            hidden_help: Only when you ask for a step's output
+        panels:
+            reset: Put the panels' sizes back
         mode:
             title: Light or dark
             system: Follow the system
@@ -609,7 +629,7 @@ settings:
             action: Switch provider
         more: Packages and limits
         environment_title: Environment
-        ready: The environment is ready. Agents work in it, and you can start the project's services.
+        ready: Ready
         new:
             title: Add a project
             lead: Projects always start from one of your repositories. To start from scratch, create a new empty one and give its address here.
@@ -628,7 +648,7 @@ settings:
             packages: Extra packages
             packages_help: Debian packages, separated by spaces.
             limits: Limits
-            limits_help: Separated by spaces (memlock=-1:-1 for Elasticsearch).
+            limits_help: Separated by spaces (memlock=-1:-1 for Elasticsearch, memory=8g, cpus=4).
             setup: Setup command
             setup_help: Run once in the clone.
             start: Start command
@@ -645,12 +665,25 @@ settings:
             created: Waiting for its deploy key
             cloned: Waiting for its setup
             ready: Ready
+            rebuild: Waiting to be rebuilt
             busy:
                 create: Building...
                 clone: Cloning...
                 setup: Setting up...
                 start: Starting...
                 stop: Stopping...
+            stopped:
+                create: Its build stopped
+                clone: Its clone stopped
+                setup: Its setup stopped
+                start: Its start stopped
+                stop: Its stop did not work
+        step_name:
+            create: build
+            clone: clone
+            setup: setup
+            start: start
+            stop: stop
         running:
             create: Building the image and starting the container
             clone: Cloning the repository
@@ -658,6 +691,52 @@ settings:
             start: Running the start command
             stop: Running the stop command
             since: 'started {when}'
+            queued: waiting for a worker
+            stopping: stopping
+            halt: Stop
+        rebuild:
+            waiting: Its container waits to be rebuilt.
+            action: Rebuild it
+        setup:
+            command: 'Sets it up, from {file}'
+            command_custom: Sets it up, your own command
+            none: No setup command
+            none_detail: No Makefile, Taskfile, justfile, setup script, dev container, Compose file or language manifest was found.
+            change: Change
+            save: Save
+            programs: Programs
+            programs_ok: '{programs}: in the image'
+            program_missing: Not in the image
+            add_package: 'Add {packages} and rebuild'
+            root: A command asks to be root
+            root_detail: The agent is not root in its container. What the command installs goes in the image.
+            compose_unread: The Compose file could not be read
+            run: Run the setup
+            run_again: Run the setup again
+            anyway: Run it anyway
+            blocked: '{count, plural, one {{what} is missing} other {# things are missing}}'
+        problem:
+            missing-file: 'The {step} stopped: {subject} is missing'
+            missing-program: 'The {step} stopped: {subject} is not installed'
+            needs-root: 'The {step} stopped: it asked to be root'
+            key-refused: "{has, select, yes {The server refused the deploy key for {subject}} other {The repository's server refused the deploy key}}"
+            host-key-changed: The repository's server answered with another key than the one trusted
+            registry-login: '{has, select, yes {The {step} stopped: {subject} needs a login} other {The {step} stopped: an image needs a login}}'
+            package-login: 'The {step} stopped: a package registry refused it ({subject})'
+            missing-variable: 'The {step} stopped: {subject} has no value'
+            host-setting: 'The {step} stopped: {subject} is too low on the work host'
+            out-of-memory: 'The {step} stopped: it ran out of memory'
+            out-of-disk: "The {step} stopped: the work host's disk is full"
+            pull-limit: "The {step} stopped: Docker Hub's pull limit was reached"
+            docker-down: "The {step} stopped: the project's own Docker does not answer"
+            timed-out: 'The {step} did not end in time'
+            stopped: 'The {step} was stopped'
+            worker-gone: "The {step} was cut short: Barney's worker stopped"
+            compose-unread: The Compose file could not be read
+            unknown: 'The {step} stopped'
+            add_file: Add it
+            ask: 'Ask {provider} to look'
+            host_command: As root on the work host
         build:
             lead: 'Builds the project image and starts its container on {host}.'
             action: Build it
@@ -680,10 +759,9 @@ settings:
             gitlab: GitLab
             bitbucket: Bitbucket
             own: Your own server
-        commands:
-            action: Save and run the setup
         tab:
             dev: Dev environment
+            files: Private files
             services: Services exposed
             provider: AI provider
         services:
@@ -706,49 +784,52 @@ settings:
             save: Save and rebuild
             port_number: A port is a number.
         files:
-            title: Private files
-            lead: Files the project needs that are not in its repository.
-            kept: Kept
-            missing: Missing
+            kept: Kept by Barney
             read_by: 'Read by {file}'
             template: 'Template: {file}'
+            optional: Optional
             saved: 'Saved {when}'
-            give: Add its contents
+            give: Add it
             replace: Replace
             add: Add a file
             path: Path in the repository
             contents: Contents
-            contents_help: Put in the clone at the next step, and never shown again.
-            save: Save
-            needed: '{count, plural, one {The project needs {files}, which its repository does not hold. Add it under Private files, in the Dev environment tab.} other {The project needs {files}, which its repository does not hold. Add them under Private files, in the Dev environment tab.}}'
-            remove:
-                title: Remove
-                text: '{path} stops being put in the clone; the copy there is deleted at the next step.'
-                action: Remove
+            contents_help: Kept sealed, never shown again.
+            started_from: 'Started from {file}. Kept sealed, never shown again.'
+            save: Keep it
+            kept_already: 'Barney keeps {path} already: replace it from its row.'
+            remove: Remove
         dev:
             from: Barney sets up, starts and stops the environment with
             custom: Custom
             custom_detail: Your own commands
             in_use: In use
             save: Save
-            missing: 'These commands need {packages}, which the environment does not have.'
-            add_packages: Add them and rebuild
             kind:
                 make: Makefile
                 task: Taskfile
                 just: justfile
+                scripts: Its own scripts
+                devcontainer: Dev container
                 compose: Compose file
                 node: package.json
+                composer: Composer
+                python: Python
+                ruby: Bundler
+                go: Go modules
+                rust: Cargo
+                java: Maven or Gradle
+                elixir: Mix
         actions:
-            start: Run the start command
-            stop: Run the stop command
+            start: Start
+            stop: Stop
+            more: More
             fetch: Fetch the repository
             setup: Run the setup again
             rebuild: Rebuild the environment
         container:
-            none: does not exist
             running: running
-            stopped: stopped
+            stopped: not running
 
 credential_refused:
     label: '{name}: {kind, select, token {token} other {key}} refused'
@@ -873,3 +954,12 @@ first_steps:
         job:
             title: Create a job
             hint: Tell Barney what to work on. Choose the project below and press New job at the top of its jobs.
+
+need:
+    state:
+        ok: In place
+        missing: Missing
+        optional: Optional
+
+steps:
+    failed: stopped

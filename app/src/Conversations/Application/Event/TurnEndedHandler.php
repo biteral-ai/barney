@@ -11,6 +11,7 @@ use App\Jobs\Application\Command\PassTurnCommand;
 use App\Runs\Application\Event\TurnEnded;
 use App\Shared\Application\Bus\AsEventHandler;
 use App\Shared\Application\Bus\CommandBus;
+use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Identifier\ProjectId;
 use App\Shared\Domain\Time\Clock;
 
@@ -31,7 +32,14 @@ final readonly class TurnEndedHandler
 	public function __invoke(TurnEnded $event): void
 	{
 		$text = $event->failed ? 'The turn failed: '.$event->text : $event->text;
-		$this->messages->add(Message::fromBarney(MessageId::generate(), ProjectId::fromString($event->projectId), $event->jobId, $event->turnId, $text, $event->failed, $this->clock->now()));
-		$this->commands->dispatch(new PassTurnCommand($event->projectId, $event->jobId, 'owner'));
+		// A turn's end may be told twice (its worker went away before marking it told): one message.
+		if (!$this->messages->hasOfTurn(ProjectId::fromString($event->projectId), $event->turnId)) {
+			$this->messages->add(Message::fromBarney(MessageId::generate(), ProjectId::fromString($event->projectId), $event->jobId, $event->turnId, $text, $event->failed, $this->clock->now()));
+		}
+		try {
+			$this->commands->dispatch(new PassTurnCommand($event->projectId, $event->jobId, 'owner'));
+		} catch (NotFound) {
+			// Its job was deleted meanwhile: there is nobody to give it back to.
+		}
 	}
 }

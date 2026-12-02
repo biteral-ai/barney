@@ -19,11 +19,20 @@ export default class extends Controller {
 		this.form?.addEventListener('submit', this.onSubmit);
 		this.onShown = () => this.dialogTarget.querySelector('input:not([type=hidden])')?.focus();
 		this.dialogTarget.addEventListener('shown.bs.modal', this.onShown);
+		// Closed without confirming: what was typed is forgotten, so a later submit asks again
+		// instead of sending half a code (which would count as a wrong try).
+		this.onHidden = () => {
+			if (!this.sending) {
+				this.dialogTarget.querySelectorAll('input').forEach((input) => { input.value = ''; });
+			}
+		};
+		this.dialogTarget.addEventListener('hidden.bs.modal', this.onHidden);
 	}
 
 	disconnect() {
 		this.form?.removeEventListener('submit', this.onSubmit);
 		this.dialogTarget.removeEventListener('shown.bs.modal', this.onShown);
+		this.dialogTarget.removeEventListener('hidden.bs.modal', this.onHidden);
 		this.modal.dispose();
 	}
 
@@ -33,6 +42,7 @@ export default class extends Controller {
 		}
 		event.preventDefault();
 		this.submitter = event.submitter ?? null;
+		this.sending = false;
 		this.modal.show();
 	}
 
@@ -41,6 +51,7 @@ export default class extends Controller {
 			this.dialogTarget.querySelector('input:not([type=hidden])')?.focus();
 			return;
 		}
+		this.sending = true;
 		this.modal.hide();
 		this.form.requestSubmit(this.submitter);
 	}

@@ -95,7 +95,7 @@ tasks:
       - '{{.EXEC}} php bin/console doctrine:schema:validate'
       - '{{.EXEC}} php bin/console lint:twig templates'
       - '{{.EXEC}} php bin/console lint:container'
-      - '{{.EXEC}} php bin/console lint:yaml config translations'
+      - '{{.EXEC}} php bin/console lint:yaml config translations --parse-tags'
   test:
     desc: Run the tests
     cmds:

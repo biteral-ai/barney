@@ -40,7 +40,7 @@ final class CheckingAHostTest extends KernelTestCase
 			{
 			}
 
-			public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, array $environment = []): DockerResult
+			public function docker(string $hostId, array $arguments, ?string $input = null, int $timeoutSeconds = 120, ?callable $onOutput = null, array $environment = [], ?callable $goesOn = null): DockerResult
 			{
 				return $this->test->answer();
 			}

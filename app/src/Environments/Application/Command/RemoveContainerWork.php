@@ -15,6 +15,7 @@ final readonly class RemoveContainerWork implements LongWork
 {
 	/**
 	 * @param list<string> $volumes
+	 * @param int          $attempt which try this is; a failed one queues the next, later
 	 */
 	public function __construct(
 		public string $hostId,
@@ -22,6 +23,7 @@ final readonly class RemoveContainerWork implements LongWork
 		public string $containerName,
 		public string $imageName,
 		public array $volumes,
+		public int $attempt = 1,
 	) {
 	}
 }

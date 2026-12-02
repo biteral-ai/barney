@@ -117,7 +117,7 @@ final readonly class BackupsController
 	private function changePassphrase(Request $request): void
 	{
 		$this->confirmed($request);
-		$this->commands->dispatch(new SetBackupPassphraseCommand($request->request->getString('passphrase'), $request->request->getString('again'), $request->request->getString('current')));
+		$this->commands->dispatch(new SetBackupPassphraseCommand($request->request->getString('passphrase'), $request->request->getString('passphrase_again'), $request->request->getString('passphrase_current')));
 	}
 
 	/**

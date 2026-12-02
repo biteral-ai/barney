@@ -7,10 +7,7 @@ namespace App\Tests\Dashboard;
 use App\Dashboard\Application\Query\FirstStep;
 use App\Dashboard\Application\Query\FirstStepsQuery;
 use App\Dashboard\Application\Query\FirstStepsView;
-use App\Environments\Application\Command\CloneRepositoryCommand;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
-use App\Environments\Application\Command\CreateEnvironmentCommand;
-use App\Environments\Application\Command\RunProjectCommandCommand;
 use App\Environments\Application\Port\ProjectContainers;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Hosts\Domain\Host\HostKey;
@@ -29,6 +26,7 @@ use App\Tests\Support\FreshDatabase;
 use App\Tests\Support\FreshLimits;
 use App\Tests\Support\People;
 use App\Tests\Support\StandInContainers;
+use App\Tests\Support\Steps;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -47,6 +45,7 @@ final class FirstStepsTest extends WebTestCase
 	use FreshDatabase;
 	use FreshLimits;
 	use People;
+	use Steps;
 
 	private KernelBrowser $browser;
 	private CommandBus $commands;
@@ -101,9 +100,9 @@ final class FirstStepsTest extends WebTestCase
 		$page = $this->browser->request('GET', '/');
 		self::assertSame('/settings/projects/litmind', $page->filter('.dashboardWelcome a.btn')->attr('href'), 'then the project\'s page');
 
-		$this->commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$this->commands->dispatch(new CloneRepositoryCommand('litmind'));
-		$this->commands->dispatch(new RunProjectCommandCommand('litmind', RunProjectCommandCommand::SETUP));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
+		self::runStep('litmind', 'setup');
 		$page = $this->browser->request('GET', '/');
 		self::assertSame($project->toString(), $page->filter('.dashboardWelcome button[name=project]')->attr('value'), 'then a job on the ready project');
 
@@ -137,11 +136,11 @@ final class FirstStepsTest extends WebTestCase
 		$project = $this->commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
 		self::assertInstanceOf(ProjectId::class, $project);
 		$this->commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git', provider: 'claude'));
-		$this->commands->dispatch(new CreateEnvironmentCommand('litmind'));
+		self::runStep('litmind', 'create');
 		self::assertSame('current', $this->step('ready')->state);
 		self::assertSame('litmind', $this->step('ready')->projectKey, 'it leads to the project being prepared');
-		$this->commands->dispatch(new CloneRepositoryCommand('litmind'));
-		$this->commands->dispatch(new RunProjectCommandCommand('litmind', RunProjectCommandCommand::SETUP));
+		self::runStep('litmind', 'clone');
+		self::runStep('litmind', 'setup');
 		self::assertSame(['host' => 'done', 'provider' => 'done', 'project' => 'done', 'ready' => 'done', 'job' => 'current'], $this->states());
 		self::assertSame($project->toString(), $this->step('job')->projectId, 'the last step opens a job on the ready project');
 
@@ -160,9 +159,9 @@ final class FirstStepsTest extends WebTestCase
 		$this->commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 		$this->commands->dispatch(new AddProjectCommand('litmind', 'Litmind'));
 		$this->commands->dispatch(new ConfigureEnvironmentCommand('litmind', 'sarge', 'git@github.com:litmind/litmind-web.git'));
-		$this->commands->dispatch(new CreateEnvironmentCommand('litmind'));
-		$this->commands->dispatch(new CloneRepositoryCommand('litmind'));
-		$this->commands->dispatch(new RunProjectCommandCommand('litmind', RunProjectCommandCommand::SETUP));
+		self::runStep('litmind', 'create');
+		self::runStep('litmind', 'clone');
+		self::runStep('litmind', 'setup');
 
 		self::assertSame('todo', $this->step('ready')->state);
 		self::assertSame('noProvider', $this->step('ready')->situation);

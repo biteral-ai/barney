@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Settings;
 
+use App\Access\Infrastructure\Security\PersonUserProvider;
 use App\Environments\Application\Command\ConfigureEnvironmentCommand;
 use App\Environments\Application\Command\KeepPrivateFileCommand;
 use App\Environments\Application\Port\ProjectContainers;
@@ -93,7 +94,8 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 	public function testAPrivateFileIsReachedOnlyThroughItsOwnProject(): void
 	{
 		$commands = self::getContainer()->get(CommandBus::class);
-		self::signIn($this->browser);
+		$person = self::person();
+		$this->browser->loginUser(self::getContainer()->get(PersonUserProvider::class)->loadUserByIdentifier($person['email']));
 		self::provider();
 		$commands->dispatch(new AddHostCommand('sarge', 'Sarge', '192.0.2.1'));
 		foreach (['litmind', 'wheeeels'] as $key) {
@@ -103,8 +105,8 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 		$commands->dispatch(new KeepPrivateFileCommand('litmind', 'app/.env', 'DB_PWD=litmind'));
 		$token = (string) $this->browser->request('GET', '/settings/projects/wheeeels')->filter('.workspaceMain form input[name=_token]')->attr('value');
 
-		$this->browser->request('POST', '/settings/projects/wheeeels/files/remove?path=app/.env', ['_token' => $token]);
-		self::assertSelectorExists('.alert-danger', 'Another project keeps no such file');
+		$this->browser->request('POST', '/settings/projects/wheeeels/files/remove?path=app/.env', ['_token' => $token, 'confirm_code' => self::codeFor($person['secret'])]);
+		self::assertSelectorTextContains('.alert-danger', 'no such private file', 'Another project keeps no such file, whoever asks');
 		$this->browser->request('POST', '/settings/projects/wheeeels/files', ['_token' => $token, 'path' => 'app/.env', 'privateFile' => 'DB_PWD=wheeeels']);
 
 		self::assertSame(['app/.env'], $this->kept('litmind'), 'Another project\'s page neither removed nor replaced it');
@@ -116,7 +118,7 @@ final class WritesReachTheirOwnProjectTest extends WebTestCase
 	 */
 	private function kept(string $project): array
 	{
-		$files = self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery($project, false), EnvironmentView::class)->files;
+		$files = self::getContainer()->get(QueryBus::class)->ask(new ShowEnvironmentQuery($project), EnvironmentView::class)->files;
 
 		return array_values(array_column(array_filter($files, static fn (array $file): bool => null !== $file['savedAt']), 'path'));
 	}

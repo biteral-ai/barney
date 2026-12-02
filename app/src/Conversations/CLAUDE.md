@@ -31,6 +31,11 @@ back here with the job waiting for its owner again.
 - **`Application/Event/TurnEndedHandler`**: Runs' `TurnEnded` adds Barney's message (the answer,
   or why the turn failed) and passes the job back to its owner.
 - **`ThreadQuery`**: the job's messages, within its project only.
+- **Asking about a step that stopped** (`Presentation/Http/AskAboutStepController`, `POST
+  /jobs/about-step/{project}`, the button of a project's page when Barney found no cause it knows:
+  `docs/decisions/2026-12-01-saying-why.md`): opens a job in that project whose first message says
+  which step stopped and the end of what it printed (Environments' `ShowEnvironmentQuery`), and
+  starts the agent's turn. Only on the person's asking. Pinned by `AskingAboutAStepTest`.
 - **Presentation**: `POST /jobs` (`StartConversationController`, from the new job's page) and
   `POST /jobs/{id}/messages` (`PostMessageController`), both with CSRF id `conversations.post`
   (the author's name comes from Access' `FindPersonQuery`); `POST /jobs/{id}/delete`

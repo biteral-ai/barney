@@ -1,0 +1,7 @@
+{#
+ # PaneEdge: the edge between two panes of the window, dragged to size them, moved with the arrow
+ # keys, put back with a double click (layout_controller.js, on Page; workspace.css). `edge` names
+ # what it sizes (`sidebar`, `list`, `details`, `terminal`); `label` says so to a screen reader.
+ #}
+{% props edge, label %}
+<div {{ attributes.defaults({class: 'paneEdge is' ~ edge|capitalize, role: 'separator', 'aria-orientation': edge == 'terminal' ? 'horizontal' : 'vertical', 'aria-label': label, tabindex: '0', 'data-layout-edge': edge, 'data-action': 'pointerdown->layout#grab dblclick->layout#reset keydown->layout#nudge'}) }}></div>

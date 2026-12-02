@@ -18,15 +18,16 @@ use App\Shared\Domain\Identifier\ProjectId;
  * container, so it can be recreated without losing anything.
  *
  * Invariants:
- * - one environment per project, for the project's whole life;
- * - packages are Debian package names and limits are `name=soft:hard`, so neither can carry
- *   anything else into the image or the container's settings;
+ * - one environment per project, for the project's whole life, and none for a project whose key
+ *   is one of RESERVED_KEYS (the names of Barney's own containers on a work host);
+ * - packages are Debian package names and limits are `name=soft:hard`, `memory=<n>k|m|g` or
+ *   `cpus=<n>`, so neither can carry anything else into the image or the container's settings;
  * - stages are reached in order; changing the host, packages or limits takes it back to Configured
  *   (the container must be recreated), keeping the clone;
  * - changing the AI provider keeps the stage reached: the clone, its setup and its inner Docker
  *   live on volumes the new container keeps, only the image changes; the container is marked to
- *   rebuild until it has been created again, which never takes the stage back; so does adding the
- *   packages its chosen commands need;
+ *   rebuild until it has been created again, which never takes the stage back; so does adding
+ *   packages to its image;
  * - services found in the Compose file are found again at each clone, keeping what the owner chose
  *   for them; those the owner added stay; a host port and a name (over HTTPS or plain HTTP) belong
  *   to one service of one environment on a work host; changing how services are reached marks the
@@ -40,11 +41,21 @@ use App\Shared\Domain\Identifier\ProjectId;
  * - private files (docs/decisions/2026-12-01-private-files.md) are at most MAX_PRIVATE_FILES,
  *   one per path, held sealed; the files the project needs are found again at each clone or fetch:
  *   those it lacks, and those Barney keeps for it;
- * - the last failure is kept until the next success;
+ * - the last failure is kept, with the step it happened in and the causes found for it (its
+ *   Problems), until a step at least as far along goes well (a fetch that works does not hide a
+ *   setup that failed; a start that works clears a stop that failed); what the last look at the clone says would stop
+ *   a step (`foreseen`: a Compose file that cannot be read, a program its commands lack) is kept
+ *   until the next look;
  * - one piece of work at a time: a step cannot start, and the description cannot change, while
- *   another step runs, unless the other has
- *   printed nothing for fifteen minutes (its worker was stopped or died); its output is kept, the
- *   last 20 000 characters.
+ *   another step is asked for or runs. A step is asked for (queued, with an id of its own), then
+ *   taken by a worker, which says it is alive every few seconds; only what carries the step's id
+ *   can report on it or end it, so a message given twice by the queue never runs it twice. A
+ *   step whose worker stopped saying it is alive for STALE_SECONDS is ended as failed (`expire`);
+ *   one only asked for never expires and can be cancelled (`askToStop`). Its output is kept, the
+ *   last 20 000 characters;
+ * - the image is out of date (`imageOutdated`) when its AI provider or that provider's program
+ *   changed since it was built: no turn runs on it until it is rebuilt. A change in how services
+ *   are reached also waits for a rebuild (`rebuildNeeded`), without stopping turns.
  */
 class Environment
 {
@@ -53,6 +64,16 @@ class Environment
 
 	/** The most private files one environment keeps. */
 	public const int MAX_PRIVATE_FILES = 20;
+
+	/**
+	 * Project keys no environment is made for: `barney-<key>` would be the name of a container
+	 * Barney runs for itself on a work host (the host's proxy, and Barney's own services where it
+	 * shares the machine: compose.yaml), which the environment's build would remove and replace.
+	 */
+	public const array RESERVED_KEYS = ['proxy', 'app', 'worker', 'worker-steps', 'worker-quick', 'sampler', 'storage', 'storage-init'];
+
+	/** How long a running step may go without its worker saying it is alive. */
+	public const int STALE_SECONDS = 300;
 
 	private string $repository;
 
@@ -75,9 +96,30 @@ class Environment
 
 	private ?\DateTimeImmutable $lastFailureAt = null;
 
+	/** The step the last failure happened in. */
+	private ?string $lastFailureStep = null;
+
+	/** @var list<array<mixed>> why the last failure happened, as Problem::toArray() */
+	private array $lastProblems = [];
+
+	/** @var list<array<mixed>> what the last look at the clone says would stop a step, as Problem::toArray() */
+	private array $foreseen = [];
+
 	private ?string $activity = null;
 
+	/** What tells this asking of the step from any other: only its bearer reports on it. */
+	private ?string $activityId = null;
+
+	/** When the step was asked for; it waits for a worker until `activityStartedAt`. */
+	private ?\DateTimeImmutable $activityAskedAt = null;
+
 	private ?\DateTimeImmutable $activityStartedAt = null;
+
+	/** The owner asked the running step to stop; its worker ends it. */
+	private bool $stopAsked = false;
+
+	/** The image no longer holds what its turns need: another provider, or its program updated. */
+	private bool $imageOutdated = false;
 
 	private ?\DateTimeImmutable $activityHeardAt = null;
 
@@ -143,6 +185,10 @@ class Environment
 		?string $startCommand,
 		\DateTimeImmutable $now,
 	): self {
+		if (\in_array($projectKey, self::RESERVED_KEYS, true)) {
+			throw new \InvalidArgumentException('A project called "'.$projectKey.'" cannot have an environment: Barney keeps that name for itself on a work host. Give the project another name.');
+		}
+
 		return new self($id, $projectId, $projectKey, $hostId, $providerKey, $repository, self::cleanPackages($packages), self::cleanLimits($limits), self::cleanCommand($setupCommand), self::cleanCommand($startCommand), $now);
 	}
 
@@ -156,14 +202,13 @@ class Environment
 	public function reconfigure(string $hostId, ?string $providerKey, Repository $repository, array $packages, array $limits, ?string $setupCommand, ?string $startCommand, \DateTimeImmutable $now): void
 	{
 		// A step under way would end on the old description and overwrite the new one.
-		if ($this->isBusy($now)) {
-			throw EnvironmentBusy::with((string) $this->activity);
-		}
+		$this->mustBeFree();
 		$packages = self::cleanPackages($packages);
 		$limits = self::cleanLimits($limits);
 		if ($hostId !== $this->hostId || $packages !== $this->packages || $limits !== $this->limits) {
 			$this->stage = Stage::Configured->value;
 			$this->rebuildNeeded = false;
+			$this->imageOutdated = false;
 		}
 		$this->useProvider($providerKey);
 		if (!$repository->equals($this->repository()) && Stage::Configured !== $this->stage()) {
@@ -174,13 +219,17 @@ class Environment
 		$this->repositoryHosting = $repository->hosting->value;
 		$this->packages = $packages;
 		$this->limits = $limits;
+		// Commands not given are left as they were chosen (from the page, or found in the clone);
+		// given, they are the owner's own, and the stop command chosen with the others stays.
 		$setupCommand = self::cleanCommand($setupCommand);
 		$startCommand = self::cleanCommand($startCommand);
-		if ($setupCommand !== $this->setupCommand || $startCommand !== $this->startCommand) {
-			$this->commandsFrom = self::CUSTOM;
+		if (null !== $setupCommand || null !== $startCommand) {
+			if ($setupCommand !== $this->setupCommand || $startCommand !== $this->startCommand) {
+				$this->commandsFrom = self::CUSTOM;
+			}
+			$this->setupCommand = $setupCommand;
+			$this->startCommand = $startCommand;
 		}
-		$this->setupCommand = $setupCommand;
-		$this->startCommand = $startCommand;
 		$this->configuredAt = $now;
 	}
 
@@ -193,6 +242,7 @@ class Environment
 		if ($providerKey !== $this->providerKey) {
 			$this->providerKey = $providerKey;
 			$this->rebuildNeeded = Stage::Configured !== $this->stage();
+			$this->imageOutdated = $this->rebuildNeeded;
 		}
 	}
 
@@ -202,12 +252,26 @@ class Environment
 	 */
 	public function programUpdated(): void
 	{
-		$this->rebuildNeeded = $this->rebuildNeeded || Stage::Configured !== $this->stage();
+		$built = Stage::Configured !== $this->stage();
+		$this->rebuildNeeded = $this->rebuildNeeded || $built;
+		$this->imageOutdated = $this->imageOutdated || $built;
 	}
 
+	/**
+	 * Whether the container waits to be built again, for any reason.
+	 */
 	public function rebuildNeeded(): bool
 	{
 		return $this->rebuildNeeded;
+	}
+
+	/**
+	 * Whether the image lacks what a turn needs (another provider, its program updated): no turn
+	 * runs until it is rebuilt.
+	 */
+	public function imageOutdated(): bool
+	{
+		return $this->imageOutdated;
 	}
 
 	public function containerCreated(string $deployKey): void
@@ -220,7 +284,7 @@ class Environment
 			$this->stage = Stage::Created->value;
 		}
 		$this->rebuildNeeded = false;
-		$this->succeeded();
+		$this->imageOutdated = false;
 	}
 
 	/**
@@ -232,7 +296,6 @@ class Environment
 		if (Stage::Created === $this->stage()) {
 			$this->stage = Stage::Cloned->value;
 		}
-		$this->succeeded();
 	}
 
 	/**
@@ -245,7 +308,6 @@ class Environment
 		if (null === $this->trustedHostKey() || (string) $this->trustedHostKey() !== (string) $key) {
 			$this->hostKey = ['server' => $server, 'key' => (string) $key, 'trusted' => false];
 		}
-		$this->succeeded();
 	}
 
 	/**
@@ -285,37 +347,159 @@ class Environment
 	{
 		$this->requireAtLeast(Stage::Cloned);
 		$this->stage = Stage::Ready->value;
-		$this->succeeded();
 	}
 
 	/**
-	 * @throws EnvironmentBusy
+	 * Asks for a step: it waits for a worker under `$id`, which whoever does it must carry.
+	 *
+	 * @throws EnvironmentBusy           while another step is asked for or runs
+	 * @throws \InvalidArgumentException a step that is not one (Step), or an id that is not one
 	 */
-	public function begin(string $activity, \DateTimeImmutable $now): void
+	public function begin(string $activity, string $id, \DateTimeImmutable $now): void
 	{
-		if ($this->isBusy($now)) {
-			throw EnvironmentBusy::with((string) $this->activity);
+		$this->mustBeFree();
+		if (null === Step::tryFrom($activity)) {
+			throw new \InvalidArgumentException('Unknown step "'.$activity.'".');
+		}
+		if (1 !== preg_match('/^[a-z0-9-]{8,64}$/D', $id)) {
+			throw new \InvalidArgumentException('A step\'s id is 8 to 64 lowercase letters, digits and dashes.');
 		}
 		$this->activity = $activity;
+		$this->activityId = $id;
+		$this->activityAskedAt = $now;
+		$this->activityStartedAt = null;
+		$this->activityHeardAt = null;
+		$this->activityLog = '';
+		$this->stopAsked = false;
+	}
+
+	/**
+	 * Whether `$id` is the step asked for or running now.
+	 */
+	public function isStep(string $id): bool
+	{
+		return null !== $this->activity && null !== $this->activityId && hash_equals($this->activityId, $id);
+	}
+
+	/**
+	 * Whether a worker took the step (it runs), or it still waits for one.
+	 */
+	public function isTaken(): bool
+	{
+		return null !== $this->activity && null !== $this->activityStartedAt;
+	}
+
+	/**
+	 * A worker takes the step `$id`. False, and nothing changes, when it is not the step asked for
+	 * or was taken before (the queue gave its message twice).
+	 */
+	public function take(string $id, \DateTimeImmutable $now): bool
+	{
+		if (!$this->isStep($id) || $this->isTaken()) {
+			return false;
+		}
 		$this->activityStartedAt = $now;
 		$this->activityHeardAt = $now;
-		$this->activityLog = '';
+
+		return true;
 	}
 
-	public function heard(string $output, \DateTimeImmutable $now): void
+	/**
+	 * What the step `$id` printed; its worker is alive.
+	 */
+	public function heard(string $id, string $output, \DateTimeImmutable $now): void
 	{
-		$this->activityLog = mb_substr($this->activityLog.$output, -20000);
-		$this->activityHeardAt = $now;
+		if ($this->isStep($id)) {
+			$this->activityLog = mb_substr($this->activityLog.$output, -20000);
+			$this->activityHeardAt = $now;
+		}
 	}
 
-	public function end(): void
+	/**
+	 * The worker doing the step `$id` is alive, whether or not the step prints anything.
+	 */
+	public function alive(string $id, \DateTimeImmutable $now): void
 	{
-		$this->activity = null;
+		if ($this->isStep($id) && $this->isTaken()) {
+			$this->activityHeardAt = $now;
+		}
 	}
 
-	public function isBusy(\DateTimeImmutable $now): bool
+	/**
+	 * The step `$id` ended: with `$failure` kept as the last failure and `$problems` as its causes,
+	 * or well, which clears the last failure of a step no further along than this one. False when it is not the step asked for or running (it was ended
+	 * some other way).
+	 *
+	 * @param list<Problem> $problems
+	 */
+	public function finish(string $id, ?string $failure, array $problems, \DateTimeImmutable $now): bool
 	{
-		return null !== $this->activity && null !== $this->activityHeardAt && $now < $this->activityHeardAt->modify('+15 minutes');
+		if (!$this->isStep($id)) {
+			return false;
+		}
+		if (null === $failure) {
+			$failed = Step::tryFrom((string) $this->lastFailureStep);
+			if (null === $failed || $failed->rank() <= (Step::tryFrom((string) $this->activity)?->rank() ?? 0)) {
+				$this->lastFailure = null;
+				$this->lastFailureAt = null;
+				$this->lastFailureStep = null;
+				$this->lastProblems = [];
+			}
+		} else {
+			$this->failed($failure, $problems, (string) $this->activity, $now);
+		}
+		$this->free();
+
+		return true;
+	}
+
+	/**
+	 * The owner stops the step. One still waiting for a worker is cancelled at once (true: there is
+	 * nothing left to stop); a running one is marked for its worker to end (false).
+	 *
+	 * @throws \InvalidArgumentException no step is asked for or runs
+	 */
+	public function askToStop(): bool
+	{
+		if (null === $this->activity) {
+			throw new \InvalidArgumentException('No step is running.');
+		}
+		if (!$this->isTaken()) {
+			$this->free();
+
+			return true;
+		}
+		$this->stopAsked = true;
+
+		return false;
+	}
+
+	public function stopAsked(): bool
+	{
+		return $this->stopAsked;
+	}
+
+	/**
+	 * Ends as failed a running step whose worker has not said it is alive for STALE_SECONDS (it
+	 * was stopped or died). True when it did.
+	 */
+	public function expire(\DateTimeImmutable $now): bool
+	{
+		if (!$this->isTaken() || null === $this->activityHeardAt || $now->getTimestamp() - $this->activityHeardAt->getTimestamp() < self::STALE_SECONDS) {
+			return false;
+		}
+		$this->failed('The worker doing this step stopped before it ended. Start it again.', [new Problem(ProblemKind::WorkerGone)], (string) $this->activity, $now);
+		$this->free();
+
+		return true;
+	}
+
+	/**
+	 * Whether a step is asked for or runs.
+	 */
+	public function isBusy(): bool
+	{
+		return null !== $this->activity;
 	}
 
 	/**
@@ -354,11 +538,9 @@ class Environment
 	 * @throws \InvalidArgumentException a way the repository does not offer, or a command too long
 	 * @throws EnvironmentBusy           while a step runs
 	 */
-	public function chooseCommands(string $from, ?string $setupCommand, ?string $startCommand, ?string $stopCommand, \DateTimeImmutable $now): void
+	public function chooseCommands(string $from, ?string $setupCommand, ?string $startCommand, ?string $stopCommand): void
 	{
-		if ($this->isBusy($now)) {
-			throw EnvironmentBusy::with((string) $this->activity);
-		}
+		$this->mustBeFree();
 		if (self::CUSTOM !== $from && null === $this->offered($from)) {
 			throw new \InvalidArgumentException('The repository offers no such way to set it up.');
 		}
@@ -369,30 +551,21 @@ class Environment
 	}
 
 	/**
-	 * The Debian packages the chosen way's commands need that the environment does not have.
+	 * Adds Debian packages to the image (what a command lacked, or wanted to install as root). The
+	 * container is marked to rebuild, keeping the stage reached: the clone and the inner Docker are
+	 * on volumes the new container keeps.
 	 *
-	 * @return list<string>
-	 */
-	public function missingPackages(): array
-	{
-		$setup = null === $this->commandsFrom ? null : $this->offered($this->commandsFrom);
-
-		return null === $setup ? [] : array_values(array_diff($setup->packages, $this->packages));
-	}
-
-	/**
-	 * Adds the packages the chosen commands need. The container is marked to rebuild, keeping the
-	 * stage reached: the clone and the inner Docker are on volumes the new container keeps.
+	 * @param list<string> $packages
 	 *
-	 * @throws \InvalidArgumentException nothing is missing
+	 * @throws \InvalidArgumentException nothing to add, or a name that is not a package's
 	 */
-	public function addMissingPackages(): void
+	public function addPackages(array $packages): void
 	{
-		$missing = $this->missingPackages();
-		if ([] === $missing) {
-			throw new \InvalidArgumentException('The environment has every package its commands need.');
+		$wanted = self::cleanPackages([...$this->packages, ...$packages]);
+		if ($wanted === $this->packages) {
+			throw new \InvalidArgumentException('The environment has these packages already.');
 		}
-		$this->packages = self::cleanPackages([...$this->packages, ...$missing]);
+		$this->packages = $wanted;
 		$this->rebuildNeeded = Stage::Configured !== $this->stage();
 	}
 
@@ -437,11 +610,9 @@ class Environment
 	 * @throws \InvalidArgumentException a service twice, a name or port taken, no port left
 	 * @throws EnvironmentBusy           while a step runs
 	 */
-	public function chooseServices(array $choices, ?Service $added, array $removed, array $takenPorts, array $takenNames, \DateTimeImmutable $now): void
+	public function chooseServices(array $choices, ?Service $added, array $removed, array $takenPorts, array $takenNames): void
 	{
-		if ($this->isBusy($now)) {
-			throw EnvironmentBusy::with((string) $this->activity);
-		}
+		$this->mustBeFree();
 		$services = [];
 		foreach ($this->services() as $service) {
 			if (!$service->found && \in_array($service->key(), $removed, true)) {
@@ -510,9 +681,7 @@ class Environment
 	 */
 	public function keepPrivateFile(string $path, string $sealed, \DateTimeImmutable $now): void
 	{
-		if ($this->isBusy($now)) {
-			throw EnvironmentBusy::with((string) $this->activity);
-		}
+		$this->mustBeFree();
 		$file = new PrivateFile($path, $sealed, $now);
 		$files = [];
 		foreach ($this->privateFiles() as $kept) {
@@ -534,11 +703,9 @@ class Environment
 	 * @throws \InvalidArgumentException no such private file
 	 * @throws EnvironmentBusy           while a step runs
 	 */
-	public function forgetPrivateFile(string $path, \DateTimeImmutable $now): void
+	public function forgetPrivateFile(string $path): void
 	{
-		if ($this->isBusy($now)) {
-			throw EnvironmentBusy::with((string) $this->activity);
-		}
+		$this->mustBeFree();
 		if (null === $this->privateFile($path)) {
 			throw new \InvalidArgumentException('The project keeps no such private file.');
 		}
@@ -675,6 +842,16 @@ class Environment
 		return $this->activity;
 	}
 
+	public function activityId(): ?string
+	{
+		return $this->activityId;
+	}
+
+	public function activityAskedAt(): ?\DateTimeImmutable
+	{
+		return $this->activityAskedAt;
+	}
+
 	public function activityStartedAt(): ?\DateTimeImmutable
 	{
 		return $this->activityStartedAt;
@@ -691,10 +868,72 @@ class Environment
 		return $this->activityLog;
 	}
 
-	public function failed(string $why, \DateTimeImmutable $now): void
+	/**
+	 * The step the last failure happened in.
+	 */
+	public function lastFailureStep(): ?string
+	{
+		return $this->lastFailureStep;
+	}
+
+	/**
+	 * Why the last failure happened: the causes found for it, none when it is not known.
+	 *
+	 * @return list<Problem>
+	 */
+	public function lastProblems(): array
+	{
+		return array_map(static fn (array $stored): Problem => Problem::fromArray($stored), $this->lastProblems);
+	}
+
+	/**
+	 * Keeps what a look at the clone says would stop a step, in place of what the look before said.
+	 *
+	 * @param list<Problem> $problems
+	 */
+	public function foresee(array $problems): void
+	{
+		$kept = [];
+		foreach ($problems as $problem) {
+			$kept[$problem->key()] = $problem->toArray();
+		}
+		$this->foreseen = array_values($kept);
+	}
+
+	/**
+	 * @return list<Problem>
+	 */
+	public function foreseen(): array
+	{
+		return array_map(static fn (array $stored): Problem => Problem::fromArray($stored), $this->foreseen);
+	}
+
+	/**
+	 * @param list<Problem> $problems
+	 */
+	private function failed(string $why, array $problems, string $step, \DateTimeImmutable $now): void
 	{
 		$this->lastFailure = mb_substr(trim($why), -2000);
 		$this->lastFailureAt = $now;
+		$this->lastFailureStep = $step;
+		$this->lastProblems = array_map(static fn (Problem $problem): array => $problem->toArray(), $problems);
+	}
+
+	private function free(): void
+	{
+		$this->activity = null;
+		$this->activityId = null;
+		$this->stopAsked = false;
+	}
+
+	/**
+	 * @throws EnvironmentBusy while a step is asked for or runs
+	 */
+	private function mustBeFree(): void
+	{
+		if (null !== $this->activity) {
+			throw EnvironmentBusy::with($this->activity);
+		}
 	}
 
 	/**
@@ -823,12 +1062,6 @@ class Environment
 		return HostKey::fromString($this->hostKey['key']);
 	}
 
-	private function succeeded(): void
-	{
-		$this->lastFailure = null;
-		$this->lastFailureAt = null;
-	}
-
 	/**
 	 * @param list<string> $packages
 	 *
@@ -859,8 +1092,12 @@ class Environment
 		$clean = [];
 		foreach ($limits as $limit) {
 			$limit = trim($limit);
-			if (1 !== preg_match('/^(core|cpu|data|fsize|locks|memlock|msgqueue|nice|nofile|nproc|rss|rtprio|rttime|sigpending|stack)=(-1|\d{1,19})(:(-1|\d{1,19}))?$/D', $limit, $match)) {
-				throw new \InvalidArgumentException('"'.$limit.'" is not a limit like memlock=-1:-1.');
+			// A ulimit (`name=soft:hard`), or what the whole container may use: memory (`memory=8g`) and
+			// processors (`cpus=4`, `cpus=1.5`).
+			if (1 !== preg_match('/^(core|cpu|data|fsize|locks|memlock|msgqueue|nice|nofile|nproc|rss|rtprio|rttime|sigpending|stack)=(-1|\d{1,19})(:(-1|\d{1,19}))?$/D', $limit, $match)
+				&& 1 !== preg_match('/^(memory)=[1-9]\d{0,9}[kmg]$/D', $limit, $match)
+				&& 1 !== preg_match('/^(cpus)=\d{1,3}(\.\d{1,2})?$/D', $limit, $match)) {
+				throw new \InvalidArgumentException('"'.$limit.'" is not a limit like memlock=-1:-1, memory=8g or cpus=4.');
 			}
 			$clean[$match[1]] = $limit;
 		}

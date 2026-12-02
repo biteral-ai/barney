@@ -3,9 +3,11 @@
  * on the page's background; beside it, with the same gap on every side, one sheet filling the
  * rest of the window, split into fixed panes that each scroll on their own: the list (when the
  * page has one), the main pane, and the details (when the page has any). Every pane's header has
- * the same height, so their titles line up.
+ * the same height, so their titles line up. The main pane may end on a foot that does not scroll
+ * (its one action).
  * Under the sheet, after the same gap, the terminal logs panel when it shows (terminals.css).
- * Below 1200px the side panes narrow; below 992px the panes stack and the page scrolls as a whole.
+ * The side panes' widths are the person's to set (PaneEdge; `--barney-layout-*`, kept by their
+ * browser); unset, below 1200px they narrow. Below 992px the panes stack and the page scrolls as a whole.
  */
 .isWorkspacePage .page-wrapper { height: 100vh; display: flex; flex-direction: column; }
 .isWorkspacePage .page-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: var(--barney-gap); }
@@ -13,8 +15,9 @@
 @media (min-width: 992px) { .isWorkspacePage .page-body { margin-inline-start: 0; } }
 
 .workspace {
-	--workspace-list: 21rem;
-	--workspace-details: 19rem;
+	--workspace-list: var(--barney-layout-list, 21rem);
+	--workspace-details: var(--barney-layout-details, 19rem);
+	position: relative;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	flex: 1 1 0;
@@ -43,10 +46,31 @@
 .workspaceScroll { flex: 1; min-height: 0; overflow-y: auto; }
 .workspacePaneHeader + .card-body { padding-top: .25rem; }
 .workspaceReading { max-width: 44rem; }
+/* The main pane's foot: its one action, at the end, a note before it (what still stops it). */
+.paneFoot { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; padding: .75rem 1.5rem; border-top: var(--tblr-border-width) solid var(--tblr-border-color); background: var(--tblr-bg-surface); }
+.paneFootNote { display: flex; align-items: center; gap: .5rem; margin-inline-end: auto; color: var(--tblr-secondary-color); }
 
 @media (max-width: 1199.98px) {
-	.workspace { --workspace-list: 17rem; --workspace-details: 15rem; }
+	.workspace { --workspace-list: var(--barney-layout-list, 17rem); --workspace-details: var(--barney-layout-details, 15rem); }
 }
+
+/*
+ * Component PaneEdge: the edge between two panes, a few pixels to grab over the hairline, shown in
+ * the accent while pointed at, focused or dragged (layout_controller.js). The left column's sits in
+ * the gap before the sheet; the terminal logs' along their first side (terminals.css).
+ */
+.paneEdge { position: absolute; top: 0; bottom: 0; z-index: 5; width: 9px; cursor: col-resize; touch-action: none; }
+.paneEdge::after { position: absolute; inset: 0 3px; border-radius: 3px; background: transparent; content: ""; transition: background .12s; }
+.paneEdge:hover::after, .paneEdge:focus-visible::after, .paneEdge.isGrabbed::after { background: var(--tblr-primary); }
+.paneEdge:focus { outline: 0; }
+.paneEdge.isList { left: calc(var(--workspace-list) - 5px); }
+.paneEdge.isDetails { right: calc(var(--workspace-details) - 5px); }
+.paneEdge.isSidebar { position: fixed; z-index: 1040; left: calc(var(--tblr-sidebar-width) - var(--barney-gap) / 2 - 5px); }
+[data-barney-sidebar="rail"] .paneEdge.isSidebar { display: none; }
+body.isResizing { user-select: none; }
+body.isResizingColumns, body.isResizingColumns * { cursor: col-resize !important; }
+body.isResizingRows, body.isResizingRows * { cursor: row-resize !important; }
+@media (max-width: 991.98px) { .paneEdge { display: none; } }
 @media (max-width: 991.98px) {
 	.isWorkspacePage .page-wrapper { height: auto; }
 	.workspace.workspace { display: block; height: auto; }

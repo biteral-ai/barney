@@ -23,7 +23,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Protects a project's name: renamed from its page (the name dialog), its key kept; an empty name
- * is refused; a rename without the page's form token changes nothing. (That a new project is
+ * is refused; a rename without the page's form token changes nothing; a repository named as one
+ * of Barney's own containers gets another key. (That a new project is
  * called after its repository is SettingsWizardsTest's.)
  */
 final class ProjectNameTest extends WebTestCase
@@ -55,6 +56,16 @@ final class ProjectNameTest extends WebTestCase
 
 		self::assertResponseRedirects('/settings/projects/litmind-web');
 		self::assertSame('Litmind', $this->project()->name);
+	}
+
+	public function testARepositoryNamedAsOneOfBarneysOwnContainersGetsAnotherKey(): void
+	{
+		$page = $this->browser->request('GET', '/settings/new/projects');
+		$token = (string) $page->filter('.workspaceMain form input[name=_token]')->attr('value');
+
+		$this->browser->request('POST', '/settings/new/projects', ['_token' => $token, 'repository' => 'https://github.com/litmind/app', 'host' => 'sarge', 'provider' => 'claude']);
+
+		self::assertResponseRedirects('/settings/projects/app-2', null, 'A project keyed "app" would build its container over barney-app');
 	}
 
 	public function testAnEmptyNameIsRefused(): void

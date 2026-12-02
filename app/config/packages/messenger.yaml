@@ -1,7 +1,7 @@
 # CQRS buses (docs/architecture.md): separate command, query and event buses, synchronous and
-# in-process. Long work on a host (building an environment, cloning, a project's setup, later the
-# agents' turns) goes on the `work` bus instead, through the `work` transport, and is done by the
-# worker (`messenger:consume work`, the `worker` service in compose.yaml), so no page waits on it.
+# in-process. Work on a host goes on the `work` bus instead, so no page waits on it: an agent's
+# turn through the `work` transport (the `worker` service in compose.yaml), an environment's build,
+# clone and setup through the `steps` transport (`worker-steps`).
 #
 # Short background work that must not wait behind long work (naming a job while its first turn
 # runs) goes through the `quick` transport, done by its own worker (`worker-quick`).

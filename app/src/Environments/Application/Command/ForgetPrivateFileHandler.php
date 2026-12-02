@@ -6,7 +6,6 @@ namespace App\Environments\Application\Command;
 
 use App\Environments\Domain\Environment\EnvironmentBusy;
 use App\Shared\Application\Bus\AsCommandHandler;
-use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: handles ForgetPrivateFileCommand.
@@ -14,10 +13,8 @@ use App\Shared\Domain\Time\Clock;
 #[AsCommandHandler]
 final readonly class ForgetPrivateFileHandler
 {
-	public function __construct(
-		private EnvironmentStep $step,
-		private Clock $clock,
-	) {
+	public function __construct(private EnvironmentStep $step)
+	{
 	}
 
 	/**
@@ -28,7 +25,7 @@ final readonly class ForgetPrivateFileHandler
 	public function __invoke(ForgetPrivateFileCommand $command): void
 	{
 		$environment = $this->step->environmentOf($command->project);
-		$environment->forgetPrivateFile($command->path, $this->clock->now());
+		$environment->forgetPrivateFile($command->path);
 		$this->step->save($environment);
 	}
 }

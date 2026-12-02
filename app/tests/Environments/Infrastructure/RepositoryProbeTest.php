@@ -31,16 +31,78 @@ final class RepositoryProbeTest extends TestCase
 		self::assertSame('docker compose --file docker/docker-compose.yml stop', $setups[2]->stop);
 	}
 
-	public function testAPackageJsonIsInstalledWithItsManagerAndAsksForNode(): void
+	public function testAPackageJsonIsInstalledWithItsManager(): void
 	{
-		$npm = RepositoryProbe::setups("node=package-lock.json\nprograms=\n")[0];
+		$npm = RepositoryProbe::setups("node=package-lock.json\n")[0];
 		self::assertSame(['npm ci', null, null], [$npm->setup, $npm->start, $npm->stop], 'Its servers run in the foreground: no start');
-		self::assertSame(['nodejs', 'npm'], $npm->packages);
-		self::assertSame([], RepositoryProbe::setups("node=package-lock.json\nprograms= npm corepack\n")[0]->packages, 'The container has npm');
 
 		self::assertNull(RepositoryProbe::setups("node=pnpm-lock.yaml\nmanager=\n")[0]->setup, 'Debian\'s corepack needs the manager declared');
 		self::assertStringContainsString('corepack pnpm install --frozen-lockfile', (string) RepositoryProbe::setups("node=pnpm-lock.yaml\nmanager=declared\n")[0]->setup);
 		self::assertNull(RepositoryProbe::setups("node=bun.lock\n")[0]->setup, 'No Debian package brings Bun');
+	}
+
+	public function testTheFilesOfSecretsAndPrivateFilesMountedIntoAServiceAreNeeded(): void
+	{
+		$config = [
+			'services' => ['app' => ['volumes' => [
+				['type' => 'bind', 'source' => '/work/litmind/config/app.local.yml', 'target' => '/app/config/app.yml'],
+				['type' => 'bind', 'source' => '/work/litmind/src', 'target' => '/app/src'],
+				['type' => 'bind', 'source' => '/work/litmind/public/build.css', 'target' => '/app/build.css'],
+				['type' => 'bind', 'source' => '/etc/ssl/private/site.key', 'target' => '/site.key'],
+				['type' => 'volume', 'source' => 'data', 'target' => '/data'],
+			]]],
+			'secrets' => ['db' => ['file' => '/work/litmind/secrets/db_password.txt'], 'from_env' => ['environment' => 'TOKEN'], 'elsewhere' => ['file' => '${HOME}/token']],
+			'configs' => ['nginx' => ['file' => '/work/litmind/docker/nginx.conf']],
+		];
+		$files = RepositoryProbe::candidates("compose=compose.yaml\nservices=".base64_encode((string) json_encode($config))."\n", '/work/litmind');
+
+		self::assertSame(['config/app.local.yml', 'secrets/db_password.txt', 'docker/nginx.conf'], array_map(static fn (NeededFile $file): string => $file->path, $files), 'A folder, a file a build makes, a path outside the clone or given by a variable are not candidates; whether the repository holds each is looked at next');
+		self::assertSame('compose.yaml', $files[0]->readBy);
+	}
+
+	public function testTheUsualScriptsAreAWayOfTheirOwn(): void
+	{
+		$scripts = RepositoryProbe::setups("scripts=bin/setup bin/dev \n")[0];
+		self::assertSame(['scripts', 'bin/setup', './bin/setup', './bin/dev', null], [$scripts->kind, $scripts->file, $scripts->setup, $scripts->start, $scripts->stop]);
+		self::assertSame('./script/server', RepositoryProbe::setups("scripts=script/server \n")[0]->start, 'A project with only a way to start');
+	}
+
+	public function testADevContainersCommandsAreReadWhateverTheirForm(): void
+	{
+		$described = <<<'JSON'
+			{
+				// What Codespaces runs once the container is made.
+				"name": "app", /* a "comment" with quotes */
+				"onCreateCommand": ["npm", "ci"],
+				"postCreateCommand": { "db": "bin/rails db:prepare", "assets": ["yarn", "build"] },
+				"postStartCommand": "bin/dev // not a comment",
+				"forwardPorts": [3000],
+			}
+			JSON;
+		$setup = RepositoryProbe::setups("devcontainer=.devcontainer/devcontainer.json\ndescribed=".base64_encode($described)."\n")[0];
+
+		self::assertSame('devcontainer', $setup->kind);
+		self::assertSame('npm ci && bin/rails db:prepare && yarn build', $setup->setup, 'In the order a dev container runs them');
+		self::assertSame('bin/dev // not a comment', $setup->start, 'A string is left as it is');
+		self::assertSame([], RepositoryProbe::setups("devcontainer=.devcontainer.json\ndescribed=".base64_encode('{"image": "php"}')."\n"), 'One that runs nothing offers nothing');
+		self::assertSame([], RepositoryProbe::setups("devcontainer=.devcontainer.json\ndescribed=".base64_encode('not json')."\n"));
+	}
+
+	public function testEachLanguagesManifestOffersItsOwnInstall(): void
+	{
+		$offered = static fn (string $output): array => array_map(static fn (ProjectSetup $setup): string => $setup->kind.': '.$setup->setup, RepositoryProbe::setups($output));
+
+		self::assertSame(['composer: composer install --no-interaction'], $offered("composer=composer.json\n"));
+		self::assertSame(['python: uv sync'], $offered("python=uv.lock\n"));
+		self::assertSame(['python: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt'], $offered("python=requirements.txt\n"));
+		self::assertSame(['ruby: bundle install', 'go: go mod download', 'rust: cargo fetch', 'java: ./mvnw -B dependency:go-offline', 'elixir: mix deps.get'], $offered("elixir=mix.exs\njava=mvnw\nrust=Cargo.toml\ngo=go.mod\nruby=Gemfile\n"));
+	}
+
+	public function testTheProjectsOwnWayComesBeforeItsLanguagesInstall(): void
+	{
+		$kinds = array_map(static fn (ProjectSetup $setup): string => $setup->kind, RepositoryProbe::setups("composer=composer.json\nnode=package-lock.json\ncompose=compose.yaml\nscripts=bin/setup \nmakefile=Makefile\nmake=init \n"));
+
+		self::assertSame(['make', 'scripts', 'compose', 'node', 'composer'], $kinds, 'What its authors wrote to set it up wins: it fills the commands when none was given');
 	}
 
 	public function testTheComposeFilesPublishedPortsAreItsServices(): void

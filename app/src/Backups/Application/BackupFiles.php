@@ -6,9 +6,8 @@ namespace App\Backups\Application;
 
 /**
  * Backups, Application: the layout of a backup in the bucket: `backups/<name>/` holding the
- * database, the protected key and the manifest. Format 2 encrypts the database and binds it to its
- * name and manifest (BackupCipher); format 1, written before, kept it only compressed and is still
- * read.
+ * database, the protected key and the manifest. The database is encrypted and bound to its name
+ * and manifest (BackupCipher); a backup in any other form is refused, whatever its manifest says.
  */
 final class BackupFiles
 {
@@ -20,10 +19,8 @@ final class BackupFiles
 
 	public const string MANIFEST = 'manifest.json';
 
+	/** The one form written and read: the database encrypted and bound to its backup (BackupCipher). */
 	public const int FORMAT = 2;
-
-	/** Backups made before the database was encrypted: read, never written. */
-	public const int UNENCRYPTED_FORMAT = 1;
 
 	/** The largest database a backup may hold once decompressed, so a backup cannot exhaust memory. */
 	public const int MAX_DATABASE_BYTES = 1 << 30;

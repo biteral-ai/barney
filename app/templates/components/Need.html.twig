@@ -1,0 +1,24 @@
+{#
+ # Need: one thing a piece of work needs before it can run, a row of a list (inside a Tabler
+ # `list-group`, need.css): its state (`ok`, `missing`: it stops the work, `optional`: it may be
+ # given), what it is (`title`, in the code typeface when `code`), a line about it (`detail`).
+ # With content, the row unfolds on it (a native `details`, no script): `action` labels what
+ # unfolds it, a main button when `primary`; `open` starts it unfolded; `id` lets a link land on
+ # it. Without content, `post` (`{url, token, fields}`) makes `action` a button that does it at
+ # once (Form:Action); with neither it is a plain row.
+ #}
+{% props state, title, detail = null, code = false, action = null, primary = false, open = false, id = null, post = null %}
+{% set body %}{% block content %}{% endblock %}{% endset %}
+{% set mark = {ok: 'tabler:circle-check', missing: 'tabler:alert-circle', optional: 'tabler:circle'}[state] %}
+{% set head %}
+	<span class="needMark" title="{{ ('need.state.' ~ state)|trans }}">{{ ux_icon(mark, {class: 'icon', 'aria-hidden': 'true'}) }}<span class="visually-hidden">{{ ('need.state.' ~ state)|trans }}</span></span>
+	<span class="needText"><span class="needTitle">{% if code %}<code>{{ title }}</code>{% else %}{{ title }}{% endif %}</span>{% if detail %}<span class="needDetail">{{ detail }}</span>{% endif %}</span>
+{% endset %}
+{% if body|trim %}
+<details {{ attributes.defaults({class: 'list-group-item need is' ~ state|capitalize, id: id}) }}{{ open ? ' open' }}>
+	<summary class="needRow">{{ head }}<span class="btn btn-sm{{ primary ? ' btn-primary' : ' btn-ghost-secondary' }}">{{ action }}</span></summary>
+	<div class="needBody">{{ body }}</div>
+</details>
+{% else %}
+<div {{ attributes.defaults({class: 'list-group-item need is' ~ state|capitalize, id: id}) }}><div class="needRow">{{ head }}{% if post %}<twig:Form:Action url="{{ post.url }}" token="{{ post.token }}" label="{{ action }}" :fields="post.fields ?? {}" :quiet="not primary" :small="true" />{% endif %}</div></div>
+{% endif %}

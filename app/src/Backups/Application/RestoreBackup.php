@@ -66,14 +66,13 @@ final readonly class RestoreBackup
 		$manifestBytes = $this->file($name, BackupFiles::MANIFEST);
 		$manifest = json_decode($manifestBytes, true);
 		$format = \is_array($manifest) ? ($manifest['format'] ?? null) : null;
-		if (BackupFiles::FORMAT !== $format && BackupFiles::UNENCRYPTED_FORMAT !== $format) {
-			throw new \RuntimeException('This backup was made in a form this Barney does not read.');
+		// The one form read is the encrypted one: what a manifest says can never switch the check of
+		// the database off (the manifest is the bucket's to rewrite).
+		if (BackupFiles::FORMAT !== $format) {
+			throw new BackupDamaged('This backup was made in a form this Barney does not read.');
 		}
 		$key = $this->protection->unprotect($this->file($name, BackupFiles::KEY), $passphrase);
-		$database = $this->file($name, BackupFiles::DATABASE);
-		if (BackupFiles::FORMAT === $format) {
-			$database = $this->cipher->open($database, $key, BackupFiles::associated($name, $manifestBytes));
-		}
+		$database = $this->cipher->open($this->file($name, BackupFiles::DATABASE), $key, BackupFiles::associated($name, $manifestBytes));
 		$bytes = gzdecode($database, BackupFiles::MAX_DATABASE_BYTES);
 		if (false === $bytes) {
 			throw new \RuntimeException('The backup\'s database could not be decompressed.');

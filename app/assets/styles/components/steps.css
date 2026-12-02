@@ -1,0 +1,6 @@
+/*
+ * Component Steps: Tabler's steps; the one that did not go through is in the problem colour, its
+ * number replaced by a mark.
+ */
+.barneySteps .step-item.isFailed { color: var(--tblr-red); }
+.barneySteps .step-item.isFailed::before { border-color: var(--tblr-red); background: var(--tblr-red); color: #fff; content: "!"; }

@@ -49,8 +49,9 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
   dashboard's map. `HostView::$image`.
 - **Removing** (`RemoveHostCommand`, the host page's last section, behind the confirm dialog):
   refused while a project's environment is on it (`HostUsers` port, answered by Environments;
-  `HostInUse` names them); Barney forgets the host, its pinned key and its key pair; its picture
-  stays in the bucket. Nothing on the machine changes: the section shows the line to run there as
+  `HostInUse` names them); Barney forgets the host, its pinned key and its key pair, and deletes
+  what it wrote on its own disk to reach it (`HostFiles::forget`: the private key, opened); its
+  picture stays in the bucket. Nothing on the machine changes: the section shows the line to run there as
   root to take the access away (`PreparationScript::revoke()`: the `authorized_keys` line
   deleted). Pinned by `tests/Settings/RemovingTest`.
 - **Settings, Hosts** (`Presentation/Http/HostsController`): opens on its empty state; +
@@ -79,8 +80,17 @@ Design: `docs/decisions/2026-11-27-building-on-project-containers.md`.
 - **Sysbox is pinned** (`SYSBOX_VERSION`, `SYSBOX_SHA256` in `app/scripts/prepare-host.sh`, from the
   release's own asset digest). A newer Sysbox is a deliberate change of both, after trying it on a host.
 
-- The private key exists decrypted on disk under `app/var/ssh/keys/` while Barney runs, because
-  ssh reads keys from files. It is inside the app's private data, never in git.
+- The private key exists decrypted on disk under `app/var/ssh/keys/` while the host is one of
+  Barney's, because ssh reads keys from files. It is inside the app's private data, never in git,
+  and deleted when the host is removed.
+- The SSH client's shared connection (`ControlPath`) is in each container's own `/tmp`: Barney's
+  services share the folder of keys, and a connection one of them opened would be cut for the
+  others when it restarts.
+- `WorkHosts::docker()` answers a result also at its time limit (`DockerResult::$timedOut`) and
+  when its follower cut it (`$goesOn`, `$stopped`); a followed command keeps only the end of what
+  it printed. Cutting ends the client: what it started on the host is the caller's to end.
+- Trusting a host's key asks who the person is (`Access:Confirm`): Barney's key for it, and the
+  projects' private files, go to the machine trusted.
 - Barney's app container reaches sarge at its LAN address (192.168.45.11), not `localhost`.
 
 ## Tests

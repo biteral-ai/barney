@@ -6,7 +6,6 @@ namespace App\Environments\Application\Command;
 
 use App\Environments\Domain\Environment\EnvironmentBusy;
 use App\Shared\Application\Bus\AsCommandHandler;
-use App\Shared\Domain\Time\Clock;
 
 /**
  * Environments, Application: handles ChooseCommandsCommand.
@@ -14,10 +13,8 @@ use App\Shared\Domain\Time\Clock;
 #[AsCommandHandler]
 final readonly class ChooseCommandsHandler
 {
-	public function __construct(
-		private EnvironmentStep $step,
-		private Clock $clock,
-	) {
+	public function __construct(private EnvironmentStep $step)
+	{
 	}
 
 	/**
@@ -28,7 +25,7 @@ final readonly class ChooseCommandsHandler
 	public function __invoke(ChooseCommandsCommand $command): void
 	{
 		$environment = $this->step->environmentOf($command->project);
-		$environment->chooseCommands($command->from, $command->setupCommand, $command->startCommand, $command->stopCommand, $this->clock->now());
+		$environment->chooseCommands($command->from, $command->setupCommand, $command->startCommand, $command->stopCommand);
 		$this->step->save($environment);
 	}
 }

@@ -14,15 +14,18 @@ use App\Environments\Domain\Environment\SshAddress;
  */
 interface ProjectContainers
 {
+	/** In the container: what a start command that keeps running prints. */
+	public const string START_LOG = '/tmp/barney-start/log';
+
 	/**
 	 * Builds the project's image, makes its volumes, and (re)creates its container running its
 	 * own Docker. Answers once that Docker answers.
 	 *
-	 * @param (callable(string): void)|null $onOutput given the build's progress as it comes
+	 * @param StepFollower|null $follower given the build's progress as it comes
 	 *
-	 * @throws ContainerFailure
+	 * @throws ContainerFailure also when its follower stopped it
 	 */
-	public function create(EnvironmentSpec $spec, ?callable $onOutput = null): void;
+	public function create(EnvironmentSpec $spec, ?StepFollower $follower = null): void;
 
 	/**
 	 * The public half of the container's deploy key, made on first use and kept in the agent's
@@ -46,21 +49,35 @@ interface ProjectContainers
 	 * the fetched branch (only when that is a fast-forward: nothing local is ever lost). Over SSH,
 	 * trusting the repository's server with that one known_hosts line only.
 	 *
-	 * @param string                        $knownHosts the line trusting the repository's server
-	 * @param (callable(string): void)|null $onOutput   given git's progress as it comes
+	 * @param string            $knownHosts the line trusting the repository's server
+	 * @param StepFollower|null $follower   given git's progress as it comes
 	 *
-	 * @throws ContainerFailure
+	 * @throws ContainerFailure also at its time limit, or when its follower stopped it
 	 */
-	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?callable $onOutput = null): string;
+	public function cloneOrFetch(EnvironmentSpec $spec, string $knownHosts, ?StepFollower $follower = null): string;
 
 	/**
 	 * What the clone offers: every way it has to set the project up (a Makefile's, a Taskfile's or
 	 * a justfile's targets, a Compose file, a package.json), with the commands each suggests and
 	 * the packages those need that the container lacks, and the files the project needs that the
 	 * repository does not hold (read by its Compose file, or with a template beside them), with
-	 * those the clone holds now. A look that fails finds nothing.
+	 * those the clone holds now. What could not be read is said (Detection::$unread), never taken
+	 * for "there is none".
+	 *
+	 * @throws ContainerFailure when the clone could not be looked at at all
 	 */
 	public function detect(EnvironmentSpec $spec): Detection;
+
+	/**
+	 * Which of these programs the container does not hold, among those asked about.
+	 *
+	 * @param list<string> $programs
+	 *
+	 * @return list<string>
+	 *
+	 * @throws ContainerFailure when the container could not be asked
+	 */
+	public function lacking(EnvironmentSpec $spec, array $programs): array;
 
 	/**
 	 * Puts the private files in the clone (`$files`, each path to its contents), owned by the
@@ -75,18 +92,35 @@ interface ProjectContainers
 	public function writePrivateFiles(EnvironmentSpec $spec, array $files): void;
 
 	/**
-	 * Runs a shell command in the clone, as the unprivileged `agent` user.
-	 *
-	 * @param (callable(string): void)|null $onOutput
+	 * Runs a shell command in the clone, as the unprivileged `agent` user, in a process group of its
+	 * own: at its time limit, or when its follower stops it, the whole group is ended in the
+	 * container, so nothing it started goes on unwatched.
 	 *
 	 * @throws ContainerFailure when the container cannot be reached at all
 	 */
-	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?callable $onOutput = null): CommandRun;
+	public function run(EnvironmentSpec $spec, string $command, int $timeoutSeconds, ?StepFollower $follower = null): CommandRun;
 
 	/**
-	 * Whether the container is running, null when it does not exist.
+	 * Starts the project's services with its start command, as the unprivileged `agent` user in the
+	 * clone, detached, in a process group of its own. A command that ends (it brought the services
+	 * up) answers how; one still running after `$watchSeconds` is a server in the foreground: it is
+	 * left running (`keptRunning`), what it prints going on in the container
+	 * (`ProjectContainers::START_LOG`). What an earlier start left running is ended first.
+	 *
+	 * @throws ContainerFailure when the container cannot be reached at all
 	 */
-	public function isRunning(EnvironmentSpec $spec): ?bool;
+	public function start(EnvironmentSpec $spec, string $command, int $watchSeconds, ?StepFollower $follower = null): CommandRun;
+
+	/**
+	 * Ends what the start command left running in the container, if anything. Never fails.
+	 */
+	public function endStarted(EnvironmentSpec $spec): void;
+
+	/**
+	 * Ends what the last clone, fetch or command left running in the container, if anything (its
+	 * worker went away before it ended). Never fails: what cannot be reached cannot be ended.
+	 */
+	public function endLeftover(EnvironmentSpec $spec): void;
 
 	/**
 	 * Removes a removed project's container, image, volumes (the clone, its setup, its own Docker)

@@ -31,15 +31,20 @@ one job, with a person's message. The ledger of what the agents did and what it 
    `TurnStepper`: each work message (`RunTurnWork`, `NameJobWork`) takes one
    step and queues itself again after the step's delay (`TurnStep`), so no worker waits on a turn
    and a worker that stops loses nothing. A queued turn starts once its environment is free (a
-   rebuild under way: it waits, an hour at most) and still runs its provider (else it fails, as it
-   does when the rebuild failed). A running turn is read every second from its cursor (1 MB a read
+   step under way: it waits, an hour at most), still runs its provider (else it fails) and holds
+   that provider's program: on an image out of date (`EnvironmentTarget::$imageOutdated`) the turn
+   asks for the rebuild itself and waits for it; a rebuild that failed fails the turn with the
+   rebuild's own reason. A change of services waiting for a rebuild does not stop a turn. A running turn is read every second from its cursor (1 MB a read
    at most; whole lines only), its action lines saved (Providers' `DescribeProgressQuery`). A read
    that does not reach the container is tried again, five times in a row at most, waiting longer
    each time. When the program has ended, the whole journal is read, the outcome kept
    (`ReadTurnQuery`; with no reason given, the end of its error output), the folder removed, the
    limits and the turn's cost given to its provider (Providers' `ReportLimitsCommand`,
-   `RecordSpendingCommand`; a provider gone since is no failure), and `RunTurnWorkHandler`
-   publishes `TurnEnded`. A turn past its time (thirty minutes; two for a
+   `RecordSpendingCommand`; a provider gone since is no failure). However a turn ended, and whoever
+   ended it, `TurnAnnouncer` tells who waits for it (`TurnEnded` for an answer, `TitleSuggested`
+   for a naming) and marks it told (`Turn::announced`); a turn found ended and untold (its worker
+   went away in between) is told when its work comes back, and Conversations takes the same turn
+   once. A turn past its time (thirty minutes; two for a
    naming, three for a check) or past 64 MB of output is stopped and fails. Whatever goes wrong,
    the turn fails and its program is stopped: it never stays open.
 4. `Infrastructure/Docker/DockerTurnRunner`: the turn's folder `/barney/turns/turn-<id>/` is made by
@@ -51,7 +56,8 @@ one job, with a person's message. The ledger of what the agents did and what it 
    stopping signals the whole group (procps' `/bin/kill`, as `agent`).
 5. **Nothing waits for ever**: `ExpireStaleTurns`, every five minutes on the quick worker
    (`Infrastructure/Schedule/RunsSchedule`, transport `scheduler_runs`), fails a turn still open
-   ten minutes past the longest it may run, or queued past the longest it may wait. While a turn
+   ten minutes past the longest it may run, or queued past the longest it may wait, and tells its
+   conversation (the job goes back to the owner). While a turn
    runs, its environment is neither rebuilt nor set up (Environments' `TurnsInProgress`, answered
    by `Infrastructure/Environments/RunsTurnsInProgress`).
 

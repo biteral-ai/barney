@@ -28,7 +28,9 @@ same change.
   listing, which spends no tokens, from the quick worker
   (`docs/decisions/2026-11-30-providers-from-the-project.md`). A compromised app can lie to the owner and send words to an agent; it cannot reach
   production, because the work host's guards (deny rules, hooks, a runner user without production
-  credentials) stay in force whatever it sends.
+  credentials) stay in force whatever it sends. This holds for a work host that holds nothing but
+  projects: Barney's key there reaches its whole Docker, so a host that also holds other access
+  puts that access within Barney's reach (`docs/decisions/2026-12-01-review-fixes.md`).
 - **The work host** runs nothing of Barney's: the app drives its Docker over SSH with a key that
   can only talk to Docker (Hosts context), and each project lives in its own Sysbox container
   there (Environments context; `docs/decisions/2026-11-27-building-on-project-containers.md`).
@@ -62,7 +64,7 @@ loaded. A job of another project answers 404, like one that does not exist. Pinn
 | Providers | The AI providers: program and pinned version, credential, last reported limits, the models the account offers | Built: Claude Code, Gemini through opencode; added from a name and a key, which Barney checks with the provider itself, listing the account's models; a project chooses its provider (`docs/decisions/2026-11-30-providers-from-the-project.md`) |
 | Instructions | The guides, rules and skills written in Barney, global or per project | Built: write, list, remove (Settings, Instructions; console) |
 | Hosts | The work hosts and Barney's Docker-only SSH access to them | Built: add, trust, check, remove while no project is on it (Settings, Hosts; console) |
-| Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (Settings, Projects; console); a project's own network and a bound on processes; repositories on GitHub, GitLab, Bitbucket or a server of one's own, always over SSH (`docs/decisions/2026-12-01-repository-hostings.md`); private files, sealed and put in the clone at each step (`docs/decisions/2026-12-01-private-files.md`) |
+| Environments | Each project's container on a work host: image, volumes, clone, setup | Built: configure, create, clone, setup and start (Settings, Projects; console); a project's own network and a bound on processes; repositories on GitHub, GitLab, Bitbucket or a server of one's own, always over SSH (`docs/decisions/2026-12-01-repository-hostings.md`); private files, sealed and put in the clone at each step (`docs/decisions/2026-12-01-private-files.md`); steps asked for under an id, followed, stoppable and swept (`docs/decisions/2026-12-01-steps-followed.md`); why a step stopped, with its remedy, and what would stop it told before it runs (`docs/decisions/2026-12-01-saying-why.md`); a project's page a wizard until it is ready (`docs/decisions/2026-12-01-guided-setup.md`) |
 | Storage | The installation's S3 or S3-compatible bucket, its folders (`project-logos/`, `profile-images/`, `backups/`), pictures served through Barney | Built: connect and check, pictures (`docs/decisions/2026-11-28-storage-and-backups.md`) |
 | Backups | Backing the database and the sealed installation key up into the bucket on a schedule, keeping the last N or all; restoring | Built: passphrase, plan, back up now, restore (screen and console) |
 | Dashboard | Nothing: it reads the others' queries into one live picture of the installation | Built: the map, polled every two seconds (`docs/decisions/2026-11-29-dashboard.md`); a new installation's welcome and the first steps in the left column until the first job |

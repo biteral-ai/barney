@@ -23,6 +23,7 @@
         <field name="queuedAt" type="datetime_immutable"/>
         <field name="startedAt" type="datetime_immutable" nullable="true"/>
         <field name="endedAt" type="datetime_immutable" nullable="true"/>
+        <field name="announcedAt" type="datetime_immutable" nullable="true"/>
         <field name="cursor" column="journal_cursor" type="integer"/>
         <field name="progress" type="text"/>
         <field name="reply" type="text" nullable="true"/>

@@ -6,6 +6,7 @@ namespace App\Tests\Shared;
 
 use App\Backups\Domain\Plan\Frequency;
 use App\Environments\Application\Command\EnvironmentSteps;
+use App\Environments\Domain\Environment\ProblemKind;
 use App\Environments\Domain\Environment\ProjectSetup;
 use App\Environments\Domain\Environment\RepositoryHosting;
 use App\Instructions\Domain\Instruction\InstructionKind;
@@ -21,7 +22,7 @@ use Symfony\Component\Translation\TranslatorBagInterface;
 
 /**
  * Protects the words of every screen whose key is made from a value (a job's phase, a provider's
- * kind, an environment's step, a way a repository offers to set it up, a program's effort level): a new value without its text would show its raw key, and no
+ * kind, an environment's step, the cause found for a step that stopped, a way a repository offers to set it up, a program's effort level): a new value without its text would show its raw key, and no
  * template check notices. Each value of each list has its text.
  */
 final class TranslationKeysTest extends KernelTestCase
@@ -53,8 +54,14 @@ final class TranslationKeysTest extends KernelTestCase
 		foreach (StorageService::cases() as $service) {
 			$keys[] = 'settings.storage.service.'.$service->value;
 		}
-		foreach ([EnvironmentSteps::CREATE, EnvironmentSteps::CLONE, EnvironmentSteps::SETUP, EnvironmentSteps::START, EnvironmentSteps::STOP] as $step) {
-			array_push($keys, 'settings.projects.running.'.$step, 'settings.projects.stage.busy.'.$step);
+		foreach (EnvironmentSteps::ALL as $step) {
+			array_push($keys, 'settings.projects.running.'.$step, 'settings.projects.stage.busy.'.$step, 'settings.projects.stage.stopped.'.$step, 'settings.projects.step_name.'.$step);
+		}
+		foreach (ProblemKind::cases() as $kind) {
+			$keys[] = 'settings.projects.problem.'.$kind->value;
+		}
+		foreach (['ok', 'missing', 'optional'] as $state) {
+			$keys[] = 'need.state.'.$state;
 		}
 		foreach (ProjectSetup::KINDS as $kind) {
 			$keys[] = 'settings.projects.dev.kind.'.$kind;

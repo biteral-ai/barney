@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Hosts\Presentation\Http;
 
+use App\Access\Application\Command\ConfirmIdentityCommand;
 use App\Hosts\Application\Command\AddHostCommand;
 use App\Hosts\Application\Command\QueueHostCheckCommand;
 use App\Hosts\Application\Command\RemoveHostCommand;
@@ -23,6 +24,7 @@ use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Domain\Identifier\KeyFromName;
 use App\Shared\Presentation\Http\FormGuard;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,6 +49,7 @@ final readonly class HostsController
 		private FormGuard $guard,
 		private UrlGeneratorInterface $urls,
 		private Environment $twig,
+		private Security $security,
 	) {
 	}
 
@@ -99,6 +102,9 @@ final readonly class HostsController
 			$this->guard->check($request, self::CSRF_ID);
 			try {
 				if ('trust' === $request->request->getString('step')) {
+					// Trusting a machine hands it Barney's key for it and whatever is sent there later: the
+					// person says who they are first.
+					$this->commands->dispatch(new ConfirmIdentityCommand((string) $this->security->getUser()?->getUserIdentifier(), $request->request->getString('confirm_password'), $request->request->getString('confirm_code')));
 					$scanned = $this->queries->ask(new ScanHostKeyQuery($key), ScannedHostKey::class);
 					if (!hash_equals($scanned->fingerprint, $request->request->getString('fingerprint'))) {
 						throw new \RuntimeException('The machine now answers with another key than the one shown. Nothing was trusted; read it again.');

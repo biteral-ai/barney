@@ -8,6 +8,7 @@ use App\Access\Application\Port\Authenticator;
 use App\Access\Application\Port\ConfirmationThrottle;
 use App\Access\Application\Port\PasswordHasher;
 use App\Access\Application\Port\SecondStep;
+use App\Access\Application\Port\UsedCodes;
 use App\Access\Domain\Person\EmailAddress;
 use App\Access\Domain\Person\PersonRepository;
 use App\Shared\Application\Bus\AsCommandHandler;
@@ -29,6 +30,7 @@ final readonly class ConfirmIdentityHandler
 		private Authenticator $authenticator,
 		private SecondStep $secondStep,
 		private ConfirmationThrottle $throttle,
+		private UsedCodes $usedCodes,
 		private Secrets $secrets,
 	) {
 	}
@@ -53,6 +55,10 @@ final readonly class ConfirmIdentityHandler
 		if ($code) {
 			$secret = $person->authenticatorSecret();
 			if (null === $secret || !$this->authenticator->matches($this->secrets->decrypt($secret), trim($command->code))) {
+				throw IdentityNotConfirmed::wrong($code);
+			}
+			// A code works once: the one that signed them in, or confirmed something else, is refused.
+			if (!$this->usedCodes->spend($command->email, $command->code)) {
 				throw IdentityNotConfirmed::wrong($code);
 			}
 

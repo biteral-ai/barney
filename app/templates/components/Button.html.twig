@@ -1,10 +1,13 @@
 {#
- # Button: a form's or a page's main action (Tabler `btn btn-primary`), full width when `wide`.
- # With `href` it is a link that looks the same.
+ # Button: a form's or a page's action (Tabler `btn`): the main one (`btn-primary`) unless `quiet`,
+ # which is for an action beside the main one, or one of several of the same weight. Full width
+ # when `wide`, smaller when `small` (in a row of a list). With `href` it is a link that looks the
+ # same. Other attributes land on it (`form`, to send a form it sits outside of; `name` and `value`).
  #}
-{% props label, wide = false, href = null %}
+{% props label, wide = false, href = null, quiet = false, small = false %}
+{% set classes = 'btn' ~ (quiet ? '' : ' btn-primary') ~ (wide ? ' w-100') ~ (small ? ' btn-sm') %}
 {% if href %}
-	<a {{ attributes.defaults({class: 'btn btn-primary' ~ (wide ? ' w-100'), href: href}) }}>{{ label }}</a>
+	<a {{ attributes.defaults({class: classes, href: href}) }}>{{ label }}</a>
 {% else %}
-	<button {{ attributes.defaults({class: 'btn btn-primary' ~ (wide ? ' w-100'), type: 'submit'}) }}>{{ label }}</button>
+	<button {{ attributes.defaults({class: classes, type: 'submit'}) }}>{{ label }}</button>
 {% endif %}

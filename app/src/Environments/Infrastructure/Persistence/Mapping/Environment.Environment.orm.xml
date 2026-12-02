@@ -39,9 +39,24 @@
         <field name="deployKey" type="string" length="255" nullable="true"/>
         <field name="lastFailure" type="text" nullable="true"/>
         <field name="lastFailureAt" type="datetime_immutable" nullable="true"/>
+        <field name="lastFailureStep" type="string" length="20" nullable="true"/>
+        <field name="lastProblems" type="json">
+            <options><option name="default">[]</option></options>
+        </field>
+        <field name="foreseen" type="json">
+            <options><option name="default">[]</option></options>
+        </field>
+        <field name="imageOutdated" type="boolean">
+            <options><option name="default">0</option></options>
+        </field>
         <field name="configuredAt" type="datetime_immutable"/>
         <field name="activity" type="string" length="20" nullable="true"/>
+        <field name="activityId" type="string" length="64" nullable="true"/>
+        <field name="activityAskedAt" type="datetime_immutable" nullable="true"/>
         <field name="activityStartedAt" type="datetime_immutable" nullable="true"/>
+        <field name="stopAsked" type="boolean">
+            <options><option name="default">0</option></options>
+        </field>
         <field name="activityHeardAt" type="datetime_immutable" nullable="true"/>
         <field name="activityLog" type="text">
             <options>

@@ -1,0 +1,16 @@
+/*
+ * Component Need: a row of what a piece of work needs. Its mark says its state by colour and
+ * shape; a row with something to give unfolds on it under the row.
+ */
+.need.list-group-item { padding: .75rem 1rem; }
+.needRow { display: flex; align-items: center; gap: .75rem; }
+summary.needRow { cursor: pointer; list-style: none; }
+summary.needRow::-webkit-details-marker { display: none; }
+.needMark { display: inline-flex; flex: none; font-size: 1.25rem; color: var(--tblr-secondary-color); }
+.needMark .icon { width: 1.25rem; height: 1.25rem; margin: 0; }
+.need.isOk .needMark { color: var(--tblr-green); }
+.need.isMissing .needMark { color: var(--tblr-red); }
+.needText { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.needTitle { font-weight: var(--tblr-font-weight-medium); overflow-wrap: anywhere; }
+.needDetail { color: var(--tblr-secondary-color); font-size: .8125rem; }
+.needBody { margin: .75rem 0 .25rem 2rem; }
